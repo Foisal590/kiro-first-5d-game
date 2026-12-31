@@ -101,6 +101,8 @@ export class Water {
   private cubeCam: THREE.CubeCamera | null = null;
   private skyScene: THREE.Scene | null = null;
   private cubeT = 99;
+  private cubeHour = -1;
+  private cubeRain = 0;
 
   constructor(parent: THREE.Object3D, private env: Environment, q: QualityProfile) {
     this.normal = Tex.waterNormal();
@@ -116,7 +118,7 @@ export class Water {
       for (const k of Object.keys(u)) s.uniforms[k] = (u as Record<string, { value: unknown }>)[k];
       shareSkyUniforms(s, env0);
       s.vertexShader = waterVert + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vDepth = aDepth; vMud = aMud;');
-      s.fragmentShader = waterFragHead + SKY_REFL_GLSL + '\n' + s.fragmentShader;
+      s.fragmentShader = SKY_REFL_GLSL + '\n' + waterFragHead + s.fragmentShader;
       // depth tint (shallow green to deep teal) and muddy flood colour from per-vertex attributes
       s.fragmentShader = s.fragmentShader.replace(
         '#include <color_fragment>',
@@ -253,6 +255,8 @@ export class Water {
     this.cubeCam.update(renderer, this.skyScene);
     renderer.toneMapping = prev;
     this.cubeT = 0;
+    this.cubeHour = this.env.hour;
+    this.cubeRain = this.env.rain;
   }
 
   update(dt: number, floodLevel: number, rain: number, renderer?: THREE.WebGLRenderer): void {
@@ -268,7 +272,9 @@ export class Water {
     u.uRefl.value = 1 - rain * 0.25;
     this.material.normalScale.setScalar(0.3 + rain * 0.45);
     this.cubeT += dt;
-    if (renderer && this.cubeCam && this.cubeT > 1.5) this.refreshReflection(renderer);
+    // refresh at a low rate, and right away after a jump in time of day or weather (teleports, skips)
+    const changed = Math.abs(env.hour - this.cubeHour) > 0.08 || Math.abs(env.rain - this.cubeRain) > 0.12;
+    if (renderer && this.cubeCam && (this.cubeT > 1.5 || (changed && this.cubeT > 0.1))) this.refreshReflection(renderer);
     // flood rises over the low paddy plots but stays below the raised homesteads and roads
     const target = -0.6 + floodLevel * 0.95;
     this.flood.position.y += (target - this.flood.position.y) * Math.min(1, dt * 0.6);

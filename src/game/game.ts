@@ -11,7 +11,7 @@ import { Input } from '../core/input';
 import { getLang, setLang, tr, num, taka } from '../core/i18n';
 import { loadGame, saveGame, hasSave, loadSettings, saveSettings, type Settings } from '../core/save';
 import { World, QUALITY, type QualityProfile } from '../world/world';
-import { setTextureAnisotropy, setTextureRes } from '../world/textures';
+import { setTextureAnisotropy, setTextureRes, warmTextures } from '../world/textures';
 import { isAdaptive, isQualityName, newScaler, pickInitialQuality, scalerStep, type QualityName, type ScalerState } from './quality';
 import { GradeShader, ShaftShader } from './post';
 import { ContactShadows } from './contactShadow';
@@ -242,6 +242,8 @@ export class Game implements StoryAPI, MG.Host {
     }
     await step(0.15, L('মাটি সমান করা হচ্ছে…', 'Shaping the land…'));
     buildHeightCache();
+    await step(0.25, L('মাটি, টিন আর ইটের নকশা আঁকা হচ্ছে…', 'Painting ground, tin and brick…'));
+    warmTextures();
     await step(0.35, L('গ্রাম বানানো হচ্ছে… নদী, সেতু, হাট-বাজার', 'Building the village… river, bridge, hat-bazar'));
     this.world = new World(this.scene, this.quality, this.maxTex);
     this.world.attachRenderer(this.renderer);

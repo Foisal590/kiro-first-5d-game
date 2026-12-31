@@ -877,3 +877,24 @@ export function starSprite(): THREE.Texture {
     return tex(c, false);
   });
 }
+
+/** Builds the large surface textures up front so the loading screen can name this step (they dominate texture time on High). */
+export function warmTextures(): void {
+  Tex.ground();
+  Tex.groundNormal();
+  Tex.tin();
+  Tex.tinNormal();
+  Tex.tinRough();
+  Tex.brick();
+  Tex.brickNormal();
+  Tex.brickRough();
+  Tex.mud();
+  Tex.mudNormal();
+  Tex.mudRough();
+  Tex.road();
+  Tex.roadNormal();
+  Tex.roadRough();
+  Tex.wood();
+  Tex.woodNormal();
+  Tex.waterNormal();
+}
