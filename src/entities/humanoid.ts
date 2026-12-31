@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { atlasRect, characterAtlas } from '../world/textures';
+import { LOCO_TAU, Spring, StateBlender, attackCurve, clamp, easeOutCubic, locomotionTarget, strideRate } from './animblend';
 
 export const B = {
   root: 0, hips: 1, spine: 2, chest: 3, neck: 4, head: 5,
@@ -119,7 +120,7 @@ export interface Rig {
   rest: THREE.Vector3[];
   material: THREE.MeshStandardMaterial;
   height: number;
-  props: { lathi: THREE.Object3D; phone: THREE.Object3D; flag: THREE.Object3D; umbrella: THREE.Object3D; torch: THREE.Object3D };
+  props: { lathi: THREE.Object3D; phone: THREE.Object3D; flag: THREE.Object3D; umbrella: THREE.Object3D; torch: THREE.Object3D; gift: THREE.Object3D };
 }
 
 const propMats = {
@@ -128,6 +129,8 @@ const propMats = {
   flagCloth: new THREE.MeshStandardMaterial({ color: 0x1e8449, roughness: 0.8, side: THREE.DoubleSide }),
   umbrella: new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.6, side: THREE.DoubleSide }),
   torch: new THREE.MeshStandardMaterial({ color: 0x444444, emissive: 0xfff2b0, emissiveIntensity: 1.5 }),
+  wrapper: new THREE.MeshStandardMaterial({ color: 0x6b2d1a, roughness: 0.35, metalness: 0.2 }),
+  foil: new THREE.MeshStandardMaterial({ color: 0xd9b45a, roughness: 0.25, metalness: 0.8 }),
 };
 
 export function buildCharacter(spec: CharSpec): Rig {
@@ -403,7 +406,14 @@ export function buildCharacter(spec: CharSpec): Rig {
   umbrella.add(ushaft, canopy);
   const torch = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.16, 6), propMats.torch);
   torch.rotation.x = Math.PI / 2;
-  for (const p of [lathi, phone, flag, umbrella, torch]) {
+  // chocolate bar for the children (chairman's visit)
+  const gift = new THREE.Group();
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.02, 0.05), propMats.wrapper);
+  const foilEnd = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.022, 0.052), propMats.foil);
+  foilEnd.position.x = 0.055;
+  gift.add(bar, foilEnd);
+  gift.position.set(0, -0.05, 0.04);
+  for (const p of [lathi, phone, flag, umbrella, torch, gift]) {
     p.visible = false;
     p.traverse((m) => ((m as THREE.Mesh).castShadow = true));
     bones[B.rHand].add(p);
@@ -416,15 +426,29 @@ export function buildCharacter(spec: CharSpec): Rig {
     rest: bones.map((b) => b.position.clone()),
     material,
     height: 1.75 * scale,
-    props: { lathi, phone, flag, umbrella, torch },
+    props: { lathi, phone, flag, umbrella, torch, gift },
   };
 }
 
 // ───────────────────────── procedural animation ─────────────────────────
+// Locomotion is a weighted blend of idle / walk / run parameter sets (StateBlender), the stride phase
+// follows ground speed so feet don't slide, attacks use wind-up / strike / recovery curves that peak
+// exactly at the gameplay hit time, and springs add lean into acceleration and turns, head lag and
+// landing bob. Bone rotations are smoothed with frame-rate independent damping.
 
 export type Pose =
   | 'idle' | 'move' | 'punch' | 'push' | 'lathi' | 'hit' | 'down' | 'pedal' | 'sit' | 'cheer'
-  | 'talk' | 'phone' | 'flag' | 'crouch' | 'kick' | 'carry' | 'sleep' | 'drive' | 'wave' | 'fish';
+  | 'talk' | 'phone' | 'flag' | 'crouch' | 'kick' | 'carry' | 'sleep' | 'drive' | 'wave' | 'fish'
+  | 'swim' | 'row' | 'ride' | 'hug' | 'handshake' | 'give' | 'receive' | 'winded';
+
+interface AnimMix {
+  loco: StateBlender<'idle' | 'walk' | 'run'>;
+  lean: Spring;
+  bank: Spring;
+  headLag: Spring;
+  bob: Spring;
+  wasAir: boolean;
+}
 
 export interface AnimState {
   pose: Pose;
@@ -432,218 +456,480 @@ export interface AnimState {
   phase: number; // locomotion phase
   speed: number;
   blend: number;
+  /** yaw rate (rad/s), set by the controller */
+  turn?: number;
+  /** forward acceleration (m/s²), set by the controller */
+  accel?: number;
+  /** 1 while airborne (jumping / falling) */
+  air?: number;
+  /** 0..1 exhaustion (stamina empty) */
+  tired?: number;
+  mix?: AnimMix;
+}
+
+/** Duration, wind-up end and normalised hit time per attack (hit = ATTACKS.hitAt / dur in actor.ts). */
+export const ATTACK_SHAPE: Record<'punch' | 'push' | 'lathi' | 'kick', { dur: number; wind: number; hit: number }> = {
+  punch: { dur: 0.32, wind: 0.22, hit: 0.5 },
+  push: { dur: 0.38, wind: 0.2, hit: 0.18 / 0.38 },
+  lathi: { dur: 0.55, wind: 0.36, hit: 0.32 / 0.55 },
+  kick: { dur: 0.4, wind: 0.22, hit: 0.5 },
+};
+
+const KEYS = [
+  'rootX', 'rootZ', 'hipY', 'hipsX', 'hipsY', 'hipsZ', 'spineX', 'spineZ', 'chestX', 'chestY', 'headX', 'headY',
+  'lShX', 'lShY', 'lShZ', 'lElX', 'rShX', 'rShY', 'rShZ', 'rElX',
+  'lHipX', 'lHipZ', 'rHipX', 'rHipZ', 'lKneeX', 'rKneeX', 'lFootX', 'rFootX',
+] as const;
+type BP = Record<(typeof KEYS)[number], number>;
+
+function zero(): BP {
+  const o = {} as BP;
+  for (const k of KEYS) o[k] = 0;
+  o.lShZ = 0.08;
+  o.rShZ = -0.08;
+  return o;
+}
+function addW(dst: BP, src: BP, w: number): void {
+  for (const k of KEYS) dst[k] += src[k] * w;
+}
+function blendInto(src: BP, w: number): BP {
+  const o = zero();
+  for (const k of KEYS) o[k] = src[k] * w;
+  return o;
+}
+
+/** Standing: breathing, slow weight shift, relaxed arms, occasional glance. tired 1 = hands on knees. */
+export function idleParams(time: number, seed: number, tired: number): BP {
+  const p = zero();
+  const br = Math.sin(time * (1.7 + tired * 2.6));
+  p.chestX = br * (0.02 + tired * 0.05);
+  const shift = Math.sin(time * 0.55 + seed);
+  p.hipsZ = shift * 0.035;
+  p.spineZ = -shift * 0.02;
+  p.lHipZ = shift * 0.03;
+  p.rHipZ = shift * 0.03;
+  p.lKneeX = 0.04 + Math.max(0, -shift) * 0.08;
+  p.rKneeX = 0.04 + Math.max(0, shift) * 0.08;
+  p.headY = Math.sin(time * 0.37 + seed * 2) * 0.16;
+  p.headX = Math.sin(time * 0.23 + seed) * 0.04;
+  p.lShX = p.rShX = 0.04 + br * 0.01;
+  p.lElX = p.rElX = -0.12;
+  if (tired > 0) {
+    p.spineX += 0.65 * tired;
+    p.headX -= 0.35 * tired;
+    p.lShX += -0.85 * tired;
+    p.rShX += -0.85 * tired;
+    p.lHipX = p.rHipX = -0.25 * tired;
+    p.lKneeX += 0.35 * tired;
+    p.rKneeX += 0.35 * tired;
+    p.hipY = -0.06 * tired;
+  }
+  return p;
+}
+
+/** One gait sample at phase ph. run 0 = walk, 1 = run. amp scales the stride at low speed. */
+export function gaitParams(ph: number, run: number, amp: number): BP {
+  const p = zero();
+  const sw = Math.sin(ph);
+  const cw = Math.cos(ph);
+  const legA = (0.48 + run * 0.4) * amp;
+  p.lHipX = sw * legA;
+  p.rHipX = -sw * legA;
+  // knee flexes in the swing and a little at heel strike
+  p.lKneeX = (Math.max(0, -cw) * (0.75 + run * 0.75) + 0.08 + Math.max(0, sw) * 0.12 * (1 - run)) * amp + 0.04;
+  p.rKneeX = (Math.max(0, cw) * (0.75 + run * 0.75) + 0.08 + Math.max(0, -sw) * 0.12 * (1 - run)) * amp + 0.04;
+  // ankle: toe-off push and heel strike
+  p.lFootX = (-p.lHipX * 0.35 + Math.max(0, -cw) * 0.25) * amp;
+  p.rFootX = (-p.rHipX * 0.35 + Math.max(0, cw) * 0.25) * amp;
+  // arms counter-swing; elbows tuck when running
+  p.lShX = -sw * (0.42 + run * 0.55) * amp;
+  p.rShX = sw * (0.42 + run * 0.55) * amp;
+  p.lElX = -(0.18 + run * 1.05) * amp - 0.06 - Math.max(0, sw) * 0.2 * amp;
+  p.rElX = -(0.18 + run * 1.05) * amp - 0.06 - Math.max(0, -sw) * 0.2 * amp;
+  p.lShZ = 0.08 + run * 0.08;
+  p.rShZ = -0.08 - run * 0.08;
+  // body: lean, bob twice per stride, pelvis rotation and drop, shoulders counter-rotate
+  p.spineX = (0.04 + run * 0.2) * amp;
+  p.hipY = (Math.abs(Math.cos(ph)) - 0.6) * (0.035 + run * 0.05) * amp;
+  p.hipsY = -sw * (0.09 + run * 0.05) * amp;
+  p.hipsZ = cw * 0.04 * amp * (1 - run * 0.5);
+  p.chestY = sw * (0.11 + run * 0.08) * amp;
+  p.headY = -p.chestY * 0.6;
+  p.headX = -p.spineX * 0.5;
+  return p;
 }
 
 const tmpE = new THREE.Euler();
+const tmpQ = new THREE.Quaternion();
 function setRot(b: THREE.Bone, x: number, y: number, z: number, k: number) {
   tmpE.set(x, y, z);
-  const q = new THREE.Quaternion().setFromEuler(tmpE);
-  b.quaternion.slerp(q, k);
+  tmpQ.setFromEuler(tmpE);
+  b.quaternion.slerp(tmpQ, k);
 }
 
-/** Apply a pose to bones. k = smoothing factor for this frame (0..1). */
-export function animate(rig: Rig, a: AnimState, dt: number, time: number): void {
-  const b = rig.bones;
-  const k = Math.min(1, dt * 14);
-  const s = a.speed;
-  const run = Math.min(1, Math.max(0, (s - 2.2) / 3));
-  a.phase += dt * (s > 0.1 ? 2.2 + s * 1.45 : 0);
-  const ph = a.phase;
-  const sw = Math.sin(ph);
-  const cw = Math.cos(ph);
-  const breathe = Math.sin(time * 1.7) * 0.02;
-  let hipY = 0;
-  const p = a.pose;
+const LOCO_POSES = new Set<Pose>(['move', 'idle', 'talk', 'phone', 'flag', 'carry', 'wave', 'winded']);
+
+function poseParams(p: Pose, a: AnimState, time: number, ph: number, amp: number, lean: number, bank: number, seed: number): BP {
+  const P = zero();
   const lt = a.t;
-
-  // defaults
-  let spineX = 0, chestX = breathe, chestY = 0, headX = 0, headY = 0, hipsX = 0, hipsZ = 0, hipsY = 0;
-  let lShX = 0, lShZ = 0.08, lElX = 0, rShX = 0, rShZ = -0.08, rElX = 0, lShY = 0, rShY = 0;
-  let lHipX = 0, rHipX = 0, lKneeX = 0, rKneeX = 0, lFootX = 0, rFootX = 0;
-  let rootX = 0;
-
-  if (p === 'move' || p === 'idle' || p === 'talk' || p === 'phone' || p === 'flag' || p === 'carry' || p === 'wave') {
-    const amp = Math.min(1, s / 1.6);
-    const legA = (0.5 + run * 0.35) * amp;
-    lHipX = sw * legA;
-    rHipX = -sw * legA;
-    lKneeX = Math.max(0, -cw) * (0.7 + run * 0.6) * amp + 0.05;
-    rKneeX = Math.max(0, cw) * (0.7 + run * 0.6) * amp + 0.05;
-    lFootX = -lHipX * 0.3;
-    rFootX = -rHipX * 0.3;
-    lShX = -sw * (0.45 + run * 0.5) * amp;
-    rShX = sw * (0.45 + run * 0.5) * amp;
-    lElX = -(0.15 + run * 0.9) * amp - 0.05;
-    rElX = -(0.15 + run * 0.9) * amp - 0.05;
-    spineX = run * 0.22 * amp;
-    hipY = Math.abs(Math.sin(ph)) * 0.04 * amp * (1 + run);
-    chestY = sw * 0.12 * amp;
-    hipsY = -sw * 0.08 * amp;
-    if (p === 'talk') {
-      rShX = -0.5 + Math.sin(time * 3.1) * 0.25;
-      rElX = -0.9;
-      lShX = -0.2 + Math.sin(time * 2.3) * 0.1;
-      headY = Math.sin(time * 1.3) * 0.2;
-      headX = Math.sin(time * 2.7) * 0.05;
+  const s = a.speed;
+  P.chestX = Math.sin(time * 1.7) * 0.02;
+  if (p === 'punch' || p === 'push' || p === 'lathi' || p === 'kick') {
+    const sh = ATTACK_SHAPE[p];
+    const { wind, ext } = attackCurve(lt / sh.dur, sh.wind, sh.hit);
+    if (p === 'punch') {
+      // right cross: guard up, hips and shoulders drive through
+      P.lShX = -0.95;
+      P.lElX = -1.7;
+      P.rShX = 0.35 * wind - 1.55 * ext;
+      P.rElX = -1.7 * (1 - ext) - 0.1;
+      P.rShZ = -0.1 - 0.15 * ext;
+      P.chestY = 0.3 * wind - 0.55 * ext + 0.1;
+      P.hipsY = 0.12 * wind - 0.22 * ext;
+      P.spineX = 0.08 + 0.12 * ext;
+      P.lHipX = -0.3;
+      P.rHipX = 0.25;
+      P.lKneeX = 0.35;
+      P.rKneeX = 0.25 + 0.1 * ext;
+      P.rFootX = -0.2 * ext;
+      P.headX = -0.06;
+    } else if (p === 'push') {
+      P.lShX = P.rShX = 0.25 * wind - 1.5 * ext - 0.15;
+      P.lElX = P.rElX = -1.4 * (1 - ext) - 0.1;
+      P.lShZ = 0.18;
+      P.rShZ = -0.18;
+      P.spineX = -0.08 * wind + 0.35 * ext;
+      P.lHipX = -0.45 * ext;
+      P.rHipX = 0.3 * ext;
+      P.lKneeX = 0.35 + 0.2 * ext;
+      P.rKneeX = 0.15;
+    } else if (p === 'lathi') {
+      P.rShX = -2.7 * wind - 0.55 * ext;
+      P.rShZ = -0.3;
+      P.rElX = -0.7 * wind - 0.1;
+      P.chestY = 0.65 * wind - 0.75 * ext;
+      P.hipsY = 0.2 * wind - 0.25 * ext;
+      P.spineX = -0.1 * wind + 0.32 * ext;
+      P.lShX = -0.8;
+      P.lElX = -1.2;
+      P.lHipX = -0.4;
+      P.lKneeX = 0.35;
+      P.rHipX = 0.2;
+      P.rKneeX = 0.15;
+    } else {
+      P.rHipX = 0.35 * wind - 1.35 * ext;
+      P.rKneeX = 1.1 * wind + 0.35 * (1 - ext) * (1 - wind);
+      P.lKneeX = 0.18;
+      P.lShX = 0.4 * ext;
+      P.rShX = -0.4 * ext;
+      P.lShZ = 0.35;
+      P.rShZ = -0.35;
+      P.spineX = -0.18 * ext;
     }
-    if (p === 'phone') {
-      rShX = -1.25;
-      rShZ = -0.25;
-      rElX = -1.1;
-      headX = 0.15;
-    }
-    if (p === 'flag') {
-      rShX = -1.0;
-      rElX = -1.1;
-      lShX = -0.9;
-      lElX = -1.1;
-    }
-    if (p === 'carry') {
-      lShX = rShX = -1.2;
-      lElX = rElX = -0.6;
-      lShZ = 0.25;
-      rShZ = -0.25;
-    }
-    if (p === 'wave') {
-      rShZ = -2.6;
-      rElX = -0.3 + Math.sin(time * 9) * 0.35;
-    }
-  } else if (p === 'punch') {
-    const tt = Math.min(1, lt / 0.32);
-    const ext = tt < 0.35 ? -tt / 0.35 * 0.4 : Math.sin(((tt - 0.35) / 0.65) * Math.PI);
-    rShX = -1.5 * Math.max(0, ext) + 0.3 * Math.min(0, ext);
-    rElX = -1.6 * (1 - Math.max(0, ext));
-    lShX = -0.9;
-    lElX = -1.6;
-    chestY = -0.45 * Math.max(0, ext) + 0.2;
-    lHipX = 0.35;
-    rHipX = -0.25;
-    lKneeX = 0.3;
-    rKneeX = 0.2;
-    spineX = 0.1;
-  } else if (p === 'push') {
-    const tt = Math.min(1, lt / 0.38);
-    const ext = Math.sin(tt * Math.PI);
-    lShX = rShX = -1.45 * ext - 0.2;
-    lElX = rElX = -1.2 * (1 - ext) - 0.1;
-    lShZ = 0.15;
-    rShZ = -0.15;
-    spineX = 0.3 * ext;
-    lHipX = 0.45 * ext;
-    rHipX = -0.3 * ext;
-    lKneeX = 0.35;
-    rKneeX = 0.15;
-  } else if (p === 'lathi') {
-    const tt = Math.min(1, lt / 0.55);
-    const wind = tt < 0.4 ? tt / 0.4 : 1 - (tt - 0.4) / 0.6;
-    const strike = tt < 0.4 ? 0 : Math.sin(((tt - 0.4) / 0.6) * Math.PI);
-    rShX = -2.6 * wind - 0.6 * strike;
-    rShZ = -0.3;
-    rElX = -0.6 * wind;
-    chestY = 0.6 * wind - 0.7 * strike;
-    spineX = 0.25 * strike;
-    lShX = -0.8;
-    lElX = -1.2;
-    lHipX = 0.4;
-    lKneeX = 0.3;
-    rHipX = -0.2;
-  } else if (p === 'kick') {
-    const tt = Math.min(1, lt / 0.4);
-    const e = Math.sin(tt * Math.PI);
-    rHipX = -1.3 * e;
-    rKneeX = 0.9 * (1 - e);
-    lKneeX = 0.15;
-    lShX = 0.4 * e;
-    rShX = -0.4 * e;
-    spineX = -0.15 * e;
   } else if (p === 'hit') {
     const e = Math.exp(-lt * 6);
-    spineX = -0.45 * e;
-    headX = -0.5 * e;
-    lShZ = 0.6 * e + 0.1;
-    rShZ = -0.6 * e - 0.1;
-    lShX = rShX = -0.3 * e;
-    lKneeX = rKneeX = 0.2 * e;
+    P.spineX = -0.45 * e;
+    P.headX = -0.5 * e;
+    P.lShZ = 0.6 * e + 0.1;
+    P.rShZ = -0.6 * e - 0.1;
+    P.lShX = P.rShX = -0.3 * e;
+    P.lKneeX = P.rKneeX = 0.2 * e;
   } else if (p === 'down') {
-    const e = Math.min(1, lt / 0.45);
-    rootX = -Math.PI / 2 * e;
-    hipY = -0.75 * e;
-    lShZ = 1.2;
-    rShZ = -1.2;
-    lKneeX = 0.4;
-    rKneeX = 0.1;
-    headY = Math.sin(time * 2) * 0.2;
+    const e = easeOutCubic(Math.min(1, lt / 0.45));
+    P.rootX = (-Math.PI / 2) * e;
+    P.hipY = -0.75 * e;
+    P.lShZ = 1.2;
+    P.rShZ = -1.2;
+    P.lKneeX = 0.4;
+    P.rKneeX = 0.1;
+    P.headY = Math.sin(time * 2) * 0.2;
   } else if (p === 'sleep') {
-    rootX = -Math.PI / 2;
-    hipY = -0.55;
-    lShZ = 0.2;
-    rShZ = -0.2;
+    P.rootX = -Math.PI / 2;
+    P.hipY = -0.55;
+    P.lShZ = 0.2;
+    P.rShZ = -0.2;
   } else if (p === 'pedal' || p === 'drive') {
-    const pp = a.phase * 1.0;
-    lHipX = -1.2 + Math.sin(pp) * 0.35;
-    rHipX = -1.2 - Math.sin(pp) * 0.35;
-    lKneeX = 1.3 + Math.cos(pp) * 0.35;
-    rKneeX = 1.3 - Math.cos(pp) * 0.35;
-    lShX = rShX = -0.9;
-    lElX = rElX = -0.5;
-    spineX = 0.25;
-    hipY = 0;
+    P.lHipX = -1.2 + Math.sin(ph) * 0.35;
+    P.rHipX = -1.2 - Math.sin(ph) * 0.35;
+    P.lKneeX = 1.3 + Math.cos(ph) * 0.35;
+    P.rKneeX = 1.3 - Math.cos(ph) * 0.35;
+    P.lShX = P.rShX = -0.9;
+    P.lElX = P.rElX = -0.5;
+    P.spineX = 0.25 + lean * 0.5;
+    P.rootZ = bank * 0.6;
     if (p === 'drive') {
-      lHipX = rHipX = -1.45;
-      lKneeX = rKneeX = 1.45;
-      lShX = rShX = -1.0;
-      spineX = 0.05;
+      P.lHipX = P.rHipX = -1.45;
+      P.lKneeX = P.rKneeX = 1.45;
+      P.lShX = P.rShX = -1.0;
+      P.spineX = 0.05;
     }
+  } else if (p === 'ride') {
+    // motorbike: knees grip the tank, hands on the bars, lean into turns
+    P.lHipX = P.rHipX = -1.3;
+    P.lHipZ = 0.12;
+    P.rHipZ = -0.12;
+    P.lKneeX = P.rKneeX = 1.5;
+    P.lFootX = P.rFootX = 0.3;
+    P.lShX = P.rShX = -1.05;
+    P.lShZ = 0.22;
+    P.rShZ = -0.22;
+    P.lElX = P.rElX = -0.45;
+    P.spineX = 0.28;
+    P.headX = -0.22;
+    P.rootZ = bank * 1.6;
+  } else if (p === 'row') {
+    // nouka: sit and pull the boitha (oar) through the water
+    const st = Math.sin(ph);
+    P.lHipX = P.rHipX = -1.45;
+    P.lKneeX = P.rKneeX = 1.4;
+    P.hipY = -0.42;
+    P.spineX = 0.2 + st * 0.22;
+    P.lShX = P.rShX = -1.2 - st * 0.45;
+    P.lElX = P.rElX = -0.5 + st * 0.35;
+    P.lShZ = 0.4;
+    P.rShZ = -0.05;
+    P.chestY = 0.35 + st * 0.12;
+  } else if (p === 'swim') {
+    // front crawl when moving, treading water when still
+    const k = clamp(s / 1.2, 0, 1);
+    const st = Math.sin(ph);
+    const ct = Math.cos(ph);
+    const crawl = zero();
+    crawl.rootX = 1.3;
+    crawl.hipY = -0.25;
+    crawl.headX = -0.9 + Math.max(0, st) * 0.15;
+    crawl.headY = Math.max(0, st) * 0.6; // breathe to the side
+    crawl.lShX = -1.6 + 1.5 * st;
+    crawl.rShX = -1.6 - 1.5 * st;
+    crawl.lShZ = 0.25 + Math.max(0, ct) * 0.5;
+    crawl.rShZ = -0.25 - Math.max(0, -ct) * 0.5;
+    crawl.lElX = -0.9 * Math.max(0, ct);
+    crawl.rElX = -0.9 * Math.max(0, -ct);
+    crawl.chestY = st * 0.25;
+    crawl.lHipX = Math.sin(ph * 3) * 0.28;
+    crawl.rHipX = -Math.sin(ph * 3) * 0.28;
+    crawl.lKneeX = 0.25 + Math.max(0, Math.sin(ph * 3)) * 0.3;
+    crawl.rKneeX = 0.25 + Math.max(0, -Math.sin(ph * 3)) * 0.3;
+    crawl.lFootX = crawl.rFootX = 0.7;
+    const tread = zero();
+    tread.spineX = 0.1;
+    tread.lShX = tread.rShX = -0.55;
+    tread.lShZ = 0.7 + Math.sin(time * 3.2) * 0.35;
+    tread.rShZ = -0.7 - Math.sin(time * 3.2) * 0.35;
+    tread.lElX = tread.rElX = -0.6;
+    tread.lHipX = -0.6 + Math.sin(time * 2.6) * 0.35;
+    tread.rHipX = -0.6 - Math.sin(time * 2.6) * 0.35;
+    tread.lKneeX = 0.9 + Math.cos(time * 2.6) * 0.3;
+    tread.rKneeX = 0.9 - Math.cos(time * 2.6) * 0.3;
+    tread.headX = -0.15;
+    tread.hipY = Math.sin(time * 2.2) * 0.03;
+    const out = blendInto(crawl, k);
+    addW(out, tread, 1 - k);
+    return out;
   } else if (p === 'sit') {
-    lHipX = rHipX = -1.5;
-    lKneeX = rKneeX = 1.5;
-    hipY = -0.42;
-    lShX = rShX = -0.4;
-    lElX = rElX = -0.8;
-    headY = Math.sin(time * 0.7) * 0.3;
-    rShX = -0.6 + Math.sin(time * 1.9) * 0.15;
+    P.lHipX = P.rHipX = -1.5;
+    P.lKneeX = P.rKneeX = 1.5;
+    P.hipY = -0.42;
+    P.lShX = -0.4;
+    P.lElX = P.rElX = -0.8;
+    P.headY = Math.sin(time * 0.7 + seed) * 0.3;
+    P.rShX = -0.6 + Math.sin(time * 1.9) * 0.15;
   } else if (p === 'cheer') {
     const up = 0.5 + 0.5 * Math.sin(time * 7 + a.phase);
-    lShZ = 2.4 + up * 0.4;
-    rShZ = -2.4 - up * 0.4;
-    lElX = rElX = -0.3;
-    hipY = up * 0.08;
-    lKneeX = rKneeX = (1 - up) * 0.3;
-    headX = -0.2;
+    P.lShZ = 2.4 + up * 0.4;
+    P.rShZ = -2.4 - up * 0.4;
+    P.lElX = P.rElX = -0.3;
+    P.hipY = up * 0.08;
+    P.lKneeX = P.rKneeX = (1 - up) * 0.3;
+    P.headX = -0.2;
   } else if (p === 'crouch') {
-    const amp = Math.min(1, s / 1.2);
-    lHipX = -0.9 + sw * 0.4 * amp;
-    rHipX = -0.9 - sw * 0.4 * amp;
-    lKneeX = rKneeX = 1.4;
-    hipY = -0.32;
-    spineX = 0.6;
-    headX = -0.5;
-    lShX = rShX = -0.4;
+    const sw = Math.sin(ph);
+    P.lHipX = -0.9 + sw * 0.4 * amp;
+    P.rHipX = -0.9 - sw * 0.4 * amp;
+    P.lKneeX = P.rKneeX = 1.4;
+    P.hipY = -0.32;
+    P.spineX = 0.6;
+    P.headX = -0.5;
+    P.lShX = P.rShX = -0.4;
   } else if (p === 'fish') {
-    rShX = lShX = -1.1;
-    rElX = lElX = -0.4;
-    spineX = 0.1;
-    lHipX = rHipX = -1.5;
-    lKneeX = rKneeX = 1.5;
-    hipY = -0.42;
+    P.rShX = P.lShX = -1.1;
+    P.rElX = P.lElX = -0.4;
+    P.spineX = 0.1;
+    P.lHipX = P.rHipX = -1.5;
+    P.lKneeX = P.rKneeX = 1.5;
+    P.hipY = -0.42;
+  } else if (p === 'hug') {
+    // kolakuli: embrace over the right shoulder, then the left, then the right again
+    const beat = Math.floor(lt / 0.75) % 3;
+    const side = beat === 1 ? -1 : 1;
+    const inA = easeOutCubic(Math.min(1, lt / 0.35));
+    P.lShX = P.rShX = -1.25 * inA;
+    P.lShZ = 0.15 - 0.55 * inA;
+    P.rShZ = -(0.15 - 0.55 * inA);
+    P.lElX = P.rElX = -1.1 * inA;
+    P.lShY = 0.5 * inA;
+    P.rShY = -0.5 * inA;
+    P.chestY = 0.3 * side * inA;
+    P.headY = 0.55 * side * inA;
+    P.headX = 0.12 * inA;
+    P.spineX = 0.12 * inA;
+    P.chestX = Math.sin(lt * 8) * 0.02;
+  } else if (p === 'handshake') {
+    const inA = easeOutCubic(Math.min(1, lt / 0.3));
+    const pump = lt > 0.35 ? Math.sin((lt - 0.35) * 14) * Math.exp(-(lt - 0.35) * 1.5) : 0;
+    P.rShX = -0.85 * inA + pump * 0.12;
+    P.rShZ = -0.05;
+    P.rElX = -0.55 * inA - pump * 0.1;
+    // left hand comes over the shake: a warm two-handed village handshake
+    P.lShX = -0.3 * inA;
+    P.lElX = -1.2 * inA;
+    P.lShY = -0.35 * inA;
+    P.spineX = 0.12 * inA;
+    P.headX = 0.12 * inA;
+    P.lKneeX = P.rKneeX = 0.06;
+  } else if (p === 'give') {
+    // crouch to a child's height and hold out the chocolate
+    const inA = easeOutCubic(Math.min(1, lt / 0.45));
+    P.lHipX = P.rHipX = -0.95 * inA;
+    P.lKneeX = P.rKneeX = 1.5 * inA;
+    P.lFootX = P.rFootX = -0.5 * inA;
+    P.hipY = -0.42 * inA;
+    P.spineX = 0.25 * inA;
+    P.rShX = -1.15 * inA;
+    P.rElX = -0.35 * inA;
+    P.lShX = -0.2;
+    P.lElX = -0.5;
+    P.headX = 0.15 * inA;
+  } else if (p === 'receive') {
+    // child: reaches up with both hands, then hops with joy
+    const inA = easeOutCubic(Math.min(1, lt / 0.4));
+    const hop = lt > 1.0 ? Math.abs(Math.sin((lt - 1.0) * 7)) : 0;
+    P.lShX = P.rShX = -1.4 * inA;
+    P.lShZ = 0.15;
+    P.rShZ = -0.15;
+    P.lElX = P.rElX = -0.6 * inA;
+    P.headX = -0.3 * inA;
+    P.hipY = hop * 0.1;
+    P.lKneeX = P.rKneeX = (1 - hop) * 0.2;
+    if (lt > 1.0) {
+      P.lShZ = 2.3;
+      P.rShZ = -2.3;
+    }
   }
+  return P;
+}
 
-  setRot(b[B.root], rootX, 0, 0, k);
-  b[B.hips].position.y = rig.rest[B.hips].y + hipY;
-  setRot(b[B.hips], hipsX, hipsY, hipsZ, k);
-  setRot(b[B.spine], spineX, 0, 0, k);
-  setRot(b[B.chest], chestX, chestY, 0, k);
-  setRot(b[B.head], headX, headY, 0, k);
-  setRot(b[B.lSh], lShX, lShY, lShZ, k);
-  setRot(b[B.rSh], rShX, rShY, rShZ, k);
-  setRot(b[B.lEl], lElX, 0, 0, k);
-  setRot(b[B.rEl], rElX, 0, 0, k);
-  setRot(b[B.lHip], lHipX, 0, 0, k);
-  setRot(b[B.rHip], rHipX, 0, 0, k);
-  setRot(b[B.lKnee], lKneeX, 0, 0, k);
-  setRot(b[B.rKnee], rKneeX, 0, 0, k);
-  setRot(b[B.lFoot], lFootX, 0, 0, k);
-  setRot(b[B.rFoot], rFootX, 0, 0, k);
+/** Apply a pose to bones. */
+export function animate(rig: Rig, a: AnimState, dt: number, time: number): void {
+  const b = rig.bones;
+  if (!a.mix) {
+    a.mix = {
+      loco: new StateBlender(['idle', 'walk', 'run'] as const, { idle: LOCO_TAU.idle, walk: LOCO_TAU.walk, run: LOCO_TAU.run }, 'idle'),
+      lean: new Spring(),
+      bank: new Spring(),
+      headLag: new Spring(),
+      bob: new Spring(),
+      wasAir: false,
+    };
+  }
+  const mx = a.mix;
+  const s = a.speed;
+  const p = a.pose;
+  const seed = (rig.height * 7.3) % 3;
+  const tired = clamp(a.tired ?? 0, 0, 1);
+
+  // locomotion weights and stride phase locked to ground speed
+  mx.loco.update(dt, locomotionTarget(s));
+  const wIdle = mx.loco.get('idle');
+  const wWalk = mx.loco.get('walk');
+  const wRun = mx.loco.get('run');
+  const runness = wWalk + wRun > 1e-4 ? wRun / (wWalk + wRun) : 0;
+  if (p === 'pedal' || p === 'drive' || p === 'row' || p === 'ride') a.phase += dt * (Math.abs(s) > 0.1 ? 1.2 + Math.abs(s) * 0.9 : 0);
+  else if (p === 'swim') a.phase += dt * (1.6 + s * 1.1);
+  else a.phase += dt * strideRate(s, runness);
+  const ph = a.phase;
+  const amp = clamp(s / 1.4, 0, 1);
+
+  // secondary motion
+  const accel = clamp(a.accel ?? 0, -12, 12);
+  const lean = mx.lean.step(dt, clamp(accel * 0.018, -0.18, 0.22), 2.2, 0.55);
+  const bank = mx.bank.step(dt, clamp(-(a.turn ?? 0) * Math.min(1, Math.abs(s) / 4) * 0.07, -0.22, 0.22), 2.0, 0.6);
+  const headLag = mx.headLag.step(dt, clamp((a.turn ?? 0) * 0.12, -0.5, 0.5), 3.0, 0.7);
+  const air = (a.air ?? 0) > 0;
+  if (mx.wasAir && !air) mx.bob.v -= 1.4; // landing squash
+  mx.wasAir = air;
+  const bob = mx.bob.step(dt, 0, 4.5, 0.45);
+
+  let P: BP;
+  if (LOCO_POSES.has(p)) {
+    P = idleParams(time, seed, p === 'winded' ? 1 : tired * (1 - amp));
+    for (const k of KEYS) P[k] *= wIdle;
+    addW(P, gaitParams(ph, 0, amp), wWalk);
+    addW(P, gaitParams(ph, 1, amp), wRun);
+    P.lShZ += 0.08 * (1 - wIdle - wWalk - wRun);
+    P.rShZ -= 0.08 * (1 - wIdle - wWalk - wRun);
+    P.spineX += lean + 0.12 * tired * amp;
+    P.rootZ = bank;
+    P.headY += headLag;
+    P.hipY += bob * 0.08;
+    if (air) {
+      P.lHipX = -0.5;
+      P.rHipX = -0.2;
+      P.lKneeX = 0.9;
+      P.rKneeX = 0.6;
+      P.lShX = P.rShX = -0.5;
+      P.lShZ = 0.5;
+      P.rShZ = -0.5;
+    }
+    // upper-body overlays on top of the gait
+    if (p === 'talk') {
+      P.rShX = -0.5 + Math.sin(time * 3.1) * 0.25;
+      P.rElX = -0.9;
+      P.lShX = -0.2 + Math.sin(time * 2.3) * 0.1;
+      P.headY = Math.sin(time * 1.3) * 0.2;
+      P.headX = Math.sin(time * 2.7) * 0.05;
+    } else if (p === 'phone') {
+      P.rShX = -1.25;
+      P.rShZ = -0.25;
+      P.rElX = -1.1;
+      P.headX = 0.15;
+    } else if (p === 'flag') {
+      P.rShX = -1.0;
+      P.rElX = -1.1;
+      P.lShX = -0.9;
+      P.lElX = -1.1;
+    } else if (p === 'carry') {
+      P.lShX = P.rShX = -1.2;
+      P.lElX = P.rElX = -0.6;
+      P.lShZ = 0.25;
+      P.rShZ = -0.25;
+    } else if (p === 'wave') {
+      P.rShZ = -2.6;
+      P.rElX = -0.3 + Math.sin(time * 9) * 0.35;
+      P.headX = -0.08;
+    }
+  } else P = poseParams(p, a, time, ph, amp, lean, bank, seed);
+
+  // bone smoothing: fast for strikes and hits, softer elsewhere (frame-rate independent)
+  const strike = p === 'punch' || p === 'push' || p === 'lathi' || p === 'kick';
+  const tau = strike ? 0.03 : p === 'hit' ? 0.025 : p === 'swim' ? 0.05 : 0.07;
+  const k = 1 - Math.exp(-dt / tau);
+  setRot(b[B.root], P.rootX, 0, P.rootZ, k);
+  b[B.hips].position.y = rig.rest[B.hips].y + P.hipY;
+  setRot(b[B.hips], P.hipsX, P.hipsY, P.hipsZ, k);
+  setRot(b[B.spine], P.spineX, 0, P.spineZ, k);
+  setRot(b[B.chest], P.chestX, P.chestY, 0, k);
+  setRot(b[B.head], P.headX, P.headY, 0, k);
+  setRot(b[B.lSh], P.lShX, P.lShY, P.lShZ, k);
+  setRot(b[B.rSh], P.rShX, P.rShY, P.rShZ, k);
+  setRot(b[B.lEl], P.lElX, 0, 0, k);
+  setRot(b[B.rEl], P.rElX, 0, 0, k);
+  setRot(b[B.lHip], P.lHipX, 0, P.lHipZ, k);
+  setRot(b[B.rHip], P.rHipX, 0, P.rHipZ, k);
+  setRot(b[B.lKnee], P.lKneeX, 0, 0, k);
+  setRot(b[B.rKnee], P.rKneeX, 0, 0, k);
+  setRot(b[B.lFoot], P.lFootX, 0, 0, k);
+  setRot(b[B.rFoot], P.rFootX, 0, 0, k);
   a.t += dt;
 }
 

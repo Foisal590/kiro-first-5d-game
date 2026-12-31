@@ -1,0 +1,108 @@
+// Feature verification shots: drives real key input in a production build and saves screenshots + JSON.
+// Usage: node scripts/feature-shots.mjs [--only swim,sprint] [--profile desktop|mobile] [--quality low|medium|high] [--out artifacts/features]
+// Needs `npx vite preview --host 127.0.0.1 --port 4173 --strictPort` running.
+import { chromium } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const argv = process.argv.slice(2);
+const opt = (k, d) => {
+  const i = argv.indexOf(`--${k}`);
+  return i >= 0 && argv[i + 1] ? argv[i + 1] : d;
+};
+const out = opt('out', 'artifacts/features');
+const profile = opt('profile', 'desktop');
+const quality = opt('quality', 'medium');
+const only = opt('only', '') ? opt('only', '').split(',') : null;
+fs.mkdirSync(out, { recursive: true });
+const riverX = (z) => 62 + 14 * Math.sin(z / 55) + 4 * Math.sin(z / 17);
+
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await browser.newContext(profile === 'mobile' ? { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: +opt('w', '1280'), height: +opt('h', '720') } });
+const page = await ctx.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+const url = `http://127.0.0.1:4173/?debug&quality=${quality}&speed=${opt("speed", "8")}`;
+await page.goto(url);
+await page.evaluate(() => { localStorage.clear(); localStorage.setItem('village-gta-help', '1'); });
+await page.goto(url);
+await page.waitForSelector('.title [data-a="new"]', { timeout: 180000 });
+const result = {};
+const want = (n) => !only || only.includes(n);
+const ev = (f, a) => page.evaluate(f, a);
+const shot = (n) => page.screenshot({ path: path.join(out, `${profile}-${n}.png`) });
+const frames = (n) => ev((n) => new Promise((res) => { let c = 0; const f = () => (++c >= n ? res() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+
+if (want('title')) {
+  await page.waitForTimeout(2000);
+  await shot('title');
+}
+await page.click('[data-a="new"]');
+await page.waitForTimeout(2500);
+for (let i = 0; i < 10; i++) {
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(700);
+}
+// free control: day, clear, no story NPC interference
+const free = (at, hour = 14) => ev(({ at, hour }) => {
+  const G = window.__game.game;
+  G.setEnv({ time: hour, rain: 0, fog: 0.1 });
+  G.world.env.rain = 0;
+  G.teleport(at);
+  G.cam.release();
+}, { at, hour });
+const pstate = () => ev(() => { const p = window.__game.game.player(); return { x: p.x, y: p.y, z: p.z, speed: p.speed, swimming: p.swimming, stamina: Math.round(p.stamina), winded: p.winded, pose: p.anim.pose, fps: Math.round(window.__game.fps() * 10) / 10, busy: window.__game.busy() }; });
+
+if (want('sprint')) {
+  await free([-10, -100]);
+  await frames(5);
+  await page.keyboard.down('KeyW');
+  await page.keyboard.down('ShiftLeft');
+  const samples = [];
+  for (let i = 0; i < 16; i++) {
+    await page.waitForTimeout(700);
+    samples.push(await pstate());
+    if (samples.at(-1).winded) break;
+  }
+  await shot('sprint-winded-moving');
+  await page.keyboard.up('ShiftLeft');
+  await page.keyboard.up('KeyW');
+  await page.waitForTimeout(1200);
+  const still = await pstate();
+  await ev(() => { const G = window.__game.game; const p = G.player(); G.cam.yaw = p.yaw + 2.4; G.cam.pitch = 0.15; });
+  await frames(10);
+  await shot('sprint-winded-still');
+  result.sprint = { samples, still };
+}
+
+if (want('swim')) {
+  const z = 130;
+  await free([riverX(z) - 20, z]);
+  await ev(() => { const G = window.__game.game; G.cam.yaw = -Math.PI / 2; });
+  await frames(5);
+  await page.keyboard.down('KeyW');
+  const samples = [];
+  for (let i = 0; i < 18; i++) {
+    await page.waitForTimeout(600);
+    samples.push(await pstate());
+    if (samples.at(-1).swimming && i > 8) break;
+  }
+  await page.keyboard.down('ShiftLeft');
+  await page.waitForTimeout(1500);
+  samples.push(await pstate());
+  await ev(() => { const G = window.__game.game; const p = G.player(); G.cam.yaw = p.yaw + 2.2; G.cam.pitch = 0.25; G.cam.autoT = 5; });
+  await frames(8);
+  await shot('swim-crawl');
+  await page.keyboard.up('ShiftLeft');
+  await page.keyboard.up('KeyW');
+  await page.waitForTimeout(1500);
+  samples.push(await pstate());
+  await shot('swim-tread');
+  result.swim = { samples };
+}
+
+result.errors = errors;
+fs.writeFileSync(path.join(out, `${profile}-result.json`), JSON.stringify(result, null, 2) + '\n');
+console.log(JSON.stringify(result, null, 1).slice(0, 3000));
+await browser.close();

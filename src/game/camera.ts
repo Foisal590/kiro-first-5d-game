@@ -1,6 +1,6 @@
 // Third-person follow camera with cinematic shots, GTA-style switch flight and trauma shake.
 import * as THREE from 'three';
-import { groundAt } from '../world/height';
+import { groundAt, waterSurface } from '../world/height';
 
 export class CameraRig {
   cam: THREE.PerspectiveCamera;
@@ -126,7 +126,7 @@ export class CameraRig {
       look.y + Math.sin(this.pitch) * this.dist,
       look.z + Math.cos(this.yaw) * cp * this.dist,
     );
-    const g = groundAt(want.x, want.z) + 0.5;
+    const g = Math.max(groundAt(want.x, want.z), waterSurface(want.x, want.z)) + 0.5;
     if (want.y < g) want.y = g;
     if (this.blocked) {
       // pull in along the boom until the camera is clear of walls and roofs

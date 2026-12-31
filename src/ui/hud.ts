@@ -106,6 +106,8 @@ export class UI {
   private hpEl: HTMLElement;
   private stuckEl: HTMLElement;
   private iconbar: HTMLElement;
+  private staminaEl: HTMLElement;
+  private lastStamina = -1;
   fpsEl: HTMLElement;
   portraits: Record<string, string> = {};
   touch: HTMLElement | null = null;
@@ -128,6 +130,13 @@ export class UI {
     this.mapCanvas = el('canvas');
     this.mapCanvas.width = this.mapCanvas.height = 256;
     mm.appendChild(this.mapCanvas);
+    // stamina: an arc hugging the lower edge of the minimap, hidden while full
+    this.staminaEl = el('div', 'stamina', '<svg viewBox="0 0 100 100" aria-hidden="true"><path class="trk" d="M 12.4 72 A 44 44 0 0 0 87.6 72"/><path class="fill" d="M 12.4 72 A 44 44 0 0 0 87.6 72" pathLength="100"/></svg>');
+    this.staminaEl.setAttribute('role', 'meter');
+    this.staminaEl.setAttribute('aria-label', 'Stamina');
+    this.staminaEl.setAttribute('aria-valuemin', '0');
+    this.staminaEl.setAttribute('aria-valuemax', '100');
+    mm.appendChild(this.staminaEl);
     this.mapBg = this.drawMapBackground();
     this.dlg = el('div', 'panel dialogue');
     this.fadeEl = el('div', 'fade');
@@ -280,6 +289,19 @@ export class UI {
     this.stuckEl.hidden = false;
     (this.stuckEl.querySelector('.t') as HTMLElement).textContent = getLang() === 'bn' ? `কাদায় চাকা আটকে গেছে! ${this.input.isTouch ? 'সামনে ঠেলো' : 'W বারবার চাপো'}` : `Wheel stuck in the mud! ${this.input.isTouch ? 'push forward' : 'tap W repeatedly'}`;
     (this.stuckEl.querySelector('i') as HTMLElement).style.width = `${Math.round(frac * 100)}%`;
+  }
+
+  /** frac 0..1; arc shows only while below full. winded turns it red and pulses. */
+  stamina(frac: number, winded: boolean): void {
+    const v = Math.round(frac * 100);
+    const key = v + (winded ? 1000 : 0);
+    if (key === this.lastStamina) return;
+    this.lastStamina = key;
+    const f = this.staminaEl.querySelector('.fill') as SVGPathElement;
+    f.style.strokeDasharray = `${v} 100`;
+    this.staminaEl.classList.toggle('full', v >= 100);
+    this.staminaEl.classList.toggle('winded', winded);
+    this.staminaEl.setAttribute('aria-valuenow', String(v));
   }
 
   hurt(): void {

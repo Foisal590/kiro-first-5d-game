@@ -60,8 +60,8 @@ button { font-family: inherit; color: inherit; }
 .meters .clock { color: var(--ink-dim); }
 
 /* minimap */
-.minimap { position: absolute; left: calc(12px + var(--safe-l)); bottom: calc(12px + var(--safe-b)); width: 176px; height: 176px; border-radius: 50%; overflow: hidden; border: 2px solid rgba(255,255,255,0.25); box-shadow: 0 0 0 4px rgba(0,0,0,0.35); background: #20301f; }
-.minimap canvas { width: 100%; height: 100%; display: block; }
+.minimap { position: absolute; left: calc(12px + var(--safe-l)); bottom: calc(12px + var(--safe-b)); width: 176px; height: 176px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); box-shadow: 0 0 0 4px rgba(0,0,0,0.35); background: #20301f; }
+.minimap canvas { width: 100%; height: 100%; display: block; border-radius: 50%; }
 
 /* prompt + toast + timer */
 .prompt { position: absolute; left: 50%; bottom: calc(26% + var(--safe-b)); transform: translateX(-50%); padding: 9px 16px 9px 10px; font-size: 16px; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
@@ -215,3 +215,12 @@ button { font-family: inherit; color: inherit; }
   .phone { width: 180px; height: 320px; right: 8px; }
   .hpbar { top: calc(108px + var(--safe-t)); }
 }
+
+/* stamina arc on the minimap */
+.minimap .stamina { position: absolute; inset: -9px; pointer-events: none; transition: opacity 240ms cubic-bezier(0.23, 1, 0.32, 1); }
+.minimap .stamina svg { width: 100%; height: 100%; overflow: visible; }
+.minimap .stamina path { fill: none; stroke-width: 4.2; stroke-linecap: round; }
+.minimap .stamina .trk { stroke: rgba(0, 0, 0, 0.45); }
+.minimap .stamina .fill { stroke: #8fd3a8; transition: stroke 200ms ease-out; }
+.minimap .stamina.full { opacity: 0; transition-delay: 900ms; }
+.minimap .stamina.winded .fill { stroke: #ff6b5e; animation: pulse 0.5s infinite alternate; }

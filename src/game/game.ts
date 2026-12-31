@@ -32,6 +32,7 @@ import { indexVoices } from '../data/story';
 import type { Chapter, Dialog, Line, MinigameId, Objective, Setup, Speaker } from '../data/types';
 import { LOC, WARD_HUBS, distToRoad, inRiver, wardOf, type V2 } from '../data/map';
 import * as MG from './minigames';
+import { stepStamina } from './stamina';
 import { renderPortraits } from '../ui/portraits';
 import { BRAND } from '../data/brand';
 
@@ -653,7 +654,29 @@ export class Game implements StoryAPI, MG.Host {
         this.ui.toast(L('কাদায় পিছলে গেলে! আস্তে দৌড়াও।', 'Slipped in the mud! Run carefully.'), 2);
       }
     }
-    p.step(dt, dx, dz, m.run, this.world.col, m.crouch, this.world.water.floodY());
+    // sprint and stamina: Shift / Run button sprints and drains stamina; empty stamina leaves you winded
+    const moving = Math.hypot(dx, dz) > 0.05;
+    const sprinting = m.run && moving && !m.crouch;
+    let run = sprinting;
+    if (p.winded && sprinting && !p.swimming) {
+      run = true;
+      p.speedMul *= 3.1 / p.runSpeed; // jog, can't sprint
+    }
+    p.step(dt, dx, dz, run, this.world.col, m.crouch, this.world.water.floodY(), true);
+    this.tickStamina(dt, p, sprinting, moving);
+    if (p.swimming !== this.wasSwimming) {
+      this.wasSwimming = p.swimming;
+      if (p.swimming) {
+        audio.sfx('splash', 0.9);
+        this.fx.emit('splash', p.x, p.y + 1.3, p.z, 22, 1.6);
+        this.cam.shake(0.15);
+        haptic(30);
+        if (!this.state.flags.swamOnce) {
+          this.state.flags.swamOnce = true;
+          this.ui.toast(L('সাঁতার! Shift চেপে জোরে সাঁতরাও, তবে দম ফুরিয়ে যায়।', 'Swimming! Hold Shift to swim faster, but it costs stamina.'), 3.5);
+        }
+      }
+    }
     if (allow) {
       if (inp.consume('punch')) this.playerAttack(p, 'punch');
       if (inp.consume('push')) this.playerAttack(p, 'push');
@@ -663,11 +686,15 @@ export class Game implements StoryAPI, MG.Host {
       if (inp.peek('interact')) this.interactBuffered = true;
     }
     this.pop.resolveAttack(p);
-    // footsteps & mud splashes
-    this.stepT += dt * p.anim.speed;
+    // footsteps, strokes & mud splashes
+    this.stepT += dt * (p.swimming ? 2.2 + p.anim.speed : p.anim.speed);
     if (this.stepT > 1.6) {
       this.stepT = 0;
-      if (mud > 0.3) {
+      if (p.swimming) {
+        const sy = this.world.water.floodY() > -50 ? this.world.water.floodY() : p.y + 1.3;
+        audio.sfx('splash', p.anim.speed > 0.4 ? 0.28 : 0.12);
+        this.fx.emit('splash', p.x + Math.sin(p.yaw) * 0.6, Math.max(sy, p.y + 1.25), p.z + Math.cos(p.yaw) * 0.6, p.anim.speed > 0.4 ? 6 : 2, 0.7);
+      } else if (mud > 0.3) {
         audio.sfx('mud', 0.4);
         this.fx.emit('mud', p.x, p.y + 0.05, p.z, 4, 0.6);
       } else if (this.world.water.floodY() > p.y) {
@@ -680,6 +707,21 @@ export class Game implements StoryAPI, MG.Host {
     }
     // knocked out
     if (p.state === 'down' && p.stateT > 2.5) void this.playerKO(p);
+  }
+
+  private wasSwimming = false;
+  private staminaRest = 0;
+  private tickStamina(dt: number, p: Actor, sprinting: boolean, moving: boolean): void {
+    const st = { value: p.stamina, winded: p.winded, rest: this.staminaRest };
+    const ev = stepStamina(st, dt, { sprinting, moving, swimming: p.swimming, speed: p.speed });
+    p.stamina = st.value;
+    p.winded = st.winded;
+    this.staminaRest = st.rest;
+    if (ev === 'winded') {
+      audio.sfx('push', 0.25);
+      this.ui.toast(L('দম ফুরিয়ে গেছে! একটু জিরিয়ে নাও।', 'Out of breath! Take a moment.'), 2);
+    }
+    this.ui.stamina(p.stamina / 100, p.winded);
   }
 
   private playerAttack(p: Actor, kind: 'punch' | 'push' | 'lathi'): void {
@@ -1552,6 +1594,20 @@ export class Game implements StoryAPI, MG.Host {
       ground: (x: number, z: number) => groundAt(x, z),
     };
   }
+}
+
+/** Short vibration on phones that support it (5D feedback); silent elsewhere. */
+export function haptic(ms: number | number[]): void {
+  if (!hapticsOn) return;
+  try {
+    (navigator as Navigator & { vibrate?: (p: number | number[]) => boolean }).vibrate?.(ms);
+  } catch {
+    /* not supported */
+  }
+}
+let hapticsOn = true;
+export function setHaptics(on: boolean): void {
+  hapticsOn = on;
 }
 
 function fxLabel(fx: { astha?: number; sotota?: number; taka?: number; bhoy?: number } | undefined): string | undefined {

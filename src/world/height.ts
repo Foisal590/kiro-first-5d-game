@@ -86,3 +86,14 @@ export function groundAt(x: number, z: number): number {
   }
   return heightAt(x, z);
 }
+
+/** Height of standing water at (x,z): river, pond or flood. -99 where there is none. */
+export function waterSurface(x: number, z: number, floodY = -99): number {
+  let w = -99;
+  if (Math.abs(x - riverX(z)) < RIVER_HALF_WIDTH + 1) w = WATER_LEVEL;
+  else if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 1) w = WATER_LEVEL + 0.15;
+  return Math.max(w, floodY);
+}
+
+/** Depth at which a character stops wading and starts swimming (metres of water above the ground). */
+export const SWIM_DEPTH = 1.15;

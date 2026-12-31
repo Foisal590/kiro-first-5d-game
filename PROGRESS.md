@@ -21,9 +21,9 @@ npm run build && node scripts/shots.mjs   # screenshots
 
 | # | Step | Status |
 |---|------|--------|
-| 1 | FEAT-004 animation: wire animblend into humanoid (stride sync, state blend, attack curves, springs, lean), new poses (swim, row, ride, hug, handshake, give, winded) | todo |
-| 2 | Sprint + stamina (Shift / touch run), winded state, stamina bar under minimap | todo |
-| 3 | Swimming in river and pond (player only), splash/ripple fx, stamina drain | todo |
+| 1 | FEAT-004 animation: wire animblend into humanoid (stride sync, state blend, attack curves, springs, lean), new poses (swim, row, ride, hug, handshake, give, winded) | done (tests/pose.test.ts) |
+| 2 | Sprint + stamina (Shift / touch run), winded state, stamina arc on minimap | done (src/game/stamina.ts, tests/stamina.test.ts, artifacts/features/desktop-sprint-*.png) |
+| 3 | Swimming in river and pond (player only), splash/ripple fx, stamina drain | done (Actor.step canSwim, waterSurface(); artifacts/features/desktop-swim-*.png) |
 | 4 | Vehicles: motorbike (Honda) + nouka (row boat on river) | todo |
 | 5 | Map: Nijampur Union, Rahim's home in Ward 9, 11 villages (Islampur, Dogachi, Hatbakoil, Nijampur, Amritapur, Durgapur, Boro Bakoil, Gosaipur, Jagdoil, Laksmipur, Kendua) with signs, hamlets and minimap labels; rename Noyagaon -> Nijampur in text + regenerate voices | todo |
 | 6 | Chairman visit (ch 6 objective + free roam after winning): kolakuli (hug), handshake, chocolate to children | todo |
@@ -35,3 +35,16 @@ npm run build && node scripts/shots.mjs   # screenshots
 
 ## Notes / decisions
 - "Ward 9 home": ward hubs 7 and 9 swapped so Rahim's homestead (SW) is Ward 9; his village is Nijampur.
+
+## Skills used per step
+- Setup / UI direction: impeccable (craft-floor, polish), anti-slop-design, taste-skill, ui-ux-pro-max, no-ai-slop (copy).
+- Steps 1-3 (animation, stamina, swimming): game-feel (layered feedback, decay to rest), motion-director (timing, easing), threejs-gameplay-systems (input -> state -> feedback -> HUD order).
+- Voices (step 5): edge-tts.
+- HUD work: threejs-game-ui-designer.
+
+## Verification tooling
+- `scripts/feature-shots.mjs --only sprint,swim --quality low --w 960 --h 540` drives real keys (uses `&speed=8` debug time scale). Start `npx vite preview --host 127.0.0.1 --port 4173 --strictPort &` in the same shell command (background processes do not survive between tool calls in this sandbox).
+- Measured: sprint from full stamina lasts ~9 game s then winded; river entry switches to swim at depth 1.15 m, crawl y = surface - 0.32, treading y = surface - 1.38.
+
+## Known issues to fix in the UI pass
+- Right icon bar overlaps the bottom of the meters panel at 960x540.
