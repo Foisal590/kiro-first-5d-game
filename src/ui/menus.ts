@@ -9,6 +9,7 @@ import { ALL_CHARS } from '../game/state';
 import { NAMES, ROLES, type UI } from './hud';
 import type { Audio } from '../audio/audio';
 import { icon } from './icons';
+import { canInstall, onInstallChange, promptInstall } from './pwa';
 
 const L = (bn: string, en: string) => (getLang() === 'bn' ? bn : en);
 
@@ -50,6 +51,7 @@ export function titleScreen(ui: UI, hasSave: boolean, onLangToggle: () => void):
         ${hasSave ? `<button class="btn" data-a="chapters">${icon('chapters')}${L('অধ্যায় বাছাই', 'Chapter select')}</button>` : ''}
         <button class="btn" data-a="settings">${icon('settings')}${L('সেটিংস', 'Settings')}</button>
         <button class="btn" data-a="lang">${icon('lang')}${L('English', 'বাংলা')}</button>
+        ${canInstall() ? `<button class="btn" data-a="install">${icon('download')}${L('অ্যাপ হিসেবে ইনস্টল করো', 'Install as an app')}</button>` : ''}
       </div>
       <div class="foot">${L('কাল্পনিক গ্রাম, কাল্পনিক চরিত্র। কোনো বাস্তব দল বা ব্যক্তির সাথে মিল কাকতালীয়।', 'Fictional village and characters. No real parties or people.')}<br/>${L('কণ্ঠ: edge-tts দিয়ে তৈরি মৌলিক সংলাপ', 'Voices: original lines generated with edge-tts')}</div>`;
       el.innerHTML = html;
@@ -61,6 +63,10 @@ export function titleScreen(ui: UI, hasSave: boolean, onLangToggle: () => void):
             render();
             return;
           }
+          if (a === 'install') {
+            void promptInstall().then(render);
+            return;
+          }
           el.remove();
           resolve(a as TitleChoice);
         }),
@@ -69,6 +75,7 @@ export function titleScreen(ui: UI, hasSave: boolean, onLangToggle: () => void):
     };
     const el = ui.overlay('title', '');
     render();
+    const off = onInstallChange(() => el.isConnected ? render() : off());
   });
 }
 

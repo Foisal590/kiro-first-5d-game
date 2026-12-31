@@ -36,6 +36,7 @@ import * as MG from './minigames';
 import { stepStamina } from './stamina';
 import { renderPortraits } from '../ui/portraits';
 import { icon } from '../ui/icons';
+import { fullscreenLandscape, toggleFullscreen } from '../ui/pwa';
 import { BRAND } from '../data/brand';
 
 const L = (bn: string, en: string) => (getLang() === 'bn' ? bn : en);
@@ -294,6 +295,7 @@ export class Game implements StoryAPI, MG.Host {
       if (id === 'meme') this.input.press('meme');
       if (id === 'switch') this.input.press('switch');
       if (id === 'map') this.input.press('map');
+      if (id === 'fullscreen') toggleFullscreen();
     };
     if (this.input.isTouch) this.ui.buildTouch((a) => this.input.press(a));
     this.ui.setHud(false);
@@ -365,6 +367,8 @@ export class Game implements StoryAPI, MG.Host {
   }
 
   private startGame(save: ReturnType<typeof loadGame>, chapter?: number): void {
+    // phones: go fullscreen and lock landscape on the tap that starts the game
+    if (this.input.isTouch && !this.debug) void fullscreenLandscape();
     this.started = true;
     this.ui.setHud(true);
     this.cam.release();

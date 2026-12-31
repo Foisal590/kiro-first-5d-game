@@ -21,3 +21,10 @@ try {
   console.error(e);
   fail(String(e));
 }
+
+// Installable PWA: register the offline service worker in production builds served over https or localhost.
+if (import.meta.env.PROD && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((e) => console.warn('service worker', e));
+  });
+}

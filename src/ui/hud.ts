@@ -3,6 +3,7 @@ import { getLang, num, taka, tr, type L10n } from '../core/i18n';
 import type { GameState, Season } from '../game/state';
 import type { Input, Action } from '../core/input';
 import { icon } from './icons';
+import { rotateHint } from './pwa';
 import { LOC, ROADS, VILLAGES, WARD_HUBS, riverX, RIVER_HALF_WIDTH, type V2 } from '../data/map';
 
 export const NAMES: Record<string, L10n> = {
@@ -124,7 +125,7 @@ export class UI {
   private lastMeters = { astha: -1, sotota: -1, taka: -1, bhoy: -1 };
   private toastT = 0;
   hudVisible = true;
-  onIcon: (id: 'pause' | 'meme' | 'switch' | 'map') => void = () => {};
+  onIcon: (id: 'pause' | 'meme' | 'switch' | 'map' | 'fullscreen') => void = () => {};
   private skipResolve: (() => void) | null = null;
 
   constructor(root: HTMLElement, private input: Input) {
@@ -158,7 +159,7 @@ export class UI {
     this.redEl = el('div', 'flash-red');
     this.fpsEl = el('div', 'fps');
     this.iconbar = el('div', 'iconbar');
-    const ib = (id: 'pause' | 'meme' | 'switch' | 'map', svg: string, label: L10n) => {
+    const ib = (id: 'pause' | 'meme' | 'switch' | 'map' | 'fullscreen', svg: string, label: L10n) => {
       const b = el('button', 'ibtn', svg);
       b.setAttribute('aria-label', label.en);
       b.title = tr(label);
@@ -171,6 +172,8 @@ export class UI {
     ib('pause', '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" fill="currentColor"/><rect x="14" y="5" width="4" height="14" fill="currentColor"/></svg>', { bn: 'বিরতি', en: 'Pause' });
     ib('meme', '<svg viewBox="0 0 24 24"><path d="M3 10v4h4l5 4V6L7 10zM15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11" stroke="currentColor" stroke-width="2" fill="none"/></svg>', { bn: 'মিম সাউন্ড', en: 'Meme sounds' });
     ib('switch', '<svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>', { bn: 'চরিত্র বদল', en: 'Switch character' });
+    if (input.isTouch) ib('fullscreen', icon('fullscreen', 22), { bn: 'পূর্ণ পর্দা', en: 'Full screen' });
+    rotateHint(root);
     this.placeEl = el('div', 'place', '<div class="v"></div><div class="w"></div>');
     this.placeEl.setAttribute('aria-live', 'polite');
     for (const e of [this.obj, this.meters, mm, this.placeEl, this.iconbar, this.promptEl, this.toastEl, this.timerEl, this.hpEl, this.stuckEl, this.dlg, this.redEl, this.fadeEl, this.fpsEl]) root.appendChild(e);
