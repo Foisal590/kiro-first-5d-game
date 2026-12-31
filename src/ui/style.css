@@ -110,7 +110,9 @@ button { font-family: inherit; color: inherit; }
 .btn.primary { background: var(--mari); color: #1a1205; border-color: transparent; font-weight: 700; }
 .btn.danger { background: rgba(230,57,70,0.2); border-color: var(--verm); }
 @media (hover: hover) and (pointer: fine) { .btn:hover { background: rgba(255,255,255,0.11); border-color: rgba(255,255,255,0.22); } .btn.primary:hover { background: #ffc22e; } }
-.btn:active, .ibtn:active, .choice:active, .wheel .slot:active { transform: scale(0.97); }
+.btn:active, .ibtn:active, .choice:active { transform: scale(0.97); }
+/* the slot is centred with translate, so the press scale must keep it */
+.wheel .slot:not(.locked):active { transform: translate(-50%, -50%) scale(0.97); }
 .btn:focus-visible, .ibtn:focus-visible, .choice:focus-visible, .seg button:focus-visible, .wheel .slot:focus-visible, .tb:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
 .btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }

@@ -473,7 +473,10 @@ export async function voterLine(h: Host): Promise<MinigameResult> {
     }
     if (escort) {
       const qe = queueEnd();
-      if (Math.hypot(escort.x - qe[0], escort.z - qe[1]) < 4) {
+      // followers stop 3-7 m behind the leader (by actor id), so standing at the queue end with the
+      // elder close behind also counts; otherwise some elders could never reach the 4 m radius
+      const atLine = Math.hypot(me.x - qe[0], me.z - qe[1]) < 3 && me.distTo(escort) < 8.5;
+      if (Math.hypot(escort.x - qe[0], escort.z - qe[1]) < 4 || atLine) {
         escort.ai = 'queue';
         escort.goal = new THREE.Vector2(qe[0], qe[1]);
         escort = null;

@@ -12,6 +12,12 @@ test('real keyboard input: walk, run, talk, punch, ride, switch', async ({ page 
     await page.waitForTimeout(250);
   }
   expect(await g(page, (x) => x.objective())).toBe('c1_sumon');
+  // the first-run controls card opens a frame after the objective goes live; close it before moving
+  await page.waitForTimeout(1500);
+  for (let i = 0; i < 20 && (await g(page, (x) => x.busy())) !== 0; i++) {
+    await advance(page);
+    await page.waitForTimeout(400);
+  }
   const before = await g(page, (x) => x.player());
   // software GL in CI renders a few frames per second, so movement is measured in game time
   await page.keyboard.down('KeyW');
@@ -42,8 +48,11 @@ test('real keyboard input: walk, run, talk, punch, ride, switch', async ({ page 
   // ride a rickshaw from the stand with F, pedal with W
   await g(page, (x) => x.teleport(13, -14.5));
   await page.waitForTimeout(400);
-  await page.keyboard.press('KeyF');
-  await page.waitForTimeout(400);
+  // at a few fps the key can land while the last lathi swing still blocks input; retry the press
+  for (let i = 0; i < 8 && (await g(page, (x) => x.player())).vehicle === null; i++) {
+    await page.keyboard.press('KeyF');
+    await page.waitForTimeout(600);
+  }
   expect((await g(page, (x) => x.player())).vehicle).not.toBeNull();
   const v0 = await g(page, (x) => x.player());
   await page.keyboard.down('KeyW');
@@ -51,13 +60,15 @@ test('real keyboard input: walk, run, talk, punch, ride, switch', async ({ page 
   await page.keyboard.up('KeyW');
   const v1 = await g(page, (x) => x.player());
   expect(Math.hypot(v1.x - v0.x, v1.z - v0.z)).toBeGreaterThan(0.5);
-  await page.keyboard.press('KeyF');
-  await page.waitForTimeout(300);
+  for (let i = 0; i < 8 && (await g(page, (x) => x.player())).vehicle !== null; i++) {
+    await page.keyboard.press('KeyF');
+    await page.waitForTimeout(600);
+  }
   expect((await g(page, (x) => x.player())).vehicle).toBeNull();
   // character switch wheel
   await page.keyboard.press('Tab');
-  await page.waitForSelector('.wheel');
-  await page.click('.wheel .slot:not(.locked) >> nth=1');
+  await page.waitForSelector('.wheel', { timeout: 30000 });
+  await page.click('.wheel .slot:not(.locked) >> nth=1', { timeout: 30000 });
   for (let i = 0; i < 60 && (await g(page, (x) => x.player())).active !== 'sumon'; i++) await page.waitForTimeout(500);
   expect((await g(page, (x) => x.player())).active).toBe('sumon');
   await page.screenshot({ path: 'artifacts/shots/e2e-input.png' });
