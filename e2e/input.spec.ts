@@ -1,0 +1,65 @@
+import { expect, test } from '@playwright/test';
+import { advance, boot, g } from './helpers';
+
+test('real keyboard input: walk, run, talk, punch, ride, switch', async ({ page }) => {
+  const errors: string[] = [];
+  await boot(page, errors);
+  await page.click('[data-a="new"]');
+  // play through the arrival cutscene with real key presses
+  for (let i = 0; i < 80; i++) {
+    if ((await g(page, (x) => x.objective())) === 'c1_sumon' && (await g(page, (x) => x.busy())) === 0) break;
+    await advance(page);
+    await page.waitForTimeout(250);
+  }
+  expect(await g(page, (x) => x.objective())).toBe('c1_sumon');
+  const before = await g(page, (x) => x.player());
+  // software GL in CI renders a few frames per second, so movement is measured in game time
+  await page.keyboard.down('KeyW');
+  await page.waitForTimeout(3000);
+  await page.keyboard.down('ShiftLeft');
+  await page.waitForTimeout(3000);
+  const running = await page.evaluate(() => (window as unknown as { __game: { game: { player(): { speed: number } } } }).__game.game.player().speed);
+  await page.keyboard.up('ShiftLeft');
+  await page.keyboard.up('KeyW');
+  const after = await g(page, (x) => x.player());
+  expect(Math.hypot(after.x - before.x, after.z - before.z)).toBeGreaterThan(0.8);
+  expect(running).toBeGreaterThan(3);
+  // walk to Sumon and talk with E
+  await g(page, (x) => x.teleport(36, 10.5));
+  await page.waitForTimeout(400);
+  await page.keyboard.press('KeyE');
+  for (let i = 0; i < 40 && (await g(page, (x) => x.objective())) === 'c1_sumon'; i++) {
+    await advance(page);
+    await page.waitForTimeout(250);
+  }
+  expect(await g(page, (x) => x.objective())).toBe('c1_cha');
+  expect((await g(page, (x) => x.state())).unlocked).toContain('sumon');
+  // punch / push / lathi keys trigger attacks without errors
+  for (const k of ['KeyJ', 'KeyK', 'KeyL']) {
+    await page.keyboard.press(k);
+    await page.waitForTimeout(700);
+  }
+  // ride a rickshaw from the stand with F, pedal with W
+  await g(page, (x) => x.teleport(13, -14.5));
+  await page.waitForTimeout(400);
+  await page.keyboard.press('KeyF');
+  await page.waitForTimeout(400);
+  expect((await g(page, (x) => x.player())).vehicle).not.toBeNull();
+  const v0 = await g(page, (x) => x.player());
+  await page.keyboard.down('KeyW');
+  await page.waitForTimeout(4000);
+  await page.keyboard.up('KeyW');
+  const v1 = await g(page, (x) => x.player());
+  expect(Math.hypot(v1.x - v0.x, v1.z - v0.z)).toBeGreaterThan(0.5);
+  await page.keyboard.press('KeyF');
+  await page.waitForTimeout(300);
+  expect((await g(page, (x) => x.player())).vehicle).toBeNull();
+  // character switch wheel
+  await page.keyboard.press('Tab');
+  await page.waitForSelector('.wheel');
+  await page.click('.wheel .slot:not(.locked) >> nth=1');
+  for (let i = 0; i < 60 && (await g(page, (x) => x.player())).active !== 'sumon'; i++) await page.waitForTimeout(500);
+  expect((await g(page, (x) => x.player())).active).toBe('sumon');
+  await page.screenshot({ path: 'artifacts/shots/e2e-input.png' });
+  expect(errors).toEqual([]);
+});
