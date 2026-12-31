@@ -11,11 +11,17 @@ function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContex
   return [c, c.getContext('2d')!];
 }
 
+let aniso = 4;
+/** Set before textures are built; quality presets pass the device-clamped anisotropy. */
+export function setTextureAnisotropy(n: number): void {
+  aniso = Math.max(1, n);
+}
+
 function tex(c: HTMLCanvasElement, repeat = true, srgb = true): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c);
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = aniso;
   t.needsUpdate = true;
   return t;
 }

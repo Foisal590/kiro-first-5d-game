@@ -14,20 +14,54 @@ import type { Season } from '../game/state';
 
 export interface QualityProfile {
   terrainSegs: number;
+  /** shadow map edge in texels (0 = off) */
   shadow: number;
+  /** half extent in metres of the camera-following shadow frustum */
+  shadowRange: number;
   paddy: number;
   trees: number;
   rain: number;
   crowd: number;
+  /** upper bound for min(devicePixelRatio, pixelRatio) */
   pixelRatio: number;
+  /** MSAA samples for the composer target (clamped to renderer.capabilities.maxSamples) */
+  msaaSamples: number;
+  anisotropy: number;
+  /** procedural canvas texture size multiplier (1 = native 256/512 sizes) */
+  textureRes: number;
   bloom: boolean;
+  bloomStrength: number;
+  bloomRadius: number;
+  contactShadows: boolean;
+  sunShafts: boolean;
+  /** 0..1 strength of vignette and grade split-toning */
+  vignette: number;
+  grade: number;
+  grassDensity: number;
+  waterReflections: boolean;
+  fogLayers: number;
+  rainSplash: boolean;
+  /** multiplier on character/vehicle curved-geometry segments */
+  charSegScale: number;
   name: 'low' | 'medium' | 'high';
 }
 
 export const QUALITY: Record<'low' | 'medium' | 'high', QualityProfile> = {
-  low: { name: 'low', terrainSegs: 160, shadow: 1024, paddy: 7000, trees: 0.45, rain: 900, crowd: 0.5, pixelRatio: 0.85, bloom: false },
-  medium: { name: 'medium', terrainSegs: 240, shadow: 2048, paddy: 16000, trees: 0.75, rain: 1800, crowd: 0.8, pixelRatio: 1.25, bloom: false },
-  high: { name: 'high', terrainSegs: 320, shadow: 2048, paddy: 30000, trees: 1, rain: 3000, crowd: 1, pixelRatio: 2, bloom: true },
+  low: {
+    name: 'low', terrainSegs: 160, shadow: 1024, shadowRange: 56, paddy: 7000, trees: 0.45, rain: 900, crowd: 0.5, pixelRatio: 1,
+    msaaSamples: 0, anisotropy: 2, textureRes: 1, bloom: false, bloomStrength: 0, bloomRadius: 0.4, contactShadows: false, sunShafts: false,
+    vignette: 0.6, grade: 0.6, grassDensity: 0.4, waterReflections: false, fogLayers: 1, rainSplash: false, charSegScale: 0.75,
+  },
+  medium: {
+    name: 'medium', terrainSegs: 240, shadow: 2048, shadowRange: 48, paddy: 16000, trees: 0.75, rain: 1800, crowd: 0.8, pixelRatio: 1.5,
+    msaaSamples: 2, anisotropy: 4, textureRes: 1, bloom: true, bloomStrength: 0.6, bloomRadius: 0.5, contactShadows: false, sunShafts: false,
+    vignette: 0.85, grade: 0.85, grassDensity: 0.7, waterReflections: false, fogLayers: 1, rainSplash: true, charSegScale: 1,
+  },
+  high: {
+    name: 'high', terrainSegs: 320, shadow: 4096, shadowRange: 40, paddy: 30000, trees: 1, rain: 3000, crowd: 1, pixelRatio: 2,
+    msaaSamples: 4, anisotropy: 8, textureRes: 1, bloom: true, bloomStrength: 1, bloomRadius: 0.6, contactShadows: true, sunShafts: true,
+    vignette: 1, grade: 1, grassDensity: 1, waterReflections: true, fogLayers: 2, rainSplash: true, charSegScale: 1.25,
+  },
 };
 
 export class World {
@@ -60,9 +94,9 @@ export class World {
   devVisit!: THREE.Vector3;
   stats = { batchedTris: 0, colliders: 0, trees: 0 };
 
-  constructor(public scene: THREE.Scene, q: QualityProfile) {
+  constructor(public scene: THREE.Scene, q: QualityProfile, maxTex = 4096) {
     scene.add(this.root);
-    this.env = new Environment(scene, q.shadow, q.rain);
+    this.env = new Environment(scene, q, maxTex);
     this.terrain = new Terrain(this.root, q.terrainSegs);
     this.water = new Water(this.root);
     const rng = new RNG(2024);
@@ -610,8 +644,8 @@ export class World {
   }
 
   private lightTimer = 0;
-  update(dt: number, time: number, focus: THREE.Vector3, camPos: THREE.Vector3, flood: number): void {
-    this.env.update(dt, focus, camPos);
+  update(dt: number, time: number, focus: THREE.Vector3, camPos: THREE.Vector3, flood: number, camDir?: THREE.Vector3): void {
+    this.env.update(dt, focus, camPos, camDir);
     this.water.update(dt, flood, this.env.rain);
     this.paddy.update(focus.x, focus.z, time, this.water.floodY());
     this.trees.windU.value = time * (1 + this.env.rain);

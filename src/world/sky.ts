@@ -1,6 +1,7 @@
 // Day-night cycle, sky dome, sun/moon lighting, fog, rain and lightning.
 import * as THREE from 'three';
 import type { Season } from '../game/state';
+import type { QualityProfile } from './world';
 
 const skyVert = `
 varying vec3 vDir;
@@ -67,7 +68,18 @@ export class Environment {
   sunDir = new THREE.Vector3();
   exposure = 1;
 
-  constructor(scene: THREE.Scene, shadowSize: number, rainCount: number) {
+  /** 0..1 how directly the camera faces a visible sun (drives sun shafts and fog tint) */
+  sunFacing = 0;
+  private shadowRange = 55;
+  private shadowTexel = 0.1;
+  private fogSunTint = 0;
+  private readonly tmpRight = new THREE.Vector3();
+  private readonly tmpUp = new THREE.Vector3();
+  private readonly tmpFocus = new THREE.Vector3();
+  private readonly tmpCamDir = new THREE.Vector3();
+
+  constructor(scene: THREE.Scene, q: QualityProfile, maxTex: number) {
+    const rainCount = q.rain;
     this.uniforms = {
       uSun: { value: new THREE.Vector3(0, 1, 0) },
       uMoon: { value: new THREE.Vector3(0, 1, 0) },
@@ -85,15 +97,9 @@ export class Environment {
     scene.add(this.sky);
 
     this.sun = new THREE.DirectionalLight(0xffffff, 3);
-    this.sun.castShadow = shadowSize > 0;
-    this.sun.shadow.mapSize.set(Math.max(512, shadowSize), Math.max(512, shadowSize));
-    const sc = this.sun.shadow.camera;
-    sc.left = sc.bottom = -55;
-    sc.right = sc.top = 55;
-    sc.near = 1;
-    sc.far = 260;
-    this.sun.shadow.bias = -0.0004;
-    this.sun.shadow.normalBias = 0.04;
+    this.sun.shadow.camera.near = 1;
+    this.sun.shadow.camera.far = 260;
+    this.setProfile(q, maxTex);
     scene.add(this.sun, this.sun.target);
     this.hemi = new THREE.HemisphereLight(0xbfd8ff, 0x5a4a30, 1.0);
     scene.add(this.hemi);
@@ -117,12 +123,29 @@ export class Environment {
     scene.add(this.rainMesh);
   }
 
-  setShadowSize(n: number): void {
+  /** Applies the preset's shadow size and frustum. Safe to call at runtime. */
+  setProfile(q: QualityProfile, maxTex: number): void {
+    const size = q.shadow > 0 ? Math.min(q.shadow, maxTex >= 8192 ? 4096 : maxTex >= 4096 ? 2048 : 1024) : 0;
+    this.setShadowSize(size, q.shadowRange);
+  }
+
+  setShadowSize(n: number, range = this.shadowRange): void {
     this.sun.castShadow = n > 0;
-    if (n > 0 && this.sun.shadow.mapSize.x !== n) {
-      this.sun.shadow.mapSize.set(n, n);
-      this.sun.shadow.map?.dispose();
-      this.sun.shadow.map = null as unknown as THREE.WebGLRenderTarget;
+    this.shadowRange = range;
+    const sc = this.sun.shadow.camera;
+    sc.left = sc.bottom = -range;
+    sc.right = sc.top = range;
+    sc.updateProjectionMatrix();
+    if (n > 0) {
+      // texel-sized normal bias: no acne on slopes, little peter-panning on thin props
+      this.shadowTexel = (2 * range) / n;
+      this.sun.shadow.bias = -0.00015;
+      this.sun.shadow.normalBias = THREE.MathUtils.clamp(this.shadowTexel * 1.8, 0.03, 0.14);
+      if (this.sun.shadow.mapSize.x !== n) {
+        this.sun.shadow.mapSize.set(n, n);
+        this.sun.shadow.map?.dispose();
+        this.sun.shadow.map = null as unknown as THREE.WebGLRenderTarget;
+      }
     }
   }
 
@@ -132,13 +155,15 @@ export class Environment {
       // hour, zenith, horizon, sun colour, intensity, hemi
       [0, 0x05070f, 0x121a2c, 0x8899cc, 0.25, 0.25],
       [4.8, 0x0a1020, 0x1d2438, 0x8899cc, 0.2, 0.25],
-      [5.8, 0x2b3a66, 0xe58a5a, 0xff8a4a, 0.9, 0.5],
-      [7.0, 0x4f7fc0, 0xf2c48a, 0xffc27a, 2.2, 0.85],
+      [5.8, 0x2b3a66, 0xee8a55, 0xff7e3c, 1.0, 0.5],
+      [6.4, 0x3d5a9a, 0xf6ad6c, 0xffa95c, 1.7, 0.7],
+      [7.2, 0x4f7fc0, 0xf2c48a, 0xffc884, 2.4, 0.88],
       [9.0, 0x3d7ad0, 0xbcd7ee, 0xfff1d6, 3.0, 1.0],
       [13.0, 0x2f6ed0, 0xc6ddf0, 0xffffff, 3.3, 1.05],
-      [16.0, 0x3f78c8, 0xe0d2b0, 0xffe2b0, 2.8, 0.95],
-      [17.4, 0x4a5f9a, 0xf5a560, 0xffa050, 2.1, 0.75],
-      [18.3, 0x2a2f5a, 0xd06040, 0xff6a3a, 0.8, 0.5],
+      [15.8, 0x3f78c8, 0xe0d2b0, 0xffe2b0, 2.9, 0.97],
+      [16.8, 0x46629f, 0xf2b46c, 0xffb264, 2.4, 0.82],
+      [17.6, 0x4a5688, 0xf59a55, 0xff8a42, 1.8, 0.7],
+      [18.3, 0x2a2f5a, 0xd05a3c, 0xff5e32, 0.8, 0.5],
       [19.3, 0x0b1022, 0x2a2440, 0x8899cc, 0.25, 0.3],
       [24, 0x05070f, 0x121a2c, 0x8899cc, 0.25, 0.25],
     ];
@@ -159,7 +184,7 @@ export class Environment {
     };
   }
 
-  update(dt: number, focus: THREE.Vector3, camPos: THREE.Vector3): void {
+  update(dt: number, focus: THREE.Vector3, camPos: THREE.Vector3, camDir?: THREE.Vector3): void {
     this.uniforms.uTime.value = (this.uniforms.uTime.value as number) + dt;
     this.rain += (this.rainTarget - this.rain) * Math.min(1, dt * 0.4);
     this.fogAmount += (this.fogTarget - this.fogAmount) * Math.min(1, dt * 0.3);
@@ -185,13 +210,27 @@ export class Environment {
 
     const day = elev > -0.05;
     const lightDir = day ? this.sunDir : moon;
-    this.sun.position.copy(focus).addScaledVector(lightDir, 120);
-    this.sun.target.position.copy(focus);
+    // Camera-following shadow frustum, snapped to whole shadow-map texels in light space so
+    // the shadow edges do not crawl while the player moves.
+    const right = this.tmpRight.set(0, 1, 0).cross(lightDir).normalize();
+    const up = this.tmpUp.copy(lightDir).cross(right).normalize();
+    const texel = this.shadowTexel;
+    const fr = Math.round(focus.dot(right) / texel) * texel;
+    const fu = Math.round(focus.dot(up) / texel) * texel;
+    const fd = focus.dot(lightDir);
+    const snapped = this.tmpFocus.set(0, 0, 0).addScaledVector(right, fr).addScaledVector(up, fu).addScaledVector(lightDir, fd);
+    this.sun.target.position.copy(snapped);
+    this.sun.position.copy(snapped).addScaledVector(lightDir, 120);
+    this.sun.target.updateMatrixWorld();
     this.sun.color.copy(day ? p.sun : new THREE.Color(0x8fa6d8));
     this.sun.intensity = (day ? p.intensity : 0.35) * (1 - overcast * 0.6);
     this.hemi.intensity = p.hemi * (1 - overcast * 0.2) + 0.08;
-    this.hemi.color.copy(z).lerp(new THREE.Color(0xffffff), 0.35);
-    this.hemi.groundColor.set(this.season === 'hemonto' ? 0x6a5a30 : 0x4a5a30).multiplyScalar(0.6 + (1 - p.night) * 0.4);
+    // Golden hour: low sun is warm and strong, the sky fill stays cool, and the ground bounce picks up the sun's warmth.
+    const low = day ? THREE.MathUtils.clamp(1 - elev / 0.45, 0, 1) : 0;
+    this.hemi.color.copy(z).lerp(new THREE.Color(0xdfe8ff), 0.35 + low * 0.1);
+    this.hemi.groundColor.set(this.season === 'hemonto' ? 0x6a5a30 : 0x4a5a30).multiplyScalar(0.6 + (1 - p.night) * 0.4)
+      .lerp(p.sun, low * 0.22 * (1 - overcast));
+    if (day) this.sun.intensity *= 1 + low * 0.12 * (1 - overcast);
 
     // lightning
     if (this.rain > 0.75) {
@@ -209,7 +248,15 @@ export class Environment {
     }
 
     this.fog.color.copy(hz).lerp(new THREE.Color(0xdde3e8).multiplyScalar(1 - p.night * 0.85), this.fogAmount * 0.6);
+    // Fog tinted toward the sun: facing a visible sun warms the haze (the sky dome already glows there).
+    const visible = day ? THREE.MathUtils.clamp(elev * 4 + 0.6, 0, 1) * (1 - overcast * 0.85) : 0;
+    let facing = 0;
+    if (camDir) facing = Math.pow(Math.max(0, this.tmpCamDir.copy(camDir).normalize().dot(this.sunDir)), 2.5) * visible;
+    this.sunFacing = facing;
+    this.fogSunTint += (facing - this.fogSunTint) * Math.min(1, dt * 3);
+    this.fog.color.lerp(p.sun, this.fogSunTint * 0.38);
     this.fog.density = 0.0018 + this.fogAmount * 0.02 + this.rain * 0.006;
+    this.fog.density *= 1 + this.fogSunTint * 0.35 + low * 0.2 * (1 - overcast);
     this.exposure = 1.0 + p.night * 0.35;
     this.sky.position.copy(camPos);
 
