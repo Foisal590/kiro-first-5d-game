@@ -4,8 +4,8 @@ import { buildCharacter, PRESETS, randomVillager, animate } from '../entities/hu
 
 export function renderPortraits(renderer: THREE.WebGLRenderer): Record<string, string> {
   const out: Record<string, string> = {};
-  const size = 160;
-  const rt = new THREE.WebGLRenderTarget(size, size, { colorSpace: THREE.SRGBColorSpace });
+  const size = 320; // 64 css px at up to 3x dpr, with room to scale down crisply
+  const rt = new THREE.WebGLRenderTarget(size, size, { colorSpace: THREE.SRGBColorSpace, samples: Math.min(4, renderer.capabilities.maxSamples) });
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x24362e);
   scene.add(new THREE.HemisphereLight(0xfff1dc, 0x334433, 1.6));
@@ -44,6 +44,7 @@ export function renderPortraits(renderer: THREE.WebGLRenderer): Record<string, s
       img.data.set(pixels.subarray(src, src + size * 4), y * size * 4);
     }
     ctx.putImageData(img, 0, 0);
+    ctx.imageSmoothingQuality = 'high';
     out[id] = canvas.toDataURL('image/png');
     scene.remove(rig.root);
     rig.mesh.geometry.dispose();

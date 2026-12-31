@@ -71,14 +71,21 @@ export function titleScreen(ui: UI, hasSave: boolean, onLangToggle: () => void):
   });
 }
 
-export function settingsMenu(ui: UI, s: Settings, apply: (s: Settings) => void): Promise<void> {
+const QNAME: Record<string, [string, string]> = { low: ['কম', 'Low'], medium: ['মাঝারি', 'Med'], high: ['বেশি', 'High'] };
+
+/** effective() returns the level Auto currently resolves to, shown as "Auto (High)". */
+export function settingsMenu(ui: UI, s: Settings, apply: (s: Settings) => void, effective?: () => string): Promise<void> {
   return new Promise((resolve) => {
     const seg = (key: keyof Settings, opts: [string, string][]) =>
       `<span class="seg">${opts.map(([v, lbl]) => `<button data-k="${key}" data-v="${v}" class="${String(s[key]) === v ? 'on' : ''}">${lbl}</button>`).join('')}</span>`;
     const range = (key: keyof Settings, min: number, max: number, step: number) => `<input type="range" min="${min}" max="${max}" step="${step}" data-r="${key}" value="${s[key]}"/>`;
+    const autoLabel = () => {
+      const e = effective?.();
+      return e && QNAME[e] ? `${L('অটো', 'Auto')} (${L(QNAME[e][0], QNAME[e][1])})` : L('অটো', 'Auto');
+    };
     const html = `<h3>${L('সেটিংস', 'Settings')}</h3><h2>${L('পছন্দমতো সাজাও', 'Make it yours')}</h2>
       <div class="set-row"><span>${L('ভাষা', 'Language')}</span>${seg('lang', [['bn', 'বাংলা'], ['en', 'English']])}</div>
-      <div class="set-row"><span>${L('গ্রাফিক্স', 'Graphics')}</span>${seg('quality', [['auto', L('অটো', 'Auto')], ['low', L('কম', 'Low')], ['medium', L('মাঝারি', 'Med')], ['high', L('বেশি', 'High')]])}</div>
+      <div class="set-row"><span>${L('গ্রাফিক্স', 'Graphics')}</span>${seg('quality', [['auto', autoLabel()], ['low', L('কম', 'Low')], ['medium', L('মাঝারি', 'Med')], ['high', L('বেশি', 'High')]])}</div>
       <div class="set-row"><span>${L('মূল ভলিউম', 'Master volume')}</span>${range('master', 0, 1, 0.05)}</div>
       <div class="set-row"><span>${L('মিউজিক', 'Music')}</span>${range('music', 0, 1, 0.05)}</div>
       <div class="set-row"><span>${L('কণ্ঠ', 'Voices')}</span>${range('voice', 0, 1, 0.05)}</div>
@@ -93,6 +100,8 @@ export function settingsMenu(ui: UI, s: Settings, apply: (s: Settings) => void):
         (s as unknown as Record<string, unknown>)[k] = v === 'true' ? true : v === 'false' ? false : v;
         b.parentElement!.querySelectorAll('button').forEach((o) => o.classList.toggle('on', o === b));
         apply(s);
+        const au = m.querySelector('button[data-k="quality"][data-v="auto"]');
+        if (au) au.textContent = autoLabel();
       }),
     );
     m.querySelectorAll('input[type=range]').forEach((r) =>

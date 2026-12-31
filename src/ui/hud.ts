@@ -300,11 +300,23 @@ export class UI {
   }
 
   // ───────── minimap ─────────
+  private mapCssW = 0;
+  /** Sizes the minimap backing store to css width x devicePixelRatio (cap 3). Call on resize or DPR change. */
+  resizeCanvases(): void {
+    const css = this.mapCanvas.clientWidth;
+    if (!css) return; // hidden: retried on the next minimap() call
+    this.mapCssW = css;
+    const px = Math.max(64, Math.round(css * Math.min(devicePixelRatio || 1, 3)));
+    if (this.mapCanvas.width !== px) this.mapCanvas.width = this.mapCanvas.height = px;
+  }
+
   private W = (x: number) => ((x + 260) / 520) * 512;
   private drawMapBackground(): HTMLCanvasElement {
     const c = el('canvas');
-    c.width = c.height = 512;
+    // 2x backing store (drawing stays in 512 map units) so the map stays sharp at high zoom and dpr
+    c.width = c.height = 1024;
     const g = c.getContext('2d')!;
+    g.scale(2, 2);
     g.fillStyle = '#5b7a37';
     g.fillRect(0, 0, 512, 512);
     // paddy grid tint
@@ -362,15 +374,21 @@ export class UI {
   }
 
   minimap(px: number, pz: number, yaw: number, markers: MapMarker[], dots: MapMarker[]): void {
+    if (this.mapCssW === 0) this.resizeCanvases();
     const g = this.mapCanvas.getContext('2d')!;
     const scale = 2.2; // canvas px per bg px
+    // draw in a fixed 256-unit space; the backing store is css width * devicePixelRatio
+    const k = this.mapCanvas.width / 256;
+    g.setTransform(k, 0, 0, k, 0, 0);
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
     g.save();
     g.clearRect(0, 0, 256, 256);
     g.translate(128, 128);
     g.rotate(yaw + Math.PI);
     g.scale(scale * 0.5, scale * 0.5);
     g.translate(-this.W(px), -this.W(pz));
-    g.drawImage(this.mapBg, 0, 0);
+    g.drawImage(this.mapBg, 0, 0, 512, 512);
     for (const d of dots) {
       g.fillStyle = d.color;
       g.beginPath();
