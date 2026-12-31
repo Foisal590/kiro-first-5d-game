@@ -1429,6 +1429,20 @@ export class Game implements StoryAPI, MG.Host {
       info: () => ({ calls: this.renderer.info.render.calls, tris: this.renderer.info.render.triangles, quality: this.quality.name, actors: this.pop.all.length, particles: this.fx.count, colliders: this.world.stats.colliders, trees: this.world.stats.trees }),
       player: () => ({ x: this.player().x, z: this.player().z, active: this.state.active, vehicle: this.playerVehicle?.type ?? null }),
       teleport: (x: number, z: number) => this.teleport([x, z]),
+      // debug-only capture helpers (no gameplay effect)
+      shot: (p: [number, number, number], l: [number, number, number]) => {
+        const c = this.cam as unknown as { look: THREE.Vector3 };
+        this.cam.cine(new THREE.Vector3(...p), new THREE.Vector3(...l));
+        this.cam.cam.position.set(...p);
+        c.look.set(...l);
+        this.cam.cam.lookAt(...l);
+      },
+      cast: (id: string, x: number, z: number, yaw: number) => this.pop.cast.get(id as never)?.place(x, z, yaw),
+      actorPos: (id: string) => {
+        const a = this.pop.cast.get(id as never);
+        return a ? { x: a.x, y: a.y, z: a.z, yaw: a.yaw } : null;
+      },
+      ground: (x: number, z: number) => groundAt(x, z),
     };
   }
 }
