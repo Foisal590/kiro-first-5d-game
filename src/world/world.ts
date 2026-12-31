@@ -7,7 +7,7 @@ import { Batch, box, materials } from './kit';
 import * as Bd from './buildings';
 import { mergeStatic } from '../entities/vehicle';
 import { Environment } from './sky';
-import { Paddy, Terrain, Trees, Water } from './nature';
+import { Grass, Paddy, Terrain, Trees, Water } from './nature';
 import { BRIDGE_DECK, heightAt } from './height';
 import { Tex, buntingTexture, glowSprite, posterTexture } from './textures';
 import type { Season } from '../game/state';
@@ -70,6 +70,7 @@ export class World {
   water: Water;
   terrain: Terrain;
   paddy: Paddy;
+  grass: Grass;
   trees: Trees;
   root = new THREE.Group();
   flags: THREE.Mesh[] = [];
@@ -174,6 +175,7 @@ export class World {
     this.trees = new Trees(this.root, this.col, q.trees);
     this.stats.trees = this.trees.count;
     this.paddy = new Paddy(this.root, q.paddy);
+    this.grass = new Grass(this.root, Math.round(7000 * q.grassDensity));
 
     // night glow cards for windows / lamps
     const gp = new THREE.BufferGeometry().setFromPoints(this.lightSpots);
@@ -604,6 +606,7 @@ export class World {
     this.env.season = s;
     this.terrain.setSeason(s, wet);
     this.paddy.setSeason(s);
+    this.grass.setSeason(s);
   }
 
   showPoster(ward: number): void {
@@ -648,6 +651,7 @@ export class World {
     this.env.update(dt, focus, camPos, camDir);
     this.water.update(dt, flood, this.env.rain);
     this.paddy.update(focus.x, focus.z, time, this.water.floodY());
+    this.grass.update(focus.x, focus.z, time, this.water.floodY());
     this.trees.windU.value = time * (1 + this.env.rain);
     const night = this.env.night;
     const M = materials();
