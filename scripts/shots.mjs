@@ -34,6 +34,7 @@ const SPOTS = [
   { name: 'closeup', at: [30, -6], hour: 14, kind: 'closeup' },
   { name: 'dotola', at: HUB0, hour: 14, kind: 'dotola' },
   { name: 'devhouse', at: LOC.devHouse, hour: 14, kind: 'devhouse' },
+  { name: 'devsign', at: LOC.devHouse, hour: 14, kind: 'devsign' },
   { name: 'river', at: [riverX(20) - 22, 20], hour: 14, kind: 'river' },
   { name: 'rain', at: LOC.chaDokan, hour: 14, kind: 'rain' },
   { name: 'night', at: LOC.bazar, hour: 23 },
@@ -109,6 +110,11 @@ for (const s of SPOTS.slice(1)) {
       const [x, z] = s.at;
       G.teleport([x - 9, z + 9]);
       w.shot([x - 17, gy(x - 17, z + 17) + 5, z + 17], [x, gy(x, z) + 3, z]);
+    } else if (s.kind === 'devsign') {
+      // the yard sign (x+6.5, z+7.2) and the wall sign over the door, from the front
+      const [x, z] = s.at;
+      G.teleport([x + 4, z + 14]);
+      w.shot([x + 3, gy(x + 3, z + 14) + 3.2, z + 15], [x + 1.5, gy(x, z) + 2.3, z + 5]);
     } else if (s.kind === 'dotola') {
       const r = 16.5;
       const hx = s.at[0] + Math.cos(dotolaAngle) * r, hz = s.at[1] + Math.sin(dotolaAngle) * r;
