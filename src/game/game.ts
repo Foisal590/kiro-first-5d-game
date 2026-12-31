@@ -11,7 +11,7 @@ import { Input } from '../core/input';
 import { getLang, setLang, tr, num, taka } from '../core/i18n';
 import { loadGame, saveGame, hasSave, loadSettings, saveSettings, type Settings } from '../core/save';
 import { World, QUALITY, type QualityProfile } from '../world/world';
-import { setTextureAnisotropy } from '../world/textures';
+import { setTextureAnisotropy, setTextureRes } from '../world/textures';
 import { isAdaptive, isQualityName, newScaler, pickInitialQuality, scalerStep, type QualityName, type ScalerState } from './quality';
 import { GradeShader, ShaftShader } from './post';
 import { ContactShadows } from './contactShadow';
@@ -131,6 +131,7 @@ export class Game implements StoryAPI, MG.Host {
     this.quality = QUALITY[qName];
     this.adaptive = isAdaptive(this.urlQuality, this.settings.quality);
     this.scaler = newScaler(qName, this.detected);
+    setTextureRes(Math.min(this.quality.textureRes, this.maxTex >= 4096 ? 4 : 2));
     setTextureAnisotropy(Math.min(this.quality.anisotropy, this.renderer.capabilities.getMaxAnisotropy()));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;

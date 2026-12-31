@@ -22,6 +22,7 @@ const GRASS: Record<Season, number> = {
 
 export class Terrain {
   mesh: THREE.Mesh;
+  wetU = { value: 0 };
   private geo: THREE.PlaneGeometry;
   constructor(parent: THREE.Object3D, segs: number) {
     const size = WORLD_HALF * 2 + 40;
@@ -33,15 +34,29 @@ export class Terrain {
     const uv = this.geo.attributes.uv as THREE.BufferAttribute;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 90, uv.getY(i) * 90);
     this.geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3));
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: Tex.ground(), roughness: 0.95, metalness: 0 });
+    const mat = new THREE.MeshStandardMaterial({
+      vertexColors: true, map: Tex.ground(), normalMap: Tex.groundNormal(), normalScale: new THREE.Vector2(0.65, 0.65), roughness: 0.95, metalness: 0,
+    });
+    const wet = this.wetU;
     mat.onBeforeCompile = (s) => {
-      // ground texture is a grayscale detail map, so remap it around 1.0 instead of darkening
+      s.uniforms.uWet = wet;
+      s.fragmentShader = 'uniform float uWet;\n' + s.fragmentShader;
+      // ground texture is a grayscale detail map, so remap it around 1.0 instead of darkening;
+      // two more reads at lower frequency break up the tiling, and wet ground gets darker and glossier
       s.fragmentShader = s.fragmentShader.replace(
         '#include <map_fragment>',
         `#ifdef USE_MAP
-          vec4 texelColor = texture2D( map, vMapUv );
-          diffuseColor.rgb *= 0.55 + texelColor.r * 0.9;
+          float gDetail = texture2D( map, vMapUv ).r;
+          float gMacro = texture2D( map, vMapUv * 0.0917 + vec2(0.37, 0.11) ).r;
+          float gMid = texture2D( map, vMapUv * 0.31 + vec2(0.71, 0.53) ).r;
+          diffuseColor.rgb *= (0.55 + gDetail * 0.9) * (0.7 + gMacro * 0.6) * (0.88 + gMid * 0.24);
+          diffuseColor.rgb *= 1.0 - uWet * 0.3;
         #endif`,
+      );
+      s.fragmentShader = s.fragmentShader.replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+         roughnessFactor = mix(roughnessFactor, 0.38, uWet * 0.85);`,
       );
     };
     this.mesh = new THREE.Mesh(this.geo, mat);

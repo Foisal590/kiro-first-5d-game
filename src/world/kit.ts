@@ -13,13 +13,13 @@ export function materials(): Record<MatKey, THREE.MeshStandardMaterial> {
   if (mats) return mats;
   const M = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
   mats = {
-    tin: M({ map: Tex.tin(), roughness: 0.42, metalness: 0.55 }),
-    tinPaint: M({ map: Tex.tin(), roughness: 0.6, metalness: 0.25 }),
-    mud: M({ map: Tex.mud(), roughness: 0.95 }),
-    brick: M({ map: Tex.brick(), roughness: 0.9 }),
+    tin: M({ map: Tex.tin(), normalMap: Tex.tinNormal(), roughnessMap: Tex.tinRough(), normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.9, metalness: 0.55 }),
+    tinPaint: M({ map: Tex.tin(), normalMap: Tex.tinNormal(), roughnessMap: Tex.tinRough(), normalScale: new THREE.Vector2(0.7, 0.7), roughness: 1, metalness: 0.25 }),
+    mud: M({ map: Tex.mud(), normalMap: Tex.mudNormal(), roughnessMap: Tex.mudRough(), normalScale: new THREE.Vector2(0.8, 0.8), roughness: 1 }),
+    brick: M({ map: Tex.brick(), normalMap: Tex.brickNormal(), roughnessMap: Tex.brickRough(), normalScale: new THREE.Vector2(0.9, 0.9), roughness: 1 }),
     plaster: M({ map: Tex.plaster(), roughness: 0.88 }),
     bamboo: M({ map: Tex.bamboo(), roughness: 0.85 }),
-    wood: M({ map: Tex.wood(), roughness: 0.8 }),
+    wood: M({ map: Tex.wood(), normalMap: Tex.woodNormal(), normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.8 }),
     thatch: M({ map: Tex.thatch(), roughness: 1 }),
     straw: M({ map: Tex.thatch(), roughness: 1 }),
     paint: M({ roughness: 0.75 }),

@@ -27,7 +27,7 @@ export interface QualityProfile {
   /** MSAA samples for the composer target (clamped to renderer.capabilities.maxSamples) */
   msaaSamples: number;
   anisotropy: number;
-  /** procedural canvas texture size multiplier (1 = native 256/512 sizes) */
+  /** procedural canvas texture size multiplier: 1 = 256px base, 2 = 512, 4 = 1024 for the key surfaces */
   textureRes: number;
   bloom: boolean;
   bloomStrength: number;
@@ -54,12 +54,12 @@ export const QUALITY: Record<'low' | 'medium' | 'high', QualityProfile> = {
   },
   medium: {
     name: 'medium', terrainSegs: 240, shadow: 2048, shadowRange: 48, paddy: 16000, trees: 0.75, rain: 1800, crowd: 0.8, pixelRatio: 1.5,
-    msaaSamples: 2, anisotropy: 4, textureRes: 1, bloom: true, bloomStrength: 0.6, bloomRadius: 0.5, contactShadows: false, sunShafts: false,
+    msaaSamples: 2, anisotropy: 4, textureRes: 2, bloom: true, bloomStrength: 0.6, bloomRadius: 0.5, contactShadows: false, sunShafts: false,
     vignette: 0.85, grade: 0.85, grassDensity: 0.7, waterReflections: false, fogLayers: 1, rainSplash: true, charSegScale: 1,
   },
   high: {
     name: 'high', terrainSegs: 320, shadow: 4096, shadowRange: 40, paddy: 30000, trees: 1, rain: 3000, crowd: 1, pixelRatio: 2,
-    msaaSamples: 4, anisotropy: 8, textureRes: 1, bloom: true, bloomStrength: 1, bloomRadius: 0.6, contactShadows: true, sunShafts: true,
+    msaaSamples: 4, anisotropy: 8, textureRes: 4, bloom: true, bloomStrength: 1, bloomRadius: 0.6, contactShadows: true, sunShafts: true,
     vignette: 1, grade: 1, grassDensity: 1, waterReflections: true, fogLayers: 2, rainSplash: true, charSegScale: 1.25,
   },
 };
@@ -261,7 +261,7 @@ export class World {
   }
 
   private buildRoads(): void {
-    const mat = new THREE.MeshStandardMaterial({ map: Tex.road(), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2 });
+    const mat = new THREE.MeshStandardMaterial({ map: Tex.road(), normalMap: Tex.roadNormal(), normalScale: new THREE.Vector2(0.7, 0.7), roughnessMap: Tex.roadRough(), roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 });
     this.roadMat = mat;
     const prng = new RNG(99);
     for (const r of ROADS)

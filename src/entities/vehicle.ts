@@ -67,7 +67,9 @@ const M = {
   paint: (c: number) => cached(`p${c}`, () => new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, metalness: 0.2 })),
   rubber: new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.9 }),
   chrome: new THREE.MeshStandardMaterial({ color: 0xdddddd, roughness: 0.2, metalness: 1 }),
-  wood: new THREE.MeshStandardMaterial({ map: Tex.wood(), roughness: 0.85 }),
+  get wood() {
+    return cached('wood', () => new THREE.MeshStandardMaterial({ map: Tex.wood(), roughness: 0.85 }));
+  },
   hood: new THREE.MeshStandardMaterial({ color: 0x1d3557, roughness: 0.8, side: THREE.DoubleSide }),
   glass: new THREE.MeshStandardMaterial({ color: 0x223344, roughness: 0.1, metalness: 0.5, transparent: true, opacity: 0.6 }),
 };
