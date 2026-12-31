@@ -13,7 +13,9 @@ test('real keyboard input: walk, run, talk, punch, ride, switch', async ({ page 
   }
   expect(await g(page, (x) => x.objective())).toBe('c1_sumon');
   // the first-run controls card opens a frame after the objective goes live; close it before moving
-  await page.waitForTimeout(1500);
+  const helpPending = () => page.evaluate(() => (window as unknown as { __game: { game: { helpPending: boolean } } }).__game.game.helpPending);
+  for (let i = 0; i < 40 && (await helpPending()); i++) await page.waitForTimeout(250);
+  await page.waitForTimeout(500);
   for (let i = 0; i < 20 && (await g(page, (x) => x.busy())) !== 0; i++) {
     await advance(page);
     await page.waitForTimeout(400);
@@ -23,8 +25,18 @@ test('real keyboard input: walk, run, talk, punch, ride, switch', async ({ page 
   await page.keyboard.down('KeyW');
   await page.waitForTimeout(3000);
   await page.keyboard.down('ShiftLeft');
-  await page.waitForTimeout(3000);
-  const running = await page.evaluate(() => (window as unknown as { __game: { game: { player(): { speed: number } } } }).__game.game.player().speed);
+  // game time runs slower than real time when frames are clamped, so poll instead of a fixed wait
+  const speed = () => page.evaluate(() => (window as unknown as { __game: { game: { player(): { speed: number } } } }).__game.game.player().speed);
+  const moved = async () => {
+    const p = await g(page, (x) => x.player());
+    return Math.hypot(p.x - before.x, p.z - before.z);
+  };
+  let running = 0;
+  for (let i = 0; i < 40; i++) {
+    await page.waitForTimeout(500);
+    running = Math.max(running, await speed());
+    if (i >= 5 && running > 3 && (await moved()) > 0.8) break;
+  }
   await page.keyboard.up('ShiftLeft');
   await page.keyboard.up('KeyW');
   const after = await g(page, (x) => x.player());
