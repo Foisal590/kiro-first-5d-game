@@ -109,7 +109,7 @@ const ride = async (name, at, yaw, holdMs) => {
   await frames(4);
   await page.keyboard.press('KeyF');
   await page.waitForTimeout(800);
-  const s0 = await vstate();
+  const s0 = { ...(await vstate()), busy: await ev(() => window.__game.busy()), controls: await ev(() => window.__game.game.controls), prompt: await ev(() => document.querySelector('.prompt:not([hidden])')?.textContent ?? null), modal: await ev(() => document.querySelector('.modal-wrap, .dialogue:not([hidden])')?.className ?? null) };
   await page.keyboard.down('KeyW');
   await page.waitForTimeout(holdMs);
   const s1 = await vstate();

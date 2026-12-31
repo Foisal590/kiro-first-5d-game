@@ -458,6 +458,7 @@ export class Game implements StoryAPI, MG.Host {
   // ───────── main loop ─────────
   private lastNow = performance.now();
   private loop(): void {
+    this.input.nextFrame();
     const raw = this.clock.getDelta();
     let dt = Math.min(0.05, raw) * this.timeScale;
     const now = performance.now();

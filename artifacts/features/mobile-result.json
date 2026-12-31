@@ -1,4 +1,375 @@
 {
+  "sprint": {
+    "samples": [
+      {
+        "x": -10,
+        "y": 0.682052587813879,
+        "z": -95.0112,
+        "speed": 5.6,
+        "swimming": false,
+        "stamina": 90,
+        "winded": false,
+        "pose": "move",
+        "fps": 4.5,
+        "busy": 0
+      },
+      {
+        "x": -10,
+        "y": 0.6901440078690206,
+        "z": -92.77120000000001,
+        "speed": 5.6,
+        "swimming": false,
+        "stamina": 85,
+        "winded": false,
+        "pose": "move",
+        "fps": 4.5,
+        "busy": 0
+      },
+      {
+        "x": -10.428977951861821,
+        "y": 0.7023084513042659,
+        "z": -85.26668447758055,
+        "speed": 5.6,
+        "swimming": false,
+        "stamina": 70,
+        "winded": false,
+        "pose": "move",
+        "fps": 3.8,
+        "busy": 0
+      },
+      {
+        "x": -10.428977951861821,
+        "y": 0.6554123679282752,
+        "z": -80.78668447758056,
+        "speed": 5.6,
+        "swimming": false,
+        "stamina": 62,
+        "winded": false,
+        "pose": "move",
+        "fps": 4,
+        "busy": 0
+      },
+      {
+        "x": -10.422133998454937,
+        "y": 0.58894793631199,
+        "z": -74.07323673437176,
+        "speed": 5.6,
+        "swimming": false,
+        "stamina": 48,
+        "winded": false,
+        "pose": "move",
+        "fps": 4,
+        "busy": 0
+      },
+      {
+        "x": -10.422133998454937,
+        "y": 0.6705335221284262,
+        "z": -67.48315673438846,
+        "speed": 5.6,
+        "swimming": false,
+        "stamina": 35,
+        "winded": false,
+        "pose": "move",
+        "fps": 4,
+        "busy": 0
+      },
+      {
+        "x": -10.422133998454937,
+        "y": 0.7456055619785875,
+        "z": -59.41467673440515,
+        "speed": 5.6,
+        "swimming": false,
+        "stamina": 20,
+        "winded": false,
+        "pose": "move",
+        "fps": 4.4,
+        "busy": 0
+      },
+      {
+        "x": -12.698788271325597,
+        "y": 0.7411439333262098,
+        "z": -53.89755308358434,
+        "speed": 5.6,
+        "swimming": false,
+        "stamina": 6,
+        "winded": false,
+        "pose": "move",
+        "fps": 4.4,
+        "busy": 0
+      },
+      {
+        "x": -12.698788271325597,
+        "y": 0.7252093727689883,
+        "z": -49.41755308358434,
+        "speed": 5.6,
+        "swimming": false,
+        "stamina": 0,
+        "winded": true,
+        "pose": "move",
+        "fps": 5.2,
+        "busy": 0
+      }
+    ],
+    "still": {
+      "x": -12.698788271325597,
+      "y": 0.07346145447626952,
+      "z": -38.83766508356584,
+      "speed": 0,
+      "swimming": false,
+      "stamina": 65,
+      "winded": false,
+      "pose": "idle",
+      "fps": 4.5,
+      "busy": 0
+    }
+  },
+  "swim": {
+    "samples": [
+      {
+        "x": 57.780221720285404,
+        "y": 0.5185387127547559,
+        "z": 130,
+        "speed": 1.7,
+        "swimming": false,
+        "stamina": 100,
+        "winded": false,
+        "pose": "move",
+        "fps": 4.3,
+        "busy": 0
+      },
+      {
+        "x": 59.1402217202854,
+        "y": 0.5374552367315586,
+        "z": 130,
+        "speed": 1.7,
+        "swimming": false,
+        "stamina": 100,
+        "winded": false,
+        "pose": "move",
+        "fps": 4.3,
+        "busy": 0
+      },
+      {
+        "x": 61.32166172026513,
+        "y": 0.3872461963629764,
+        "z": 130,
+        "speed": 1.7,
+        "swimming": false,
+        "stamina": 100,
+        "winded": false,
+        "pose": "move",
+        "fps": 4.8,
+        "busy": 0
+      },
+      {
+        "x": 62.68166172026513,
+        "y": -0.1967730721982665,
+        "z": 130,
+        "speed": 1.7,
+        "swimming": false,
+        "stamina": 100,
+        "winded": false,
+        "pose": "move",
+        "fps": 4.8,
+        "busy": 0
+      },
+      {
+        "x": 64.8295786004327,
+        "y": -1.5276605731182802,
+        "z": 130,
+        "speed": 1.1157980085627328,
+        "swimming": false,
+        "stamina": 100,
+        "winded": false,
+        "pose": "move",
+        "fps": 5.1,
+        "busy": 0
+      },
+      {
+        "x": 65.53834449024089,
+        "y": -1.9887107669056676,
+        "z": 130,
+        "speed": 0.7754262116709958,
+        "swimming": false,
+        "stamina": 100,
+        "winded": false,
+        "pose": "move",
+        "fps": 5.1,
+        "busy": 0
+      },
+      {
+        "x": 67.93834449024087,
+        "y": -1.021609568420354,
+        "z": 130,
+        "speed": 1.5,
+        "swimming": true,
+        "stamina": 96,
+        "winded": false,
+        "pose": "swim",
+        "fps": 5,
+        "busy": 0
+      },
+      {
+        "x": 69.48514449022298,
+        "y": -1.0200260214542234,
+        "z": 130,
+        "speed": 1.5,
+        "swimming": true,
+        "stamina": 93,
+        "winded": false,
+        "pose": "swim",
+        "fps": 4.9,
+        "busy": 0
+      },
+      {
+        "x": 70.94194449022744,
+        "y": -1.020000534791333,
+        "z": 130,
+        "speed": 1.5,
+        "swimming": true,
+        "stamina": 91,
+        "winded": false,
+        "pose": "swim",
+        "fps": 4.9,
+        "busy": 0
+      },
+      {
+        "x": 72.14194449022743,
+        "y": -1.0200000217992735,
+        "z": 130,
+        "speed": 1.5,
+        "swimming": true,
+        "stamina": 89,
+        "winded": false,
+        "pose": "swim",
+        "fps": 4.8,
+        "busy": 0
+      },
+      {
+        "x": 79.14530449021197,
+        "y": -1.0200000000004563,
+        "z": 130,
+        "speed": 2.6,
+        "swimming": true,
+        "stamina": 65,
+        "winded": false,
+        "pose": "swim",
+        "fps": 4.8,
+        "busy": 0
+      },
+      {
+        "x": 89.23384677113968,
+        "y": 0.6223562727270031,
+        "z": 143.85987199472538,
+        "speed": 0,
+        "swimming": false,
+        "stamina": 50,
+        "winded": false,
+        "pose": "idle",
+        "fps": 3.8,
+        "busy": 0
+      }
+    ]
+  },
+  "bike": {
+    "s0": {
+      "vehicle": "bike",
+      "x": -28,
+      "z": -14,
+      "speed": 0,
+      "pose": "ride",
+      "swimming": false,
+      "busy": 0,
+      "controls": true,
+      "prompt": null,
+      "modal": null
+    },
+    "s1": {
+      "vehicle": "bike",
+      "x": -4.968343948632457,
+      "z": 99.6187263426442,
+      "speed": 16,
+      "pose": "ride",
+      "swimming": false
+    },
+    "s2": {
+      "vehicle": null,
+      "x": 13.572104213960461,
+      "z": 191.4299425845369,
+      "speed": 0,
+      "pose": "idle",
+      "swimming": false
+    }
+  },
+  "boat": {
+    "s0": {
+      "vehicle": "nouka",
+      "x": 63,
+      "z": 19,
+      "speed": 0,
+      "pose": "row",
+      "swimming": false,
+      "busy": 0,
+      "controls": true,
+      "prompt": null,
+      "modal": null
+    },
+    "s1": {
+      "vehicle": "nouka",
+      "x": 74.84086396042638,
+      "z": 57.27829417137268,
+      "speed": 3.4,
+      "pose": "row",
+      "swimming": false
+    },
+    "s2": {
+      "vehicle": null,
+      "x": 83.68742317371436,
+      "z": 78.06491131415949,
+      "speed": 0,
+      "pose": "idle",
+      "swimming": false
+    }
+  },
+  "place": {
+    "text": "গোসাইপুরওয়ার্ড ৭ · নিজামপুর ইউনিয়ন",
+    "on": true
+  },
+  "mapLabels": [
+    "ইসলামপুর",
+    "দোগাছী",
+    "হাটবাকৈল",
+    "অমৃতপুর",
+    "দুর্গাপুর",
+    "বড় বাকৈল",
+    "গোসাইপুর",
+    "জগদইল",
+    "নিজামপুর",
+    "লক্ষ্মীপুর",
+    "কেন্দুয়া"
+  ],
+  "mapClosed": true,
+  "visitObjective": "c6_visit",
+  "visit": [
+    {
+      "kind": "hug",
+      "prompt": "কোলাকুলি করো",
+      "after": "c6_visit"
+    },
+    {
+      "kind": "handshake",
+      "prompt": "হাত মেলাও",
+      "after": "c6_visit"
+    },
+    {
+      "kind": "chocolate",
+      "prompt": "চকলেট দাও",
+      "after": "c6_promises"
+    }
+  ],
+  "visitDone": true,
+  "lensRain": null,
+  "lensWet": 0.45999999999999985,
   "overlap": {
     "metersIconbar": false,
     "minimapMeters": false,

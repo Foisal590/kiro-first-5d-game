@@ -93,6 +93,8 @@ button { font-family: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) { #ui::before, #ui::after { transition: none; } }
 .panel, .modal-wrap, .title, .chapter-card, .wheel, .phone, .touch { z-index: 2; }
 .letterbox .dialogue { bottom: calc(7vh + 10px + var(--safe-b)); }
+/* the icon row sits under the top bar in a cutscene; buttons are inert there anyway (busy) */
+.letterbox .iconbar { opacity: 0; pointer-events: none; transition: opacity 200ms ease-out; }
 
 /* modal */
 .modal-wrap { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(4, 8, 6, 0.55); pointer-events: auto; padding: 16px; }
