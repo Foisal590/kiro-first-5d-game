@@ -244,6 +244,7 @@ export class Game implements StoryAPI, MG.Host {
     buildHeightCache();
     await step(0.35, L('গ্রাম বানানো হচ্ছে… নদী, সেতু, হাট-বাজার', 'Building the village… river, bridge, hat-bazar'));
     this.world = new World(this.scene, this.quality, this.maxTex);
+    this.world.attachRenderer(this.renderer);
     this.contact = new ContactShadows(this.scene);
     this.contact.setEnabled(this.quality.contactShadows);
     await step(0.65, L('গ্রামবাসীরা ঘুম থেকে উঠছে…', 'Villagers are waking up…'));
@@ -1502,7 +1503,7 @@ export class Game implements StoryAPI, MG.Host {
     this.ambT = 0.25;
     for (const s of this.world.smoke) if (s.distanceTo(new THREE.Vector3(p.x, s.y, p.z)) < 60) this.fx.emit('smoke', s.x, s.y, s.z, 1);
     if (this.world.env.night > 0.6 && this.world.env.rain < 0.2) this.fx.emit('firefly', p.x + (Math.random() - 0.5) * 30, p.y + 0.5 + Math.random() * 2, p.z + (Math.random() - 0.5) * 30, 2);
-    if (this.world.env.rain > 0.4) this.fx.emit('splash', p.x + (Math.random() - 0.5) * 12, groundAt(p.x, p.z) + 0.05, p.z + (Math.random() - 0.5) * 12, 3, 0.3);
+    if (this.world.env.rain > 0.4) this.fx.emit('splash', p.x + (Math.random() - 0.5) * 12, groundAt(p.x, p.z) + 0.05, p.z + (Math.random() - 0.5) * 12, this.quality.rainSplash ? (this.quality.name === 'high' ? 7 : 4) : 1, 0.3);
     this.reactT -= 0.25;
     if (this.reactT < 0 && this.busy === 0) {
       this.reactT = 14 + Math.random() * 16;

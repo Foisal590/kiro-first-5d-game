@@ -4,7 +4,9 @@ import { POND, RIVER_HALF_WIDTH, WORLD_HALF, distToRoad, inRiver, isPaddy, nearS
 import type { Season } from '../game/state';
 import { RNG, fbm, hash2 } from '../core/rng';
 import { Tex } from './textures';
-import { WATER_LEVEL, heightAt } from './height';
+import type { Environment } from './sky';
+import { injectWetSky } from './water';
+import { heightAt } from './height';
 import type { CollisionWorld } from './collide';
 
 export const SEASON_PADDY: Record<Season, [number, number]> = {
@@ -23,8 +25,10 @@ const GRASS: Record<Season, number> = {
 export class Terrain {
   mesh: THREE.Mesh;
   wetU = { value: 0 };
+  /** strength of the sky reflection on wet ground (0 when dry) */
+  skyU = { value: 0 };
   private geo: THREE.PlaneGeometry;
-  constructor(parent: THREE.Object3D, segs: number) {
+  constructor(parent: THREE.Object3D, segs: number, env: Environment) {
     const size = WORLD_HALF * 2 + 40;
     this.geo = new THREE.PlaneGeometry(size, size, segs, segs);
     this.geo.rotateX(-Math.PI / 2);
@@ -40,6 +44,7 @@ export class Terrain {
     const wet = this.wetU;
     mat.onBeforeCompile = (s) => {
       s.uniforms.uWet = wet;
+      injectWetSky(s, env, this.skyU, 0.04);
       s.fragmentShader = 'uniform float uWet;\n' + s.fragmentShader;
       // ground texture is a grayscale detail map, so remap it around 1.0 instead of darkening;
       // two more reads at lower frequency break up the tiling, and wet ground gets darker and glossier
@@ -100,90 +105,6 @@ export class Terrain {
       col.setXYZ(i, c.r, c.g, c.b);
     }
     col.needsUpdate = true;
-  }
-}
-
-/** River ribbon + pond + flood sheet sharing one animated water material. */
-export class Water {
-  material: THREE.MeshStandardMaterial;
-  flood: THREE.Mesh;
-  private normal: THREE.Texture;
-  uniforms = { uTime: { value: 0 }, uRain: { value: 0 } };
-  constructor(parent: THREE.Object3D) {
-    this.normal = Tex.waterNormal();
-    this.normal.repeat.set(10, 10);
-    this.material = new THREE.MeshStandardMaterial({
-      color: 0x3f6f6a, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.9,
-      normalMap: this.normal, normalScale: new THREE.Vector2(0.45, 0.45),
-    });
-    const u = this.uniforms;
-    this.material.onBeforeCompile = (s) => {
-      s.uniforms.uTime = u.uTime;
-      s.uniforms.uRain = u.uRain;
-      s.fragmentShader = 'uniform float uTime;\nuniform float uRain;\n' + s.fragmentShader;
-      s.fragmentShader = s.fragmentShader.replace(
-        '#include <dithering_fragment>',
-        `#include <dithering_fragment>
-         float fres = pow(1.0 - clamp(dot(normalize(vViewPosition), vec3(0.0,0.0,1.0)), 0.0, 1.0), 3.0);
-         gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 1.25 + vec3(0.06,0.08,0.09), fres * 0.6);
-         gl_FragColor.a = mix(0.82, 0.97, fres);`,
-      );
-    };
-    // river ribbon along the centre line
-    const segs = 220;
-    const pts: number[] = [];
-    const uvs: number[] = [];
-    const idx: number[] = [];
-    const hw = RIVER_HALF_WIDTH + 4;
-    for (let i = 0; i <= segs; i++) {
-      const z = -WORLD_HALF - 20 + (i / segs) * (WORLD_HALF * 2 + 40);
-      const x = riverX(z);
-      pts.push(x - hw, WATER_LEVEL, z, x + hw, WATER_LEVEL, z);
-      uvs.push(0, z / 30, hw / 15, z / 30);
-      if (i < segs) {
-        const a = i * 2;
-        idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
-      }
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    g.setIndex(idx);
-    g.computeVertexNormals();
-    const river = new THREE.Mesh(g, this.material);
-    river.receiveShadow = true;
-    river.name = 'river';
-    parent.add(river);
-    const pond = new THREE.Mesh(new THREE.CircleGeometry(POND.r + 1, 40), this.material);
-    pond.rotation.x = -Math.PI / 2;
-    pond.position.set(POND.x, WATER_LEVEL + 0.15, POND.z);
-    pond.receiveShadow = true;
-    parent.add(pond);
-    const fg = new THREE.PlaneGeometry(WORLD_HALF * 2, WORLD_HALF * 2, 1, 1);
-    fg.rotateX(-Math.PI / 2);
-    const fuv = fg.attributes.uv as THREE.BufferAttribute;
-    for (let i = 0; i < fuv.count; i++) fuv.setXY(i, fuv.getX(i) * 16, fuv.getY(i) * 16);
-    this.flood = new THREE.Mesh(fg, this.material);
-    this.flood.position.y = -0.6;
-    this.flood.visible = false;
-    this.flood.receiveShadow = true;
-    parent.add(this.flood);
-  }
-
-  update(dt: number, floodLevel: number, rain: number): void {
-    this.uniforms.uTime.value += dt;
-    this.uniforms.uRain.value = rain;
-    this.normal.offset.x += dt * 0.012;
-    this.normal.offset.y += dt * (0.03 + rain * 0.03);
-    this.material.normalScale.setScalar(0.35 + rain * 0.5);
-    // flood rises over the low paddy plots but stays below the raised homesteads and roads
-    const target = -0.6 + floodLevel * 0.95;
-    this.flood.position.y += (target - this.flood.position.y) * Math.min(1, dt * 0.6);
-    this.flood.visible = this.flood.position.y > -0.5;
-  }
-
-  floodY(): number {
-    return this.flood.visible ? this.flood.position.y : -99;
   }
 }
 

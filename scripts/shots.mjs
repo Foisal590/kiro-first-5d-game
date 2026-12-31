@@ -81,8 +81,18 @@ for (let i = 0; i < 8; i++) {
   await page.waitForTimeout(900);
 }
 
+// the controls help modal can open late on a slow renderer; close it so it never covers a shot
+const closeHelp = async () => {
+  for (let i = 0; i < 3; i++) {
+    const b = page.locator('button:has-text("বুঝেছি")');
+    if (!(await b.count())) return;
+    await b.first().click().catch(() => {});
+    await page.waitForTimeout(400);
+  }
+};
 for (const s of SPOTS.slice(1)) {
   if (!want(s.name)) continue;
+  await closeHelp();
   await page.evaluate(({ s, dotolaAngle }) => {
     const w = window.__game, G = w.game;
     G.busy = 99;

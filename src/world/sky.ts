@@ -1,7 +1,11 @@
 // Day-night cycle, sky dome, sun/moon lighting, fog, rain and lightning.
 import * as THREE from 'three';
+import { mergeGeometries as mergeBufferGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Season } from '../game/state';
 import type { QualityProfile } from './world';
+import { heightAt } from './height';
+import { RIVER_HALF_WIDTH, riverX } from '../data/map';
+import { WATER_LEVEL } from './height';
 
 const skyVert = `
 varying vec3 vDir;
@@ -60,9 +64,17 @@ export class Environment {
   season: Season = 'hemonto';
   night = 0;
   lightning = 0;
-  private rainMesh: THREE.InstancedMesh;
-  private rainOffsets: Float32Array;
-  private rainCount: number;
+  private rainFar: THREE.InstancedMesh;
+  private rainNear: THREE.InstancedMesh;
+  private farOff: Float32Array;
+  private nearOff: Float32Array;
+  private farCount: number;
+  private nearCount: number;
+  /** wind-driven slant of the falling rain: horizontal metres per metre of fall */
+  wind = new THREE.Vector2(0.16, 0.06);
+  private rings: THREE.InstancedMesh | null = null;
+  private ringState: Float32Array = new Float32Array(0);
+  private ringCount = 0;
   private flashT = 0;
   onThunder: (() => void) | null = null;
   sunDir = new THREE.Vector3();
@@ -77,6 +89,13 @@ export class Environment {
   private readonly tmpUp = new THREE.Vector3();
   private readonly tmpFocus = new THREE.Vector3();
   private readonly tmpCamDir = new THREE.Vector3();
+  private readonly tmpRainDir = new THREE.Vector3();
+  private readonly tmpRainQ = new THREE.Quaternion();
+  private readonly tmpQ0 = new THREE.Quaternion();
+  private readonly tmpM = new THREE.Matrix4();
+  private readonly tmpS = new THREE.Vector3();
+  private readonly tmpV = new THREE.Vector3();
+  private readonly tmpC = new THREE.Color();
 
   constructor(scene: THREE.Scene, q: QualityProfile, maxTex: number) {
     const rainCount = q.rain;
@@ -106,21 +125,67 @@ export class Environment {
     this.fog = new THREE.FogExp2(0xcfd8e0, 0.004);
     scene.fog = this.fog;
 
-    // rain streaks
-    this.rainCount = rainCount;
-    const streak = new THREE.PlaneGeometry(0.02, 0.7);
-    const rmat = new THREE.MeshBasicMaterial({ color: 0xaabbcc, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
-    this.rainMesh = new THREE.InstancedMesh(streak, rmat, rainCount);
-    this.rainMesh.frustumCulled = false;
-    this.rainOffsets = new Float32Array(rainCount * 4);
-    for (let i = 0; i < rainCount; i++) {
-      this.rainOffsets[i * 4] = Math.random() * 60 - 30;
-      this.rainOffsets[i * 4 + 1] = Math.random() * 30;
-      this.rainOffsets[i * 4 + 2] = Math.random() * 60 - 30;
-      this.rainOffsets[i * 4 + 3] = 18 + Math.random() * 8;
+    // rain: a far layer (thin, fogged) and a near layer (longer, brighter) of crossed gradient quads, slanted by the wind
+    this.farCount = Math.floor(rainCount * 0.62);
+    this.nearCount = Math.max(1, rainCount - this.farCount);
+    const grad = document.createElement('canvas');
+    grad.width = 4;
+    grad.height = 64;
+    const gg = grad.getContext('2d')!;
+    const lg = gg.createLinearGradient(0, 0, 0, 64);
+    lg.addColorStop(0, 'rgba(255,255,255,0)');
+    lg.addColorStop(0.7, 'rgba(255,255,255,0.55)');
+    lg.addColorStop(1, 'rgba(255,255,255,1)');
+    gg.fillStyle = lg;
+    gg.fillRect(0, 0, 4, 64);
+    const streakTex = new THREE.CanvasTexture(grad);
+    streakTex.colorSpace = THREE.SRGBColorSpace;
+    const crossed = (w: number, h: number) => {
+      const a = new THREE.PlaneGeometry(w, h);
+      const b = new THREE.PlaneGeometry(w, h).rotateY(Math.PI / 2);
+      return mergeBufferGeometries([a, b]);
+    };
+    const farMat = new THREE.MeshBasicMaterial({ map: streakTex, color: 0xb8c6d4, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
+    const nearMat = new THREE.MeshBasicMaterial({ map: streakTex, color: 0xe6eef6, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    this.rainFar = new THREE.InstancedMesh(crossed(0.022, 1.0), farMat, this.farCount);
+    this.rainNear = new THREE.InstancedMesh(crossed(0.022, 1.4), nearMat, this.nearCount);
+    this.farOff = new Float32Array(this.farCount * 4);
+    this.nearOff = new Float32Array(this.nearCount * 4);
+    for (let i = 0; i < this.farCount; i++) {
+      this.farOff[i * 4] = Math.random() * 60 - 30;
+      this.farOff[i * 4 + 1] = Math.random() * 30;
+      this.farOff[i * 4 + 2] = Math.random() * 60 - 30;
+      this.farOff[i * 4 + 3] = 17 + Math.random() * 7;
     }
-    this.rainMesh.visible = false;
-    scene.add(this.rainMesh);
+    for (let i = 0; i < this.nearCount; i++) {
+      this.nearOff[i * 4] = Math.random() * 20 - 10;
+      this.nearOff[i * 4 + 1] = Math.random() * 14;
+      this.nearOff[i * 4 + 2] = Math.random() * 20 - 10;
+      this.nearOff[i * 4 + 3] = 22 + Math.random() * 8;
+    }
+    for (const m of [this.rainFar, this.rainNear]) {
+      m.frustumCulled = false;
+      m.visible = false;
+      scene.add(m);
+    }
+
+    // splash rings on the ground near the player (instanced, count by preset)
+    if (q.rainSplash) {
+      this.ringCount = q.name === 'high' ? 120 : 56;
+      const ringGeo = new THREE.RingGeometry(0.62, 1, 14).rotateX(-Math.PI / 2);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+      this.rings = new THREE.InstancedMesh(ringGeo, ringMat, this.ringCount);
+      this.rings.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.ringCount * 3), 3);
+      this.rings.frustumCulled = false;
+      this.rings.visible = false;
+      this.ringState = new Float32Array(this.ringCount * 4); // x, z, age, rate
+      for (let i = 0; i < this.ringCount; i++) {
+        this.ringState[i * 4 + 2] = Math.random();
+        this.ringState[i * 4 + 3] = 1.6 + Math.random() * 1.2;
+        this.ringState[i * 4] = 1e9;
+      }
+      scene.add(this.rings);
+    }
   }
 
   /** Applies the preset's shadow size and frustum. Safe to call at runtime. */
@@ -262,24 +327,64 @@ export class Environment {
 
     // rain streaks follow the camera
     const vis = this.rain > 0.03;
-    this.rainMesh.visible = vis;
+    this.rainFar.visible = this.rainNear.visible = vis;
     if (vis) {
-      const n = Math.floor(this.rainCount * Math.min(1, this.rain * 1.2));
-      const m = new THREE.Matrix4();
-      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, 0, 0.05));
-      const s = new THREE.Vector3(1, 1, 1);
-      const v = new THREE.Vector3();
-      for (let i = 0; i < n; i++) {
-        const o = this.rainOffsets;
-        o[i * 4 + 1] -= o[i * 4 + 3] * dt;
-        if (o[i * 4 + 1] < -2) o[i * 4 + 1] += 30;
-        v.set(camPos.x + o[i * 4], camPos.y - 8 + o[i * 4 + 1], camPos.z + o[i * 4 + 2]);
-        m.compose(v, q, s);
-        this.rainMesh.setMatrixAt(i, m);
-      }
-      this.rainMesh.count = n;
-      this.rainMesh.instanceMatrix.needsUpdate = true;
-      (this.rainMesh.material as THREE.MeshBasicMaterial).opacity = 0.2 + this.rain * 0.25;
+      const dir = this.tmpRainDir.set(this.wind.x, -1, this.wind.y).normalize();
+      const q = this.tmpRainQ.setFromUnitVectors(this.tmpUp.set(0, 1, 0), dir.clone().negate());
+      const m = this.tmpM;
+      const s1 = this.tmpS.set(1, 1, 1);
+      const v = this.tmpV;
+      const k = Math.min(1, this.rain * 1.2);
+      const layer = (mesh: THREE.InstancedMesh, o: Float32Array, total: number, depth: number, below: number) => {
+        const n = Math.floor(total * k);
+        for (let i = 0; i < n; i++) {
+          o[i * 4 + 1] -= o[i * 4 + 3] * dt;
+          if (o[i * 4 + 1] < 0) o[i * 4 + 1] += depth;
+          v.set(camPos.x + o[i * 4], camPos.y - below + o[i * 4 + 1], camPos.z + o[i * 4 + 2]);
+          m.compose(v, q, s1);
+          mesh.setMatrixAt(i, m);
+        }
+        mesh.count = n;
+        mesh.instanceMatrix.needsUpdate = true;
+      };
+      layer(this.rainFar, this.farOff, this.farCount, 30, 8);
+      layer(this.rainNear, this.nearOff, this.nearCount, 14, 5);
+      (this.rainFar.material as THREE.MeshBasicMaterial).opacity = 0.2 + this.rain * 0.28;
+      (this.rainNear.material as THREE.MeshBasicMaterial).opacity = (0.2 + this.rain * 0.3) * (0.5 + 0.5 * (1 - this.night * 0.6));
     }
+    this.updateRings(dt, focus, vis);
+  }
+
+  private updateRings(dt: number, focus: THREE.Vector3, rainOn: boolean): void {
+    const r = this.rings;
+    if (!r) return;
+    r.visible = rainOn && this.rain > 0.15;
+    if (!r.visible) return;
+    const m = this.tmpM;
+    const c = this.tmpC;
+    const st = this.ringState;
+    const strength = Math.min(1, (this.rain - 0.1) * 1.4);
+    for (let i = 0; i < this.ringCount; i++) {
+      st[i * 4 + 2] += dt * st[i * 4 + 3];
+      if (st[i * 4 + 2] >= 1 || st[i * 4] > 1e8) {
+        st[i * 4 + 2] = 0;
+        const a = Math.random() * Math.PI * 2;
+        const d = Math.sqrt(Math.random()) * 11;
+        st[i * 4] = focus.x + Math.cos(a) * d;
+        st[i * 4 + 1] = focus.z + Math.sin(a) * d;
+      }
+      const x = st[i * 4];
+      const z = st[i * 4 + 1];
+      const age = st[i * 4 + 2];
+      const inRiver = Math.abs(x - riverX(z)) < RIVER_HALF_WIDTH - 1;
+      const y = (inRiver ? WATER_LEVEL : Math.max(heightAt(x, z), WATER_LEVEL)) + 0.06;
+      const sc = 0.05 + age * 0.36;
+      m.compose(this.tmpV.set(x, y, z), this.tmpQ0, this.tmpS.set(sc, 1, sc));
+      r.setMatrixAt(i, m);
+      const f = (1 - age) * (1 - age) * 0.5 * strength;
+      r.setColorAt(i, c.setRGB(f, f * 1.02, f * 1.06));
+    }
+    r.instanceMatrix.needsUpdate = true;
+    if (r.instanceColor) r.instanceColor.needsUpdate = true;
   }
 }

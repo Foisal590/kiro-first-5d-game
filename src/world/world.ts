@@ -7,7 +7,9 @@ import { Batch, box, materials } from './kit';
 import * as Bd from './buildings';
 import { mergeStatic } from '../entities/vehicle';
 import { Environment } from './sky';
-import { Grass, Paddy, Terrain, Trees, Water } from './nature';
+import { Grass, Paddy, Terrain, Trees } from './nature';
+import { Water, injectWetSky } from './water';
+import { GroundMist } from './mist';
 import { BRIDGE_DECK, heightAt } from './height';
 import { Tex, buntingTexture, glowSprite, posterTexture } from './textures';
 import type { Season } from '../game/state';
@@ -71,6 +73,7 @@ export class World {
   terrain: Terrain;
   paddy: Paddy;
   grass: Grass;
+  mist: GroundMist;
   trees: Trees;
   root = new THREE.Group();
   flags: THREE.Mesh[] = [];
@@ -98,8 +101,9 @@ export class World {
   constructor(public scene: THREE.Scene, q: QualityProfile, maxTex = 4096) {
     scene.add(this.root);
     this.env = new Environment(scene, q, maxTex);
-    this.terrain = new Terrain(this.root, q.terrainSegs);
-    this.water = new Water(this.root);
+    this.terrain = new Terrain(this.root, q.terrainSegs, this.env);
+    this.water = new Water(this.root, this.env, q);
+    this.mist = new GroundMist(this.root, this.env, this.water.riverGeo, q.fogLayers);
     const rng = new RNG(2024);
     const batch = new Batch();
     const ctx: Bd.Ctx = { batch, col: this.col, scene: this.root, rng, lights: this.lightSpots, smoke: this.smoke };
@@ -249,6 +253,17 @@ export class World {
   private puddles = new THREE.Group();
   private puddleMat = new THREE.MeshStandardMaterial({ color: 0x3a3226, roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0 });
   mudLevel = 0;
+  /** wet-sky reflection strength on roads and puddles */
+  private roadSky = { value: 0 };
+  private puddleSky = { value: 1 };
+  private wetNow = 0;
+  private renderer: THREE.WebGLRenderer | null = null;
+
+  /** Lets the river render its sky reflection cube (high quality only). */
+  attachRenderer(r: THREE.WebGLRenderer): void {
+    this.renderer = r;
+    this.water.initReflection(r, this.env.sky);
+  }
 
   /** Borsha kada: wet dark roads with standing puddles. */
   setMud(level: number): void {
@@ -260,11 +275,15 @@ export class World {
     this.roadMat.roughness = 0.95 - level * 0.55;
     this.puddleMat.opacity = Math.min(0.92, level * 1.1);
     this.puddles.visible = level > 0.05;
+    this.roadSky.value = level * 0.7;
+    this.terrain.skyU.value = level * 0.5;
   }
 
   private buildRoads(): void {
     const mat = new THREE.MeshStandardMaterial({ map: Tex.road(), normalMap: Tex.roadNormal(), normalScale: new THREE.Vector2(0.7, 0.7), roughnessMap: Tex.roadRough(), roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 });
     this.roadMat = mat;
+    mat.onBeforeCompile = (s) => injectWetSky(s, this.env, this.roadSky, 0.05);
+    this.puddleMat.onBeforeCompile = (s) => injectWetSky(s, this.env, this.puddleSky, 0.3);
     const prng = new RNG(99);
     for (const r of ROADS)
       for (let i = 0; i < r.length - 1; i++) {
@@ -649,7 +668,11 @@ export class World {
   private lightTimer = 0;
   update(dt: number, time: number, focus: THREE.Vector3, camPos: THREE.Vector3, flood: number, camDir?: THREE.Vector3): void {
     this.env.update(dt, focus, camPos, camDir);
-    this.water.update(dt, flood, this.env.rain);
+    this.water.update(dt, flood, this.env.rain, this.renderer ?? undefined);
+    // ground gets darker and glossier with rain or mud
+    this.wetNow += (Math.max(this.mudLevel * 0.85, this.env.rain) - this.wetNow) * Math.min(1, dt * 0.5);
+    this.terrain.wetU.value = this.wetNow;
+    this.mist.update(dt, camPos, this.env.rain);
     this.paddy.update(focus.x, focus.z, time, this.water.floodY());
     this.grass.update(focus.x, focus.z, time, this.water.floodY());
     this.trees.windU.value = time * (1 + this.env.rain);
