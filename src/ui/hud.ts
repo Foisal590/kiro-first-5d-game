@@ -1,0 +1,603 @@
+// DOM HUD, dialogue, modals and touch controls. Reads game state; dispatches intents through callbacks.
+import { getLang, num, taka, tr, type L10n } from '../core/i18n';
+import type { GameState, Season } from '../game/state';
+import type { Input, Action } from '../core/input';
+import { LOC, ROADS, WARD_HUBS, riverX, RIVER_HALF_WIDTH, type V2 } from '../data/map';
+
+export const NAMES: Record<string, L10n> = {
+  rahim: { bn: 'রহিম', en: 'Rahim' },
+  sumon: { bn: 'সুমন', en: 'Sumon' },
+  mitu: { bn: 'মিতু', en: 'Mitu' },
+  kalu: { bn: 'কালু ভাই', en: 'Kalu Bhai' },
+  oc: { bn: 'ওসি সাহেব', en: 'OC Saheb' },
+  murobbi: { bn: 'মুরুব্বি চাচা', en: 'Murobbi Chacha' },
+  nani: { bn: 'জমিলা নানি', en: 'Jamila Nani' },
+  krishok: { bn: 'করিম চাচা (কৃষক)', en: 'Karim Chacha (farmer)' },
+  jele: { bn: 'নিতাই দাদা (জেলে)', en: 'Nitai Dada (fisherman)' },
+  contractor: { bn: 'ঠিকাদার মজনু', en: 'Contractor Mojnu' },
+  dudok: { bn: 'দুদক কর্মকর্তা', en: 'ACC officer' },
+  bolta: { bn: 'বল্টু', en: 'Boltu' },
+  hashem: { bn: 'হাশেম মামা', en: 'Hashem Mama' },
+  villager: { bn: 'গ্রামবাসী', en: 'Villager' },
+  presiding: { bn: 'প্রিসাইডিং অফিসার', en: 'Presiding officer' },
+  narrator: { bn: 'বর্ণনা', en: 'Narrator' },
+  teacher: { bn: 'মাস্টার সাহেব', en: 'Schoolteacher' },
+  kerani: { bn: 'কেরানি সাহেব', en: 'Clerk' },
+  boy: { bn: 'পল্টু (ছোট)', en: 'Little Poltu' },
+  woman: { bn: 'গ্রামের বোন', en: 'Village woman' },
+};
+
+export const ROLES: Record<string, L10n> = {
+  rahim: { bn: 'প্রার্থী · ভাষণ', en: 'Candidate · speeches' },
+  sumon: { bn: 'যোদ্ধা · লাঠি', en: 'Fighter · lathi' },
+  mitu: { bn: 'ফেসবুক লাইভ', en: 'Facebook live' },
+  kalu: { bn: 'প্রতিদ্বন্দ্বী', en: 'Rival' },
+  oc: { bn: 'পুলিশ · গ্রেপ্তার', en: 'Police · arrests' },
+  murobbi: { bn: 'মুরুব্বি · সালিশ', en: 'Elder · mediation' },
+};
+
+const SEASONS: Record<Season, L10n> = {
+  hemonto: { bn: 'হেমন্ত', en: 'Late autumn' },
+  sheet: { bn: 'শীত', en: 'Winter' },
+  boshonto: { bn: 'বসন্ত', en: 'Spring' },
+  grishmo: { bn: 'গ্রীষ্ম', en: 'Summer' },
+  borsha: { bn: 'বর্ষা', en: 'Monsoon' },
+  shorat: { bn: 'শরৎ', en: 'Early autumn' },
+};
+
+const PROMPTS: Record<string, L10n> = {
+  talk: { bn: 'কথা বলো', en: 'Talk' },
+  start: { bn: 'শুরু করো', en: 'Start' },
+  poster: { bn: 'পোস্টার ঝোলাও', en: 'Hang poster' },
+  rumor: { bn: 'গুজব যাচাই করো', en: 'Fact-check' },
+  file: { bn: 'ফাইল নাও', en: 'Take file' },
+  receipt: { bn: 'রশিদ নাও', en: 'Take receipt' },
+  relief: { bn: 'ত্রাণ দাও', en: 'Hand out relief' },
+  nomination: { bn: 'মনোনয়ন জমা দাও', en: 'File nomination' },
+  bed: { bn: 'ঘুমাও', en: 'Sleep' },
+  inaugurate: { bn: 'উদ্বোধন করো', en: 'Inaugurate' },
+  goat: { bn: 'ছাগল উদ্ধার', en: 'Rescue goat' },
+  follow: { bn: 'মিছিলের কাছে থাকো!', en: 'Stay with the procession!' },
+  vehicle: { bn: 'গাড়িতে ওঠো', en: 'Get in' },
+  exit: { bn: 'নামো', en: 'Get out' },
+  kissa: { bn: 'গ্রামের কিসসা পড়ো', en: 'Read village story' },
+  side: { bn: 'সাইড মিশন', en: 'Side mission' },
+  arrest: { bn: 'গ্রেপ্তার করো', en: 'Arrest' },
+  escort: { bn: 'সাথে নাও', en: 'Escort' },
+  dev: { bn: 'ডেভেলপারের বাসায় ঢোকো', en: 'Visit the developer' },
+  kick: { bn: 'বলে লাথি', en: 'Kick ball' },
+};
+
+const ICONS = {
+  astha: '<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z" fill="currentColor"/>',
+  sotota: '<path d="M12 3v18M5 7h14M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z" stroke="currentColor" stroke-width="2" fill="none"/>',
+  taka: '<circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.4" fill="none"/><path d="M12 8.5v7" stroke="currentColor" stroke-width="1.6"/>',
+  bhoy: '<circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="9" cy="10" r="1.4" fill="currentColor"/><circle cx="15" cy="10" r="1.4" fill="currentColor"/><ellipse cx="12" cy="15.5" rx="2.2" ry="2.6" fill="currentColor"/>',
+};
+
+function shortMoney(v: number): string {
+  if (v >= 10_000_000) return `${num(Math.round(v / 1_000_000) / 10)}${getLang() === 'bn' ? 'কো' : 'cr'}`;
+  if (v >= 100_000) return `${num(Math.round(v / 10_000) / 10)}${getLang() === 'bn' ? 'লা' : 'L'}`;
+  if (v >= 1000) return `${num(Math.round(v / 1000))}${getLang() === 'bn' ? 'হা' : 'k'}`;
+  return num(v);
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = ''): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html) e.innerHTML = html;
+  return e;
+}
+
+export interface MapMarker { x: number; z: number; color: string; size?: number }
+
+export class UI {
+  root: HTMLElement;
+  private obj: HTMLElement;
+  private meters: HTMLElement;
+  private promptEl: HTMLElement;
+  private toastEl: HTMLElement;
+  private timerEl: HTMLElement;
+  private mapCanvas: HTMLCanvasElement;
+  private mapBg: HTMLCanvasElement;
+  private dlg: HTMLElement;
+  private fadeEl: HTMLElement;
+  private redEl: HTMLElement;
+  private hpEl: HTMLElement;
+  private stuckEl: HTMLElement;
+  private iconbar: HTMLElement;
+  fpsEl: HTMLElement;
+  portraits: Record<string, string> = {};
+  touch: HTMLElement | null = null;
+  private lastMeters = { astha: -1, sotota: -1, taka: -1, bhoy: -1 };
+  private toastT = 0;
+  hudVisible = true;
+  onIcon: (id: 'pause' | 'meme' | 'switch' | 'map') => void = () => {};
+  private skipResolve: (() => void) | null = null;
+
+  constructor(root: HTMLElement, private input: Input) {
+    this.root = root;
+    this.obj = el('div', 'panel objective');
+    this.meters = el('div', 'panel meters');
+    this.promptEl = el('div', 'panel prompt');
+    this.toastEl = el('div', 'panel toast');
+    this.timerEl = el('div', 'panel timer');
+    this.hpEl = el('div', 'panel hpbar', '<div style="display:flex;justify-content:space-between"><span class="nm"></span><span class="v"></span></div><div class="meterbar" style="margin-top:4px"><i></i></div>');
+    this.stuckEl = el('div', 'panel stuck', '<div class="t"></div><div class="bar"><i></i></div>');
+    const mm = el('div', 'minimap');
+    this.mapCanvas = el('canvas');
+    this.mapCanvas.width = this.mapCanvas.height = 256;
+    mm.appendChild(this.mapCanvas);
+    this.mapBg = this.drawMapBackground();
+    this.dlg = el('div', 'panel dialogue');
+    this.fadeEl = el('div', 'fade');
+    this.redEl = el('div', 'flash-red');
+    this.fpsEl = el('div', 'fps');
+    this.iconbar = el('div', 'iconbar');
+    const ib = (id: 'pause' | 'meme' | 'switch' | 'map', svg: string, label: L10n) => {
+      const b = el('button', 'ibtn', svg);
+      b.setAttribute('aria-label', label.en);
+      b.title = tr(label);
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.onIcon(id);
+      });
+      this.iconbar.appendChild(b);
+    };
+    ib('pause', '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" fill="currentColor"/><rect x="14" y="5" width="4" height="14" fill="currentColor"/></svg>', { bn: 'বিরতি', en: 'Pause' });
+    ib('meme', '<svg viewBox="0 0 24 24"><path d="M3 10v4h4l5 4V6L7 10zM15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11" stroke="currentColor" stroke-width="2" fill="none"/></svg>', { bn: 'মিম সাউন্ড', en: 'Meme sounds' });
+    ib('switch', '<svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>', { bn: 'চরিত্র বদল', en: 'Switch character' });
+    for (const e of [this.obj, this.meters, mm, this.iconbar, this.promptEl, this.toastEl, this.timerEl, this.hpEl, this.stuckEl, this.dlg, this.redEl, this.fadeEl, this.fpsEl]) root.appendChild(e);
+    this.promptEl.hidden = this.toastEl.hidden = this.timerEl.hidden = this.dlg.hidden = this.hpEl.hidden = this.stuckEl.hidden = true;
+    this.buildMeters();
+  }
+
+  setHud(v: boolean): void {
+    this.hudVisible = v;
+    for (const e of [this.obj, this.meters, this.mapCanvas.parentElement!, this.iconbar]) e.hidden = !v;
+    if (this.touch) this.touch.hidden = !v;
+  }
+
+  private buildMeters(): void {
+    const ids: Array<['astha' | 'sotota' | 'taka' | 'bhoy', L10n, string]> = [
+      ['astha', { bn: 'আস্থা', en: 'Trust' }, 'var(--trust)'],
+      ['sotota', { bn: 'সততা', en: 'Honesty' }, 'var(--honest)'],
+      ['taka', { bn: 'টাকা', en: 'Money' }, 'var(--money)'],
+      ['bhoy', { bn: 'ভয়', en: 'Fear' }, 'var(--fear)'],
+    ];
+    this.meters.innerHTML = ids
+      .map(
+        ([id, l, c]) => `<div class="meter" data-m="${id}" style="color:${c}">
+        <svg class="ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" stroke="rgba(255,255,255,0.12)" stroke-width="4" fill="none"/>
+        <circle class="arc" cx="22" cy="22" r="18" stroke="${c}" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="113" transform="rotate(-90 22 22)"/>
+        <g transform="translate(10 10)">${ICONS[id]}</g></svg>
+        <span class="val">0</span><span class="lbl">${tr(l)}</span></div>`,
+      )
+      .join('') + '<div class="row2"><span class="taka"></span><span class="heat"></span><span class="clock"></span></div>';
+  }
+
+  updateMeters(s: GameState): void {
+    const m = s.meters;
+    for (const k of ['astha', 'sotota', 'taka', 'bhoy'] as const) {
+      const v = m[k];
+      if (this.lastMeters[k] === v) continue;
+      const node = this.meters.querySelector(`[data-m="${k}"]`) as HTMLElement;
+      if (!node) continue;
+      const frac = k === 'taka' ? Math.min(1, v / 1_000_000) : v / 100;
+      (node.querySelector('.arc') as SVGCircleElement).setAttribute('stroke-dashoffset', String(113 * (1 - frac)));
+      (node.querySelector('.val') as HTMLElement).textContent = k === 'taka' ? shortMoney(v) : num(v);
+      if (this.lastMeters[k] >= 0) {
+        node.classList.remove('bump');
+        void node.offsetWidth;
+        node.classList.add('bump');
+      }
+      this.lastMeters[k] = v;
+    }
+    (this.meters.querySelector('.taka') as HTMLElement).textContent = taka(m.taka);
+    (this.meters.querySelector('.heat') as HTMLElement).textContent = s.heat > 0 ? '★'.repeat(s.heat) + '☆'.repeat(5 - s.heat) : '';
+  }
+
+  refreshLabels(): void {
+    this.lastMeters = { astha: -1, sotota: -1, taka: -1, bhoy: -1 };
+    this.buildMeters();
+  }
+
+  clock(hour: number, day: number, season: Season): void {
+    const h = Math.floor(hour);
+    const mnt = Math.floor((hour - h) * 60);
+    const h12 = ((h + 11) % 12) + 1;
+    const ampm = getLang() === 'bn' ? (h < 5 ? 'রাত' : h < 12 ? 'সকাল' : h < 16 ? 'দুপুর' : h < 18.5 ? 'বিকাল' : h < 20 ? 'সন্ধ্যা' : 'রাত') : h < 12 ? 'am' : 'pm';
+    const t = getLang() === 'bn' ? `${ampm} ${num(h12)}:${num(mnt).padStart(2, '০')}` : `${h12}:${String(mnt).padStart(2, '0')} ${ampm}`;
+    (this.meters.querySelector('.clock') as HTMLElement).textContent = `${tr(SEASONS[season])} · ${getLang() === 'bn' ? 'দিন' : 'Day'} ${num(day)} · ${t}`;
+  }
+
+  objective(chTitle: string, n: number, text: string): void {
+    this.obj.hidden = !this.hudVisible;
+    const bnN = getLang() === 'bn' ? num(n) : String(n);
+    this.obj.innerHTML = `<div class="ch"><span class="badge">${n > 7 ? '★' : bnN}</span><span>${chTitle}</span></div><div class="txt">${text}</div><div class="meta"><div class="bar"><i></i></div><span class="cnt"></span><span class="dist"></span></div>`;
+  }
+
+  progress(done: number, total: number): void {
+    const i = this.obj.querySelector('.bar i') as HTMLElement | null;
+    if (i) i.style.width = `${Math.round((done / Math.max(1, total)) * 100)}%`;
+    const c = this.obj.querySelector('.cnt') as HTMLElement | null;
+    if (c) c.textContent = total > 1 ? `${num(done)}/${num(total)}` : '';
+  }
+
+  distance(m: number | null): void {
+    const d = this.obj.querySelector('.dist') as HTMLElement | null;
+    if (d) d.textContent = m === null ? '' : m < 1000 ? `${num(m)} ${getLang() === 'bn' ? 'মি' : 'm'}` : `${(m / 1000).toFixed(1)} km`;
+  }
+
+  prompt(kind: string | null, key = 'E'): void {
+    if (!kind) {
+      this.promptEl.hidden = true;
+      return;
+    }
+    const p = PROMPTS[kind];
+    const keyLabel = this.input.isTouch ? '◉' : key;
+    this.promptEl.innerHTML = kind === 'follow' ? `⚑ ${tr(p)}` : `<span class="key">${keyLabel}</span>${p ? tr(p) : kind}`;
+    this.promptEl.hidden = false;
+  }
+
+  toast(text: string, secs = 3): void {
+    this.toastEl.textContent = text;
+    this.toastEl.hidden = false;
+    this.toastEl.style.animation = 'none';
+    void this.toastEl.offsetWidth;
+    this.toastEl.style.animation = '';
+    this.toastT = secs;
+  }
+
+  timer(s: number | null): void {
+    if (s === null) {
+      this.timerEl.hidden = true;
+      return;
+    }
+    this.timerEl.hidden = false;
+    const v = Math.max(0, Math.ceil(s));
+    const t = `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`;
+    this.timerEl.textContent = getLang() === 'bn' ? t.replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[+d]) : t;
+    this.timerEl.classList.toggle('low', v <= 15);
+  }
+
+  hp(name: string | null, frac = 1): void {
+    if (!name) {
+      this.hpEl.hidden = true;
+      return;
+    }
+    this.hpEl.hidden = false;
+    (this.hpEl.querySelector('.nm') as HTMLElement).textContent = name;
+    (this.hpEl.querySelector('.v') as HTMLElement).textContent = `${num(Math.round(frac * 100))}%`;
+    (this.hpEl.querySelector('i') as HTMLElement).style.width = `${Math.max(0, frac * 100)}%`;
+  }
+
+  stuck(frac: number | null): void {
+    if (frac === null) {
+      this.stuckEl.hidden = true;
+      return;
+    }
+    this.stuckEl.hidden = false;
+    (this.stuckEl.querySelector('.t') as HTMLElement).textContent = getLang() === 'bn' ? `কাদায় চাকা আটকে গেছে! ${this.input.isTouch ? 'সামনে ঠেলো' : 'W বারবার চাপো'}` : `Wheel stuck in the mud! ${this.input.isTouch ? 'push forward' : 'tap W repeatedly'}`;
+    (this.stuckEl.querySelector('i') as HTMLElement).style.width = `${Math.round(frac * 100)}%`;
+  }
+
+  hurt(): void {
+    this.redEl.classList.add('on');
+    setTimeout(() => this.redEl.classList.remove('on'), 160);
+  }
+
+  fade(on: boolean): Promise<void> {
+    this.fadeEl.classList.toggle('on', on);
+    return new Promise((r) => setTimeout(r, 520));
+  }
+
+  tick(dt: number): void {
+    if (this.toastT > 0) {
+      this.toastT -= dt;
+      if (this.toastT <= 0) this.toastEl.hidden = true;
+    }
+  }
+
+  // ───────── minimap ─────────
+  private W = (x: number) => ((x + 260) / 520) * 512;
+  private drawMapBackground(): HTMLCanvasElement {
+    const c = el('canvas');
+    c.width = c.height = 512;
+    const g = c.getContext('2d')!;
+    g.fillStyle = '#5b7a37';
+    g.fillRect(0, 0, 512, 512);
+    // paddy grid tint
+    g.fillStyle = 'rgba(200,170,60,0.18)';
+    for (let i = 0; i < 512; i += 12) for (let j = 0; j < 512; j += 9) if ((i + j) % 24 === 0) g.fillRect(i, j, 11, 8);
+    // river
+    g.strokeStyle = '#3f7f8a';
+    g.lineWidth = ((RIVER_HALF_WIDTH * 2) / 520) * 512;
+    g.beginPath();
+    for (let z = -260; z <= 260; z += 4) {
+      const x = this.W(riverX(z));
+      const y = this.W(z);
+      if (z === -260) g.moveTo(x, y);
+      else g.lineTo(x, y);
+    }
+    g.stroke();
+    g.fillStyle = '#3f7f8a';
+    g.beginPath();
+    g.arc(this.W(-104), this.W(12), 17, 0, 7);
+    g.fill();
+    g.strokeStyle = '#d9c08a';
+    g.lineCap = 'round';
+    for (const r of ROADS) {
+      g.lineWidth = r === ROADS[0] || r === ROADS[1] ? 6 : 4;
+      g.beginPath();
+      r.forEach((p, i) => (i ? g.lineTo(this.W(p[0]), this.W(p[1])) : g.moveTo(this.W(p[0]), this.W(p[1]))));
+      g.stroke();
+    }
+    g.fillStyle = '#c9b48a';
+    WARD_HUBS.forEach((h, i) => {
+      g.beginPath();
+      g.arc(this.W(h[0]), this.W(h[1]), 13, 0, 7);
+      g.fill();
+      g.fillStyle = '#2a1f10';
+      g.font = '700 14px sans-serif';
+      g.textAlign = 'center';
+      g.fillText(String(i + 1), this.W(h[0]), this.W(h[1]) + 5);
+      g.fillStyle = '#c9b48a';
+    });
+    const land = (p: V2, col: string) => {
+      g.fillStyle = col;
+      g.fillRect(this.W(p[0]) - 6, this.W(p[1]) - 6, 12, 12);
+    };
+    land(LOC.upOffice as V2, '#f3dfa2');
+    land(LOC.school as V2, '#c0392b');
+    land(LOC.mosque as V2, '#fafafa');
+    land(LOC.bazar as V2, '#e67e22');
+    land(LOC.chaDokan as V2, '#ffb703');
+    land(LOC.thana as V2, '#3a5a9a');
+    land(LOC.kaluHouse as V2, '#f4a6c6');
+    land(LOC.rahimHouse as V2, '#48cae4');
+    land(LOC.boroMath as V2, '#2e8b57');
+    land(LOC.devHouse as V2, '#14213d');
+    return c;
+  }
+
+  minimap(px: number, pz: number, yaw: number, markers: MapMarker[], dots: MapMarker[]): void {
+    const g = this.mapCanvas.getContext('2d')!;
+    const scale = 2.2; // canvas px per bg px
+    g.save();
+    g.clearRect(0, 0, 256, 256);
+    g.translate(128, 128);
+    g.rotate(yaw + Math.PI);
+    g.scale(scale * 0.5, scale * 0.5);
+    g.translate(-this.W(px), -this.W(pz));
+    g.drawImage(this.mapBg, 0, 0);
+    for (const d of dots) {
+      g.fillStyle = d.color;
+      g.beginPath();
+      g.arc(this.W(d.x), this.W(d.z), d.size ?? 2.5, 0, 7);
+      g.fill();
+    }
+    g.restore();
+    // markers clamped to edge
+    for (const m of markers) {
+      const dx = this.W(m.x) - this.W(px);
+      const dz = this.W(m.z) - this.W(pz);
+      const c = Math.cos(yaw + Math.PI);
+      const s = Math.sin(yaw + Math.PI);
+      let rx = (dx * c - dz * s) * scale * 0.5;
+      let rz = (dx * s + dz * c) * scale * 0.5;
+      const l = Math.hypot(rx, rz);
+      const edge = l > 112;
+      if (edge) {
+        rx = (rx / l) * 112;
+        rz = (rz / l) * 112;
+      }
+      g.fillStyle = m.color;
+      g.strokeStyle = '#000';
+      g.lineWidth = 2;
+      g.beginPath();
+      if (edge) {
+        const a = Math.atan2(rz, rx);
+        g.moveTo(128 + rx + Math.cos(a) * 8, 128 + rz + Math.sin(a) * 8);
+        g.lineTo(128 + rx + Math.cos(a + 2.4) * 8, 128 + rz + Math.sin(a + 2.4) * 8);
+        g.lineTo(128 + rx + Math.cos(a - 2.4) * 8, 128 + rz + Math.sin(a - 2.4) * 8);
+      } else g.arc(128 + rx, 128 + rz, m.size ?? 7, 0, 7);
+      g.fill();
+      g.stroke();
+    }
+    // player arrow
+    g.fillStyle = '#fff';
+    g.strokeStyle = '#000';
+    g.beginPath();
+    g.moveTo(128, 118);
+    g.lineTo(136, 136);
+    g.lineTo(128, 131);
+    g.lineTo(120, 136);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
+
+  // ───────── dialogue ─────────
+  private waitAdvance(minMs: number): Promise<void> {
+    return new Promise((resolve) => {
+      const start = performance.now();
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearInterval(iv);
+        this.dlg.removeEventListener('pointerdown', click);
+        resolve();
+      };
+      const click = () => {
+        if (performance.now() - start > 250) finish();
+      };
+      this.dlg.addEventListener('pointerdown', click);
+      const iv = window.setInterval(() => {
+        const keys = this.input.consume('interact') || this.input.consume('skip') || this.input.consume('jump');
+        if (keys && performance.now() - start > 250) finish();
+        if (performance.now() - start > minMs) finish();
+      }, 30);
+      this.skipResolve = finish;
+    });
+  }
+
+  skipLine(): void {
+    this.skipResolve?.();
+  }
+
+  async line(speaker: string, text: string, holdMs: number): Promise<void> {
+    this.dlg.hidden = false;
+    this.root.classList.add('letterbox');
+    const name = NAMES[speaker] ? tr(NAMES[speaker]) : speaker;
+    const portrait = this.portraits[speaker] ?? this.portraits.villager ?? '';
+    this.dlg.innerHTML = `<div class="portrait" style="background-image:url('${portrait}')"></div><div><div class="who">${name}</div><div class="line">${text}</div></div><div class="hint">${this.input.isTouch ? (getLang() === 'bn' ? 'ছুঁয়ে এগোও' : 'tap to continue') : getLang() === 'bn' ? 'E / Enter চাপো' : 'press E / Enter'}</div>`;
+    await this.waitAdvance(holdMs);
+  }
+
+  choose(speaker: string, prompt: string, options: { text: string; fx?: string }[]): Promise<number> {
+    this.dlg.hidden = false;
+    this.root.classList.add('letterbox');
+    const name = NAMES[speaker] ? tr(NAMES[speaker]) : speaker;
+    const portrait = this.portraits[speaker] ?? '';
+    this.dlg.innerHTML = `<div class="portrait" style="background-image:url('${portrait}')"></div><div><div class="who">${name}</div><div class="line">${prompt}</div><div class="choices"></div></div>`;
+    const box = this.dlg.querySelector('.choices') as HTMLElement;
+    return new Promise((resolve) => {
+      let done = false;
+      const pick = (i: number) => {
+        if (done) return;
+        done = true;
+        clearInterval(iv);
+        resolve(i);
+      };
+      options.forEach((o, i) => {
+        const b = el('button', 'choice', `<span class="key">${i + 1}</span><span>${o.text}</span>${o.fx ? `<span class="fx">${o.fx}</span>` : ''}`);
+        b.addEventListener('click', () => pick(i));
+        box.appendChild(b);
+      });
+      (box.firstChild as HTMLElement)?.focus();
+      const iv = window.setInterval(() => {
+        (['choice1', 'choice2', 'choice3'] as Action[]).forEach((a, i) => {
+          if (i < options.length && this.input.consume(a)) pick(i);
+        });
+      }, 30);
+    });
+  }
+
+  endDialogue(): void {
+    this.dlg.hidden = true;
+    this.dlg.innerHTML = '';
+    this.root.classList.remove('letterbox');
+  }
+
+  // ───────── generic modal ─────────
+  modal(html: string, buttons: { label: string; primary?: boolean; danger?: boolean }[], cls = ''): Promise<number> {
+    const wrap = el('div', 'modal-wrap');
+    const m = el('div', `panel modal ${cls}`, html);
+    const row = el('div', 'row');
+    wrap.appendChild(m);
+    m.appendChild(row);
+    this.root.appendChild(wrap);
+    return new Promise((resolve) => {
+      buttons.forEach((b, i) => {
+        const btn = el('button', `btn ${b.primary ? 'primary' : ''} ${b.danger ? 'danger' : ''}`, b.label);
+        btn.addEventListener('click', () => {
+          wrap.remove();
+          resolve(i);
+        });
+        row.appendChild(btn);
+        if (i === 0) setTimeout(() => btn.focus(), 30);
+      });
+      const iv = window.setInterval(() => {
+        if (!wrap.isConnected) return clearInterval(iv);
+        if (this.input.consume('skip') || this.input.consume('interact')) {
+          clearInterval(iv);
+          wrap.remove();
+          resolve(0);
+        }
+      }, 40);
+    });
+  }
+
+  overlay(cls: string, html: string): HTMLElement {
+    const e = el('div', cls, html);
+    this.root.appendChild(e);
+    return e;
+  }
+
+  // ───────── touch controls ─────────
+  buildTouch(onAction: (a: Action) => void): void {
+    const t = el('div', 'touch');
+    const joy = el('div', 'joy interactive', '<div class="knob"></div>');
+    const knob = joy.querySelector('.knob') as HTMLElement;
+    let pid = -1;
+    let cx = 0;
+    let cy = 0;
+    const R = 60;
+    const moveTo = (x: number, y: number) => {
+      let dx = x - cx;
+      let dy = y - cy;
+      const l = Math.hypot(dx, dy);
+      if (l > R) {
+        dx = (dx / l) * R;
+        dy = (dy / l) * R;
+      }
+      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      this.input.touchMove.x = dx / R;
+      this.input.touchMove.y = -dy / R;
+      this.input.touchMove.active = true;
+    };
+    const end = () => {
+      pid = -1;
+      knob.style.transform = '';
+      this.input.touchMove.active = false;
+      this.input.touchMove.x = this.input.touchMove.y = 0;
+    };
+    joy.addEventListener('pointerdown', (e) => {
+      pid = e.pointerId;
+      const r = joy.getBoundingClientRect();
+      cx = r.left + r.width / 2;
+      cy = r.top + r.height / 2;
+      joy.setPointerCapture(e.pointerId);
+      moveTo(e.clientX, e.clientY);
+    });
+    joy.addEventListener('pointermove', (e) => e.pointerId === pid && moveTo(e.clientX, e.clientY));
+    joy.addEventListener('pointerup', end);
+    joy.addEventListener('pointercancel', end);
+    joy.addEventListener('lostpointercapture', end);
+    const btns = el('div', 'tbtns');
+    const L = (bn: string, en: string) => (getLang() === 'bn' ? bn : en);
+    const defs: [Action | 'run' | 'crouch', string, number, number, string][] = [
+      ['punch', L('ঘুষি', 'Punch'), 150, 120, 'big'],
+      ['push', L('ধাক্কা', 'Push'), 78, 140, ''],
+      ['lathi', L('লাঠি', 'Lathi'), 160, 40, ''],
+      ['interact', L('কাজ', 'Act'), 82, 62, ''],
+      ['jump', L('লাফ', 'Jump'), 10, 150, 'small'],
+      ['run', L('দৌড়', 'Run'), 12, 86, 'small'],
+      ['vehicle', L('গাড়ি', 'Ride'), 20, 22, 'small'],
+      ['crouch', L('নিচু', 'Crouch'), 100, 0, 'small'],
+    ];
+    for (const [a, label, x, y, cls] of defs) {
+      const b = el('button', `tb ${cls}`, label);
+      b.style.left = `${x}px`;
+      b.style.top = `${y}px`;
+      const down = (e: PointerEvent) => {
+        e.preventDefault();
+        b.setPointerCapture(e.pointerId);
+        if (a === 'run') {
+          this.input.touchRun = !this.input.touchRun;
+          b.classList.toggle('on', this.input.touchRun);
+        } else if (a === 'crouch') {
+          this.input.touchCrouch = !this.input.touchCrouch;
+          b.classList.toggle('on', this.input.touchCrouch);
+        } else onAction(a);
+      };
+      b.addEventListener('pointerdown', down);
+      btns.appendChild(b);
+    }
+    t.append(joy, btns);
+    this.root.insertBefore(t, this.root.firstChild);
+    this.touch = t;
+  }
+}

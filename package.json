@@ -1,0 +1,29 @@
+{
+  "name": "village-gta",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Village GTA — Vote Churi: Gramer chairman howar 5D golpo. Open-world Bangladesh village satire game (Three.js)",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "voices": "node scripts/gen-voices.mjs",
+    "prebuild": "node scripts/gen-voices.mjs --optional",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource/hind-siliguri": "^6.0.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.180.0",
+    "typescript": "5.8",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7"
+  }
+}

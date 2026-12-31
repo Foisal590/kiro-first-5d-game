@@ -1,0 +1,23 @@
+// Dev probe: load the built game in headless Chromium, report errors, take screenshots.
+import { chromium } from '@playwright/test';
+const url = process.argv[2] ?? 'http://127.0.0.1:4173/?debug';
+const out = process.argv[3] ?? 'artifacts/shots';
+const mobile = process.argv.includes('--mobile');
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage(mobile ? { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 720 } });
+const errors = [];
+page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`[${m.type()}] ${m.text()}`); });
+page.on('pageerror', (e) => errors.push(`[pageerror] ${e.message}\n${e.stack}`));
+const t0 = Date.now();
+await page.goto(url);
+await page.waitForFunction(() => document.querySelector('.title'), null, { timeout: 120000 });
+console.log('title after', Date.now() - t0, 'ms');
+await page.waitForTimeout(1500);
+await page.screenshot({ path: `${out}/title${mobile ? '-m' : ''}.png` });
+await page.click('[data-a="new"]');
+await page.waitForTimeout(6000);
+await page.screenshot({ path: `${out}/start${mobile ? '-m' : ''}.png` });
+const info = await page.evaluate(() => ({ ...window.__game.info(), obj: window.__game.objective(), fps: window.__game.fps(), busy: window.__game.busy() }));
+console.log(JSON.stringify(info));
+console.log(errors.slice(0, 30).join('\n'));
+await browser.close();
