@@ -2,7 +2,7 @@
 // No three.js here, so the whole campaign can be simulated in unit tests.
 import { CHAPTERS, ENDING_LINES } from '../data/story';
 import type { Chapter, Dialog, Line, MinigameId, Objective, Place, Setup, Speaker } from '../data/types';
-import { LOC, type V2, WARD_HUBS, posterSpot } from '../data/map';
+import { LOC, type V2, VISIT_SPOTS, WARD_HUBS, posterSpot, type GreetKind } from '../data/map';
 import {
   applyEffects, budgetFx, budgetProjects, computeVotes, decideEnding, unlock,
   type Budget, type CharId, type EndingId, type GameState,
@@ -52,6 +52,8 @@ export interface StoryAPI {
   showResult(v: { rahim: number; kalu: number; byWard: number[] }, recount: boolean): Promise<void>;
   build(project: string): void;
   interactFx(kind: string, at: V2): void;
+  /** Chairman's visit greeting (kolakuli, handshake, chocolate). Optional so headless tests can skip it. */
+  greet?(kind: GreetKind, at: V2): Promise<void>;
   timer(seconds: number | null): void;
   toast(text: { bn: string; en: string }): void;
   save(): void;
@@ -206,6 +208,12 @@ export class Director {
         if (o.what === 'rumor') this.remaining.forEach((p) => api.placeNpc('villager', p, 'phone'));
         if (o.what === 'goat') api.placeNpc('villager', this.remaining[0], 'goat');
         if (o.what === 'relief') api.spawnVehicle('van', [-52, -46]);
+        if (o.what === 'visit')
+          for (const v of VISIT_SPOTS) {
+            if (v.kind === 'hug') api.placeNpc('elder', v.at, 'greet');
+            else if (v.kind === 'handshake') api.placeNpc('krishok', v.at, 'greet');
+            else for (const [dx, dz] of [[0, 0], [1.1, 0.5], [-1.0, 0.7]]) api.placeNpc('boy', [v.at[0] + dx, v.at[1] + dz], 'greet');
+          }
         api.markers(this.remaining);
         if (o.timeLimit) this.timeLeft = o.timeLimit;
         api.progress(0, this.totalSpots);
@@ -234,7 +242,7 @@ export class Director {
     }
   }
 
-  resolveSpots(spots: 'posters' | 'rumors' | 'projects' | 'relief' | Place[]): V2[] {
+  resolveSpots(spots: 'posters' | 'rumors' | 'projects' | 'relief' | 'visit' | Place[]): V2[] {
     const s = this.api.state;
     if (spots === 'posters') {
       const out: V2[] = [];
@@ -242,6 +250,7 @@ export class Director {
       return out;
     }
     if (spots === 'rumors') return RUMOR_SPOTS;
+    if (spots === 'visit') return VISIT_SPOTS.map((v) => v.at);
     if (spots === 'relief') return RELIEF_WARDS.map((w) => [WARD_HUBS[w - 1][0] + 4, WARD_HUBS[w - 1][1] + 4] as V2);
     if (spots === 'projects') {
       const projects = this.pendingProjects();
@@ -420,8 +429,20 @@ export class Director {
       while (this.remaining.length) this.completeSpot(o, 0);
     } else {
       const i = this.remaining.findIndex((q) => near(q, o.what === 'relief' ? 6 : 3.4));
-      api.prompt(i >= 0 ? o.what : null);
+      const visitKind = o.what === 'visit' && i >= 0 ? VISIT_SPOTS.find((v) => v.at[0] === this.remaining[i][0] && v.at[1] === this.remaining[i][1])?.kind : undefined;
+      api.prompt(i >= 0 ? visitKind ?? o.what : null);
       if (i >= 0 && api.consumeInteract()) {
+        if (o.what === 'visit' && visitKind) {
+          const spot = this.remaining[i];
+          this.completeSpot(o, i);
+          this.phase = 'busy';
+          api.prompt(null);
+          (api.greet ? api.greet(visitKind, spot) : Promise.resolve()).then(() => {
+            this.phase = 'active';
+            if (this.remaining.length === 0) this.finishInteract(o);
+          });
+          return;
+        }
         if (o.what === 'rumor') {
           const spot = this.remaining[i];
           const ri = RUMOR_SPOTS.findIndex((r) => r[0] === spot[0] && r[1] === spot[1]);

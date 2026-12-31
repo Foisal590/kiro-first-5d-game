@@ -759,21 +759,24 @@ function poseParams(p: Pose, a: AnimState, time: number, ph: number, amp: number
     P.lKneeX = P.rKneeX = 1.5;
     P.hipY = -0.42;
   } else if (p === 'hug') {
-    // kolakuli: embrace over the right shoulder, then the left, then the right again
+    // kolakuli: chest to chest, one arm over the partner's shoulder and one around the back,
+    // the head moves to the right shoulder, then the left, then the right again
     const beat = Math.floor(lt / 0.75) % 3;
     const side = beat === 1 ? -1 : 1;
     const inA = easeOutCubic(Math.min(1, lt / 0.35));
-    P.lShX = P.rShX = -1.25 * inA;
-    P.lShZ = 0.15 - 0.55 * inA;
-    P.rShZ = -(0.15 - 0.55 * inA);
-    P.lElX = P.rElX = -1.1 * inA;
-    P.lShY = 0.5 * inA;
-    P.rShY = -0.5 * inA;
-    P.chestY = 0.3 * side * inA;
-    P.headY = 0.55 * side * inA;
-    P.headX = 0.12 * inA;
-    P.spineX = 0.12 * inA;
-    P.chestX = Math.sin(lt * 8) * 0.02;
+    P.rShX = -1.55 * inA;
+    P.lShX = -1.0 * inA;
+    P.rShY = 0.45 * inA;
+    P.lShY = -0.55 * inA;
+    P.rElX = -1.0 * inA;
+    P.lElX = -0.75 * inA;
+    P.rShZ = -0.05;
+    P.lShZ = 0.05;
+    P.chestY = 0.22 * side * inA;
+    P.headY = 0.6 * side * inA;
+    P.headX = 0.1 * inA;
+    P.spineX = 0.14 * inA;
+    P.chestX = Math.sin(lt * 8) * 0.015;
   } else if (p === 'handshake') {
     const inA = easeOutCubic(Math.min(1, lt / 0.3));
     const pump = lt > 0.35 ? Math.sin((lt - 0.35) * 14) * Math.exp(-(lt - 0.35) * 1.5) : 0;
@@ -956,6 +959,7 @@ export const PRESETS: Record<string, CharSpec> = {
   boy: { outfit: 'kid', skin: 0xa86e48, top: 0xf39c12, bottom: 0x1f4f8f, hair: 0x080808 },
   constable: { outfit: 'police', skin: 0x9a6442, top: 0x8f8a5a, bottom: 0x5e5a3a, hair: 0x0a0a0a, cap: true },
   goon: { outfit: 'lungiFolded', skin: 0x8a5a3a, top: 0x111111, bottom: 0x7b241c, hair: 0x050505, gamcha: 0x111111, build: 1.1 },
+  elder: { outfit: 'panjabiLungi', skin: 0xa8754e, top: 0xf2efe4, bottom: 0x4a5d3a, hair: 0xe0e0e0, tupi: true, beard: 0xf0f0f0, gamcha: 0x8e2b2b, height: 0.96 },
   narrator: { outfit: 'shirtPants', skin: 0xb98058, top: 0xffffff, bottom: 0x333333, hair: 0x333333 },
 };
 

@@ -26,7 +26,7 @@ npm run build && node scripts/shots.mjs   # screenshots
 | 3 | Swimming in river and pond (player only), splash/ripple fx, stamina drain | done (Actor.step canSwim, waterSurface(); artifacts/features/desktop-swim-*.png) |
 | 4 | Vehicles: motorbike + nouka (row boat on river) | done (parked: Rahim home, UP office, bazar, ghat; 2 traffic bikes; artifacts/features/desktop-bike.png, desktop-boat.png) |
 | 5 | Map: Nijampur Union, Rahim's home in Ward 9, 11 villages with signs, 2 new hamlets (Laksmipur, Kendua), welcome gate, place-name banner, full map (N / tap minimap); Noyagaon -> Nijampur in all text; 8 voice clips regenerated with edge-tts | done (tests/map.test.ts; artifacts/features/desktop-map.png, -gate.png, -hamlet-laksmipur.png, -place-banner.png) |
-| 6 | Chairman visit (ch 6 objective + free roam after winning): kolakuli (hug), handshake, chocolate to children | todo |
+| 6 | Chairman visit: ch 6 objective `c6_visit` in Nijampur (kolakuli with the elder, handshake with Karim Chacha, chocolate to 3 children) + free-roam greetings after winning (kids chocolate, elders kolakuli, men handshake, women salaam/wave); 8 new voiced lines | done (artifacts/features/desktop-visit-*.png) |
 | 7 | 5D cinematic: dialogue dolly camera, animated letterbox, lens rain/splash pass, haptics, chapter establishing shot | todo |
 | 8 | Anti-slop premium UI pass: SVG icon set instead of emoji/unicode glyphs, no eyebrow kickers, no rainbow stripe on every panel, no hard offset shadows, focus/active states | todo |
 | 9 | Mobile landscape PWA: manifest, icons, service worker, rotate-to-landscape overlay, fullscreen + orientation lock | todo |
@@ -42,6 +42,7 @@ npm run build && node scripts/shots.mjs   # screenshots
 - Steps 1-4 (animation, stamina, swimming, vehicles): game-feel (layered feedback, decay to rest), motion-director (timing, easing), threejs-gameplay-systems (input -> state -> feedback -> HUD order).
 - Step 5 (map, villages, voices): edge-tts (8 clips), level-design thinking from threejs-gameplay-systems, threejs-game-ui-designer + impeccable craft-floor for the map overlay and place banner.
 - HUD work: threejs-game-ui-designer.
+- Step 6 (chairman visit): game-feel (voice + subtitle + haptic + confetti layered on one beat), motion-director (side-on two-shot, pose ease-in), dialogue-writing kept original; edge-tts for the lines.
 
 ## Verification tooling
 - `scripts/feature-shots.mjs --only sprint,swim --quality low --w 960 --h 540` drives real keys (uses `&speed=8` debug time scale). Start `npx vite preview --host 127.0.0.1 --port 4173 --strictPort &` in the same shell command (background processes do not survive between tool calls in this sandbox).

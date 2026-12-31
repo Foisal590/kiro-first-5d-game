@@ -28,9 +28,10 @@ import { audio } from '../audio/audio';
 import { Actor } from '../entities/actor';
 import { Vehicle, type VehicleType } from '../entities/vehicle';
 import { NOTES, KISSA } from '../data/notes';
+import { GREET } from '../data/cast';
 import { indexVoices } from '../data/story';
 import type { Chapter, Dialog, Line, MinigameId, Objective, Setup, Speaker } from '../data/types';
-import { LOC, WARD_HUBS, distToRoad, inRiver, riverX, villageAt, wardOf, type V2 } from '../data/map';
+import { LOC, WARD_HUBS, distToRoad, inRiver, riverX, villageAt, wardOf, type GreetKind, type V2 } from '../data/map';
 import * as MG from './minigames';
 import { stepStamina } from './stamina';
 import { renderPortraits } from '../ui/portraits';
@@ -957,7 +958,7 @@ export class Game implements StoryAPI, MG.Host {
   private sideBusy = false;
   private freeRoam(dt: number, p: Actor): void {
     const s = this.state;
-    let prompt: string | null = this.storyPrompt;
+    let prompt: string | null = this.busy > 0 ? null : this.storyPrompt;
     const interact = this.interactBuffered && this.controls && this.busy === 0 && !this.playerVehicle;
     let handled = false;
     if (!this.playerVehicle && !prompt) {
@@ -988,6 +989,17 @@ export class Game implements StoryAPI, MG.Host {
           }
         }
       }
+      // chairman's walkabout: greet villagers once you have won (kolakuli, handshake, chocolate, salaam)
+      if (!prompt && (s.flags.won || s.chapter >= 6) && s.active === 'rahim' && !this.greetBusy) {
+        const g = this.greetTarget(p);
+        if (g) {
+          prompt = g.kind;
+          if (interact && this.input.consume('interact')) {
+            handled = true;
+            void this.freeGreet(g.kind, g.actor);
+          }
+        }
+      }
       // developer house easter egg
       const dv = this.world.devVisit;
       if (Math.hypot(dv.x - p.x, dv.z - p.z) < 2.4) {
@@ -1009,6 +1021,152 @@ export class Game implements StoryAPI, MG.Host {
     if (!handled && this.interactBuffered && !this.input.peek('interact')) this.interactBuffered = false;
     this.interactBuffered = this.input.peek('interact');
     void dt;
+  }
+
+  // ───────── chairman's visit: kolakuli, handshake, chocolate, salaam ─────────
+  private greetBusy = false;
+  private greeted = new Set<number>();
+
+  private greetKindFor(a: Actor): GreetKind | 'salam' {
+    const sp = a.spec;
+    if (sp.outfit === 'kid') return 'chocolate';
+    if (sp.outfit === 'sari' || sp.outfit === 'salwar') return 'salam';
+    if (sp.tupi || sp.beard || (sp.hair ?? 0) > 0x909090) return 'hug';
+    return 'handshake';
+  }
+
+  private greetTarget(p: Actor): { actor: Actor; kind: GreetKind | 'salam' } | null {
+    let best: Actor | null = null;
+    let bd = 1.9;
+    for (const a of [...this.pop.ambient, ...this.pop.story.values()]) {
+      if (a === p || !a.root.visible || a.state !== 'normal' || this.greeted.has(a.id) || a.variant === 'greet') continue;
+      const d = a.distTo(p);
+      if (d < bd) {
+        bd = d;
+        best = a;
+      }
+    }
+    return best ? { actor: best, kind: this.greetKindFor(best) } : null;
+  }
+
+  private async freeGreet(kind: GreetKind | 'salam', a: Actor): Promise<void> {
+    this.greeted.add(a.id);
+    await this.greetWith(kind, this.player(), [a]);
+    const n = (this.state.greets ?? 0) + 1;
+    this.state.greets = n;
+    if (n <= 12) {
+      applyEffects(this.state, { astha: 1 });
+      this.ui.updateMeters(this.state);
+    }
+  }
+
+  /** Story objective c6_visit: greet whoever waits at this spot. */
+  async greet(kind: GreetKind, at: V2): Promise<void> {
+    const partners = [...this.pop.story.values()].filter((a) => a.root.visible && Math.hypot(a.x - at[0], a.z - at[1]) < 2.6);
+    partners.sort((a, b) => Math.hypot(a.x - at[0], a.z - at[1]) - Math.hypot(b.x - at[0], b.z - at[1]));
+    await this.greetWith(kind, this.player(), partners);
+    for (const a of partners) this.greeted.add(a.id);
+  }
+
+  /** Plays a two-person greeting with a side-on cinematic shot, voice line and subtitle. */
+  private async greetWith(kind: GreetKind | 'salam', p: Actor, partners: Actor[]): Promise<void> {
+    const a = partners[0];
+    if (!a || this.greetBusy) return;
+    this.greetBusy = true;
+    this.ui.prompt(null);
+    this.busy++;
+    this.setControls(false);
+    if (this.playerVehicle) this.dismount();
+    try {
+      const gap = kind === 'hug' ? 0.7 : kind === 'handshake' ? 0.95 : kind === 'chocolate' ? 0.8 : 1.6;
+      const ang = Math.atan2(p.x - a.x, p.z - a.z) || 0;
+      p.place(a.x + Math.sin(ang) * gap, a.z + Math.cos(ang) * gap);
+      p.faceTo(a);
+      a.faceTo(p);
+      a.ai = 'idle';
+      a.speed = 0;
+      for (const o of partners.slice(1)) {
+        o.faceTo(p);
+        o.ai = 'idle';
+      }
+      // side-on two-shot: camera perpendicular to the pair, slightly low, slow push-in
+      const mx = (a.x + p.x) / 2;
+      const mz = (a.z + p.z) / 2;
+      const nx = Math.cos(ang);
+      const nz = -Math.sin(ang);
+      const y = groundAt(mx, mz);
+      const near = kind === 'chocolate' ? 3.6 : 3.0;
+      // pick the side of the pair with a clear view (no wall, haystack or tree trunk in the way)
+      const clear = (sx: number) => {
+        for (let k = 0.6; k <= 1; k += 0.2) {
+          const x = mx + nx * near * sx * k;
+          const z = mz + nz * near * sx * k;
+          if (this.world.col.insideBox(x, z) || !this.pointFree(x, z, 0.5)) return false;
+        }
+        return true;
+      };
+      const sx = clear(1) ? 1 : clear(-1) ? -1 : 1;
+      this.cam.cine(new THREE.Vector3(mx + nx * near * sx, y + 1.35, mz + nz * near * sx), new THREE.Vector3(mx, y + (kind === 'chocolate' ? 0.9 : 1.3), mz));
+      const pick = (pre: string) => {
+        const list = GREET.filter((g) => g.id.startsWith(pre));
+        return list[Math.floor(Math.random() * list.length)];
+      };
+      let bark = pick('g_rahim');
+      let speaker = 'rahim';
+      if (kind === 'hug') {
+        p.holdPose = a.holdPose = 'hug';
+        bark = pick('g_elder');
+        speaker = 'elder';
+        haptic([25, 120, 25, 120, 25]);
+      } else if (kind === 'handshake') {
+        p.holdPose = a.holdPose = 'handshake';
+        bark = pick('g_farmer');
+        speaker = a.name === 'krishok' ? 'krishok' : 'villager';
+        haptic(35);
+      } else if (kind === 'chocolate') {
+        p.holdPose = 'give';
+        p.setProp('gift');
+        for (const k of partners) k.holdPose = 'receive';
+        bark = pick('g_kid');
+        speaker = 'boy';
+        haptic([15, 40, 15]);
+      } else {
+        p.holdPose = a.holdPose = 'wave';
+        bark = GREET.find((g) => g.id === 'g_woman_0')!;
+        speaker = 'woman';
+      }
+      void audio.voice('g_rahim_0', { interrupt: true, vol: 0.9 });
+      await this.waitGame(0.9);
+      if (kind === 'chocolate') {
+        p.setProp(null);
+        audio.sfx('cheer', 0.6);
+        this.fx.emit('confetti', a.x, a.y + 1.2, a.z, 26, 1.4);
+      }
+      const dur = await audio.voice(bark.id);
+      await this.ui.line(speaker, tr(bark), Math.max(1800, dur * 1000 + 300));
+      this.ui.endDialogue();
+    } finally {
+      p.holdPose = null;
+      p.setProp(null);
+      for (const o of partners) o.holdPose = kind === 'chocolate' ? 'cheer' : null;
+      if (kind === 'chocolate') setTimeout(() => partners.forEach((o) => o.holdPose === 'cheer' && (o.holdPose = null)), 4000);
+      this.cam.release();
+      this.setControls(true);
+      this.busy--;
+      this.greetBusy = false;
+    }
+  }
+
+  /** True when no collider overlaps a circle of radius r at (x,z). */
+  private pointFree(x: number, z: number, r: number): boolean {
+    const o = { x, z };
+    this.world.col.resolve(x, z, r, o);
+    return Math.hypot(o.x - x, o.z - z) < 1e-3;
+  }
+
+  private async waitGame(secs: number): Promise<void> {
+    let t = 0;
+    while (t < secs) t += await this.frame();
   }
 
   private async readKissa(id: string, mesh: THREE.Group): Promise<void> {

@@ -184,3 +184,12 @@ export function posterSpot(ward: number): V2 {
   const h = WARD_HUBS[ward - 1];
   return [h[0] + 9, h[1] - 3];
 }
+
+export type GreetKind = 'hug' | 'handshake' | 'chocolate';
+
+/** Chairman's visit to his home village, Nijampur (Ward 9): who waits where. */
+export const VISIT_SPOTS: { at: V2; kind: GreetKind }[] = [
+  { at: [-146, 150], kind: 'hug' },
+  { at: [-153, 152.5], kind: 'handshake' },
+  { at: [-148.5, 156], kind: 'chocolate' },
+];

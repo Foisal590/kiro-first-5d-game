@@ -155,6 +155,37 @@ if (want('villages')) {
   await ev(() => { const G = window.__game.game; G.busy = 0; G.cam.release(); });
 }
 
+if (want('visit')) {
+  // jump to chapter 6 and fast-forward the director to the chairman's visit objective
+  await ev(() => { window.__game.game.director.jumpTo(6); });
+  for (let i = 0; i < 160; i++) {
+    const o = await ev(() => window.__game.objective());
+    if (o === 'c6_visit') break;
+    if (o && (await ev(() => window.__game.phase())) === 'active') await ev(() => window.__game.complete());
+    const btn = page.locator('.modal-wrap .btn.primary, .chapter-card');
+    if (await btn.count()) await btn.first().click({ force: true, timeout: 1500 }).catch(() => {});
+    else await page.keyboard.press('Enter');
+    await page.waitForTimeout(300);
+  }
+  result.visitObjective = await ev(() => window.__game.objective());
+  const spots = [[-146, 150, 'hug'], [-153, 152.5, 'handshake'], [-148.5, 156, 'chocolate']];
+  result.visit = [];
+  for (const [x, z, kind] of spots) {
+    await ev(({ x, z }) => { const G = window.__game.game; G.setEnv({ time: 15, rain: 0 }); G.world.env.rain = 0; G.teleport([x + 1.6, z + 1.2]); }, { x, z });
+    await frames(4);
+    const prompt = await ev(() => document.querySelector('.prompt:not([hidden])')?.textContent ?? null);
+    await page.keyboard.press('KeyE');
+    await page.waitForTimeout(kind === 'chocolate' ? 2600 : 2200);
+    await shot(`visit-${kind}`);
+    for (let i = 0; i < 30 && (await ev(() => window.__game.busy())) > 0; i++) {
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(500);
+    }
+    result.visit.push({ kind, prompt, after: await ev(() => window.__game.objective()) });
+  }
+  result.visitDone = await ev(() => window.__game.state().flags.homeVisit === true);
+}
+
 result.errors = errors;
 fs.writeFileSync(path.join(out, `${profile}-result.json`), JSON.stringify(result, null, 2) + '\n');
 console.log(JSON.stringify(result, null, 1).slice(0, 3000));

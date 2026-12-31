@@ -547,6 +547,11 @@ export const CHAPTERS: Chapter[] = [
         done: { note: 'publicWorks' },
       },
       {
+        id: 'c6_visit', kind: 'interact', what: 'visit', spots: 'visit', as: 'rahim',
+        text: T('নিজের গ্রাম নিজামপুরে যাও: মুরুব্বির সাথে কোলাকুলি, কৃষকের সাথে হাত মেলাও, বাচ্চাদের চকলেট দাও', 'Visit your village, Nijampur: embrace the elder, shake hands with the farmer, give the children chocolate'),
+        done: { fx: { astha: 4 }, flags: ['homeVisit'] },
+      },
+      {
         id: 'c6_promises', kind: 'talk', npc: 'krishok', at: [0, 10], as: 'rahim',
         text: T('চায়ের দোকানে মানুষ তোমার প্রতিশ্রুতি মনে করিয়ে দিচ্ছে', 'At the tea stall, people remind you of your promises'),
         setup: { crowd: 'cha' },

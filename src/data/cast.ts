@@ -28,6 +28,7 @@ export const CAST: Record<string, VoiceSpec> = {
   kerani: { voice: 'bn-BD-PradeepNeural', rate: '+2%', pitch: '+14Hz' },
   boy: { voice: 'bn-BD-NabanitaNeural', rate: '+14%', pitch: '+22Hz' },
   woman: { voice: 'bn-IN-TanishaaNeural', rate: '+6%', pitch: '+4Hz' },
+  elder: { voice: 'bn-BD-PradeepNeural', rate: '-14%', pitch: '-10Hz' },
 };
 
 export interface Bark {
@@ -108,4 +109,16 @@ export const SIDE: Bark[] = [
   B('caught', 'oc', 'ধরা পড়ছো! চলো থানায়।', 'Caught! Off to the station.'),
 ];
 
-export const ALL_BARKS: Bark[] = [...MEMES, ...MIKING, ...SONG, ...REACTIONS, ...CROWD, ...SPEECH, ...SIDE];
+/** Chairman's visit: kolakuli with elders, handshakes with farmers, chocolate for the children, salaam with women. */
+export const GREET: Bark[] = [
+  B('g_elder_0', 'elder', 'চেয়ারম্যান হইয়াও তুমি আমাগো রহিমই রইলা, বাবা!', 'Chairman now, and still our own Rahim, son!'),
+  B('g_elder_1', 'elder', 'আসো, বুকে আসো! ঈদের মতো লাগতেছে।', 'Come here, embrace me! It feels like Eid.'),
+  B('g_farmer_0', 'krishok', 'হাত মিলাইলা, এখন কথাও রাখবা তো, চেয়ারম্যান সাব?', 'You shook my hand. Now keep your word too, Chairman saab?'),
+  B('g_farmer_1', 'villager', 'আপনের হাত শক্ত, আমাগো ভরসাও শক্ত!', 'A firm hand, and our trust is firm too!'),
+  B('g_kid_0', 'boy', 'চকলেট! চেয়ারম্যান চাচা জিন্দাবাদ!', 'Chocolate! Long live Chairman Uncle!'),
+  B('g_kid_1', 'boy', 'আমারে একটা বেশি দেন, আমি ক্যাপ্টেন!', 'Give me one extra, I am the captain!'),
+  B('g_woman_0', 'woman', 'ওয়ালাইকুম আসসালাম, চেয়ারম্যান ভাই। রাস্তাটা কিন্তু মনে রাখবেন।', 'Walaikum assalam, Chairman bhai. Do remember the road.'),
+  B('g_rahim_0', 'rahim', 'আসসালামু আলাইকুম! দোয়া রাখবেন।', 'Assalamualaikum! Keep me in your prayers.'),
+];
+
+export const ALL_BARKS: Bark[] = [...MEMES, ...MIKING, ...SONG, ...REACTIONS, ...CROWD, ...SPEECH, ...SIDE, ...GREET];

@@ -75,7 +75,9 @@ export class Actor {
   private prevYaw = 0;
   private prevSpeed = 0;
 
+  spec: CharSpec;
   constructor(spec: CharSpec, name: string) {
+    this.spec = spec;
     this.rig = buildCharacter(spec);
     this.name = name;
   }
@@ -266,12 +268,14 @@ export class Actor {
     this.prevSpeed = realSpeed;
     this.anim.air = this.vy !== 0 && this.y > g + 0.05 ? 1 : 0;
     this.anim.tired = this.winded ? 1 : 0;
+    const prevPose = this.anim.pose;
     if (this.state === 'normal') {
       if (this.swimming) this.anim.pose = 'swim';
       else if (this.holdPose) this.anim.pose = this.holdPose;
       else if (crouch) this.anim.pose = 'crouch';
       else this.anim.pose = realSpeed > 0.2 ? 'move' : this.talking > 0 ? 'talk' : 'idle';
     }
+    if (this.anim.pose !== prevPose && this.state === 'normal') this.anim.t = 0;
     this.anim.speed = this.state === 'normal' ? realSpeed : 0;
     if (this.anim.speed > 0.5) this.splash += dt * this.anim.speed;
   }

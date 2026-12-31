@@ -1,21 +1,22 @@
 {
-  "place": {
-    "text": "গোসাইপুরওয়ার্ড ৭ · নিজামপুর ইউনিয়ন",
-    "on": true
-  },
-  "mapLabels": [
-    "ইসলামপুর",
-    "দোগাছী",
-    "হাটবাকৈল",
-    "অমৃতপুর",
-    "দুর্গাপুর",
-    "বড় বাকৈল",
-    "গোসাইপুর",
-    "জগদইল",
-    "নিজামপুর",
-    "লক্ষ্মীপুর",
-    "কেন্দুয়া"
+  "visitObjective": "c6_visit",
+  "visit": [
+    {
+      "kind": "hug",
+      "prompt": "Eকোলাকুলি করো",
+      "after": "c6_visit"
+    },
+    {
+      "kind": "handshake",
+      "prompt": "Eহাত মেলাও",
+      "after": "c6_visit"
+    },
+    {
+      "kind": "chocolate",
+      "prompt": "Eচকলেট দাও",
+      "after": "c6_promises"
+    }
   ],
-  "mapClosed": true,
+  "visitDone": true,
   "errors": []
 }

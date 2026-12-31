@@ -25,6 +25,7 @@ export const NAMES: Record<string, L10n> = {
   kerani: { bn: 'কেরানি সাহেব', en: 'Clerk' },
   boy: { bn: 'পল্টু (ছোট)', en: 'Little Poltu' },
   woman: { bn: 'গ্রামের বোন', en: 'Village woman' },
+  elder: { bn: 'গ্রামের মুরুব্বি', en: 'Village elder' },
 };
 
 export const ROLES: Record<string, L10n> = {
@@ -66,6 +67,11 @@ const PROMPTS: Record<string, L10n> = {
   escort: { bn: 'সাথে নাও', en: 'Escort' },
   dev: { bn: 'ডেভেলপারের বাসায় ঢোকো', en: 'Visit the developer' },
   kick: { bn: 'বলে লাথি', en: 'Kick ball' },
+  visit: { bn: 'দেখা করো', en: 'Greet' },
+  hug: { bn: 'কোলাকুলি করো', en: 'Embrace (kolakuli)' },
+  handshake: { bn: 'হাত মেলাও', en: 'Shake hands' },
+  chocolate: { bn: 'চকলেট দাও', en: 'Give chocolate' },
+  salam: { bn: 'সালাম দাও', en: 'Say salaam' },
 };
 
 const ICONS = {
