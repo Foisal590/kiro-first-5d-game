@@ -61,7 +61,7 @@ const LIVE_Q = [
   { q: ['কালু ভাই বলে আপনি শহুরে, গ্রাম চেনেন না', 'Kalu Bhai says you\'re a city guy who doesn\'t know the village'], good: ['আমি এই পুকুরে সাঁতার শিখেছি। চলুন পুকুরপাড়ে দেখা করি।', 'I learned to swim in this pond. Let\'s meet by it.'], bad: ['কালু তো ছাগল চেনে না!', 'Kalu can\'t even tell a goat apart!'] },
 ];
 const LIVE_CHATTER = [
-  ['লাভ রিঅ্যাক্ট দিলাম ❤️', 'Sent a love react ❤️'], ['নয়াগাঁও জিন্দাবাদ!', 'Long live Noyagaon!'], ['আপু ক্যামেরা ঘুরান', 'Apu turn the camera'], ['ফার্স্ট কমেন্ট!', 'First comment!'],
+  ['লাভ রিঅ্যাক্ট দিলাম ❤️', 'Sent a love react ❤️'], ['নিজামপুর জিন্দাবাদ!', 'Long live Nijampur!'], ['আপু ক্যামেরা ঘুরান', 'Apu turn the camera'], ['ফার্স্ট কমেন্ট!', 'First comment!'],
   ['বাজারে আজ ইলিশের দাম কত?', 'What\'s the hilsa price today?'], ['হাশেম মামার চা সেরা', 'Hashem Mama\'s tea is the best'], ['লাইক দিয়ে গেলাম', 'Liked'], ['রহিম ভাই সালাম', 'Salaam Rahim bhai'],
   ['শেয়ার দিলাম ৩ গ্রুপে', 'Shared in 3 groups'], ['ভুয়া ভুয়া 😂', 'Fake fake 😂'], ['নেট স্লো, পরে দেখবো', 'Net is slow, will watch later'],
 ];
@@ -593,7 +593,7 @@ export async function showCount(h: Host, v: { rahim: number; kalu: number; byWar
       return `<tr data-r="${i}" style="opacity:0.15"><td>${L('ওয়ার্ড', 'Ward')} ${num(i + 1)}</td><td>${num(r)}</td><td>${num(cast - r)}</td></tr>`;
     })
     .join('');
-  const wrap = h.ui.overlay('modal-wrap', `<div class="panel modal"><h3>${recount ? L('পুনর্গণনা', 'Recount') : L('ভোট গণনা', 'Counting the votes')}</h3><h2>${L('নয়াগাঁও ইউনিয়ন · চেয়ারম্যান পদ', 'Noyagaon Union · Chairman')}</h2>
+  const wrap = h.ui.overlay('modal-wrap', `<div class="panel modal"><h3>${recount ? L('পুনর্গণনা', 'Recount') : L('ভোট গণনা', 'Counting the votes')}</h3><h2>${L('নিজামপুর ইউনিয়ন · চেয়ারম্যান পদ', 'Nijampur Union · Chairman')}</h2>
   <table class="result-table"><tr><th></th><th>☕ ${L('রহিম', 'Rahim')}</th><th>☂ ${L('কালু', 'Kalu')}</th></tr>${rows}
   <tr class="tot" style="opacity:0"><th>${L('মোট', 'Total')}</th><th class="big-num">${num(v.rahim)}</th><th class="big-num">${num(v.kalu)}</th></tr></table><p class="res" style="opacity:0"></p><div class="row"><button class="btn primary" hidden>${L('চালিয়ে যাও', 'Continue')}</button></div></div>`);
   for (let i = 0; i < 9; i++) {

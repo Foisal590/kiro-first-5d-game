@@ -224,3 +224,44 @@ button { font-family: inherit; color: inherit; }
 .minimap .stamina .fill { stroke: #8fd3a8; transition: stroke 200ms ease-out; }
 .minimap .stamina.full { opacity: 0; transition-delay: 900ms; }
 .minimap .stamina.winded .fill { stroke: #ff6b5e; animation: pulse 0.5s infinite alternate; }
+
+/* minimap is a button that opens the full map */
+button.minimap { padding: 0; cursor: pointer; color: inherit; font: inherit; }
+button.minimap:focus-visible { outline: 2px solid var(--mari); outline-offset: 4px; }
+
+/* place name when entering a village */
+.place { position: absolute; left: calc(208px + var(--safe-l)); bottom: calc(22px + var(--safe-b)); opacity: 0; transform: translateY(6px); transition: opacity 400ms cubic-bezier(0.23, 1, 0.32, 1), transform 400ms cubic-bezier(0.23, 1, 0.32, 1); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7), 0 0 18px rgba(0, 0, 0, 0.35); pointer-events: none; }
+.place.on { opacity: 1; transform: none; }
+.place .v { font-size: 30px; font-weight: 700; line-height: 1.05; letter-spacing: -0.01em; color: #fff; }
+.place .w { font-size: 14px; color: var(--ink-dim); margin-top: 2px; }
+
+/* full map */
+.mapview { z-index: 4; }
+.mapsheet { width: min(760px, 100%); max-height: calc(100vh - 24px); padding: 14px; display: grid; gap: 10px; grid-template-rows: auto minmax(0, 1fr); }
+.maphead { display: flex; align-items: center; gap: 12px; }
+.maphead h2 { margin: 0; font-size: 22px; }
+.maphead span { color: var(--ink-dim); font-size: 14px; }
+.maphead .btn { margin-left: auto; min-height: 40px; padding: 6px 14px; font-size: 15px; }
+.kbd { font-size: 12px; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line); color: var(--ink-dim); font-weight: 600; }
+.mapbox { position: relative; aspect-ratio: 1; height: 100%; max-height: calc(100vh - 110px); margin: 0 auto; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+.mapbox img { width: 100%; height: 100%; display: block; }
+.mapbox .vl { position: absolute; transform: translate(-50%, -135%); text-align: center; line-height: 1.1; white-space: nowrap; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85); }
+.mapbox .vl b { display: block; font-size: 15px; }
+.mapbox .vl small { font-size: 11px; color: #f1e6c8; }
+.mapbox .lm { position: absolute; transform: translate(-50%, 45%); font-size: 11px; white-space: nowrap; color: #fdf6e3; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9); }
+.mapbox .mk { position: absolute; width: 12px; height: 12px; border-radius: 50%; transform: translate(-50%, -50%); border: 2px solid #111; }
+.mapbox .me { position: absolute; width: 22px; height: 22px; fill: #fff; stroke: #111; stroke-width: 1.5; }
+
+@media (max-width: 760px), (max-height: 520px) {
+  .place { left: 50%; bottom: auto; top: calc(64px + var(--safe-t)); transform: translate(-50%, 6px); text-align: center; }
+  .place.on { transform: translate(-50%, 0); }
+  .place .v { font-size: 22px; }
+  .place .w { font-size: 12px; }
+  .mapsheet { padding: 10px; }
+  .maphead h2 { font-size: 18px; }
+  .mapbox .vl b { font-size: 12px; }
+  .mapbox .lm { display: none; }
+}
+.mapbox .lm.l { transform: translate(calc(-100% - 9px), -50%); }
+.mapbox .lm.r { transform: translate(9px, -50%); }
+.mapbox .lm.t { transform: translate(-50%, -150%); }

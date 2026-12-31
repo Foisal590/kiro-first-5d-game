@@ -42,7 +42,7 @@ export function titleScreen(ui: UI, hasSave: boolean, onLangToggle: () => void):
     const render = () => {
       const html = `<div class="logo">Village <span>GTA</span></div>
       <div class="stripe"></div>
-      <div class="sub"><b style="color:#fff">${tr(BRAND.subtitle)}</b><br/>${L('নয়াগাঁও ইউনিয়নে হাঁটো, দৌড়াও, রিকশা চালাও, মারামারি সামলাও আর ভোটে জেতো। তারপর হিসাব দাও।', 'Walk, run, ride rickshaws, survive brawls and win the vote in Noyagaon Union. Then answer for it.')}</div>
+      <div class="sub"><b style="color:#fff">${tr(BRAND.subtitle)}</b><br/>${L('নিজামপুর ইউনিয়নে হাঁটো, দৌড়াও, রিকশা চালাও, মারামারি সামলাও আর ভোটে জেতো। তারপর হিসাব দাও।', 'Walk, run, ride rickshaws, survive brawls and win the vote in Nijampur Union. Then answer for it.')}</div>
       <div class="menu">
         ${hasSave ? `<button class="btn primary" data-a="continue">▶ ${L('চালিয়ে যাও', 'Continue')}</button>` : ''}
         <button class="btn ${hasSave ? '' : 'primary'}" data-a="new">✦ ${L('নতুন খেলা', 'New game')}</button>
@@ -262,7 +262,7 @@ export function chapterCard(ui: UI, n: number, title: string, tagline: string): 
 }
 
 const ENDING_TITLES: Record<EndingId, [string, string, string, string]> = {
-  soth: ['সৎ চেয়ারম্যান', 'The Honest Chairman', 'নয়াগাঁওয়ের মানুষ এখনো হাশেম মামার দোকানে আপনার নাম নেয়, ভালো কথায়।', 'At Hashem Mama\'s stall they still say your name, kindly.'],
+  soth: ['সৎ চেয়ারম্যান', 'The Honest Chairman', 'নিজামপুরের মানুষ এখনো হাশেম মামার দোকানে আপনার নাম নেয়, ভালো কথায়।', 'At Hashem Mama\'s stall they still say your name, kindly.'],
   takamara: ['টাকা মারা চেয়ারম্যান', 'The Money-Grabbing Chairman', 'পকেট ভরেছে, কিন্তু রাস্তায় বের হলে মানুষ চোখ সরিয়ে নেয়।', 'Your pockets are full, but people look away when you pass.'],
   jail: ['জেল', 'Jail', 'থানার চা খেতে খেতে পাশের সেলে কালু ভাইয়ের সাথে গল্প।', 'Sipping station tea, chatting with Kalu Bhai in the next cell.'],
 };

@@ -89,7 +89,7 @@ const RUMOR_TALK: Line[][] = [
   ],
 ];
 
-const RELIEF_WARDS = [4, 7, 5, 2, 8];
+const RELIEF_WARDS = [4, 9, 5, 2, 8];
 const PROJECT_SPOTS: Record<string, V2> = {
   road: LOC.constructionRoad as V2,
   roadCheap: LOC.constructionRoad as V2,

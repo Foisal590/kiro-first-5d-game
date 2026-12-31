@@ -11,7 +11,7 @@ export const CHAPTERS: Chapter[] = [
   {
     n: 1,
     title: T('গ্রামে ফেরা', 'Return to the Village'),
-    tagline: T('বারো বছর পর রহিম ফিরলো নয়াগাঁওয়ে।', 'After twelve years, Rahim comes home to Noyagaon.'),
+    tagline: T('বারো বছর পর রহিম ফিরলো নিজামপুরে।', 'After twelve years, Rahim comes home to Nijampur.'),
     season: 'hemonto',
     objectives: [
       {
@@ -19,7 +19,7 @@ export const CHAPTERS: Chapter[] = [
         text: T('নদীর ঘাটে নামো', 'Step off at the river ghat'),
         setup: { time: 16.6, rain: 0, fog: 0.15, crowd: 'none', spawnAt: 'ghat' },
         dialog: D('c1_arrive', [
-          L('narrator', 'শহরে বারো বছর চাকরি করে রহিম ফিরলো নিজের গ্রাম, নয়াগাঁও ইউনিয়নে।', 'After twelve years of city jobs, Rahim returns to his home, Noyagaon Union.'),
+          L('narrator', 'শহরে বারো বছর চাকরি করে রহিম ফিরলো নিজের গ্রাম নিজামপুরে, নিজামপুর ইউনিয়নের ৯ নম্বর ওয়ার্ডে।', 'After twelve years of city jobs, Rahim returns to his village, Nijampur, Ward 9 of Nijampur Union.'),
           L('rahim', 'আহা, সেই নদী, সেই বাতাস! শহরে তো বাতাসও বোতলে কিনে খেতে হয়।', 'Ah, the same river, the same breeze! In the city you buy even air in bottles.'),
           L('rahim', 'এবার ঠিক করেছি, গ্রামের জন্য কিছু করবো। দরকার হলে চেয়ারম্যান হবো!', 'This time I will do something for the village. Even become chairman if I must!'),
         ]),
@@ -59,7 +59,7 @@ export const CHAPTERS: Chapter[] = [
       },
       {
         id: 'c1_home', kind: 'goto', at: 'rahimHouse', r: 9,
-        text: T('৭ নম্বর ওয়ার্ডে নিজের বাড়িতে যাও', 'Go home to Ward 7'),
+        text: T('৯ নম্বর ওয়ার্ডে, নিজামপুর গ্রামে নিজের বাড়িতে যাও', 'Go home to Nijampur village, Ward 9'),
       },
       {
         id: 'c1_mitu', kind: 'talk', npc: 'mitu', at: [-122, 124],
@@ -91,7 +91,7 @@ export const CHAPTERS: Chapter[] = [
         id: 'c1_fight', kind: 'fight', at: [40, 0], enemies: 2, as: 'sumon',
         text: T('সুমন হয়ে কালুর চামচাদের থামাও (J ঘুষি · K ধাক্কা · L লাঠি)', 'As Sumon, stop Kalu\'s goons (J punch · K push · L lathi)'),
         outro: D('c1_fight_out', [
-          L('kalu', 'আজকে ছাইড়া দিলাম। কিন্তু মনে রাখিস, নয়াগাঁওয়ের আসল চেয়ারম্যান আমি, কালু!', 'I\'ll let it go today. But remember, the real chairman of Noyagaon is me, Kalu!'),
+          L('kalu', 'আজকে ছাইড়া দিলাম। কিন্তু মনে রাখিস, নিজামপুরের আসল চেয়ারম্যান আমি, কালু!', 'I\'ll let it go today. But remember, the real chairman of Nijampur is me, Kalu!'),
           L('sumon', 'আসল চেয়ারম্যান তো ভোটে ঠিক হয়, ভাই। বাঁশে না।', 'The real chairman is decided by votes, bhai. Not by bamboo.'),
         ]),
         done: { fx: { astha: 2, bhoy: 4 }, note: 'nonViolence' },
@@ -210,8 +210,8 @@ export const CHAPTERS: Chapter[] = [
         done: { flags: ['ward3Visit'], fx: { astha: 3 } },
       },
       {
-        id: 'c2_ward9', kind: 'talk', npc: 'boy', at: [146, 146],
-        text: T('৯ নম্বর ওয়ার্ডের ছেলেদের সাথে কথা বলো', 'Talk with the kids in Ward 9'),
+        id: 'c2_ward9', kind: 'talk', npc: 'boy', at: [-146, 146],
+        text: T('নিজের ৯ নম্বর ওয়ার্ডে, নিজামপুরের ছেলেদের সাথে কথা বলো', 'Talk with the kids of Nijampur, your own Ward 9'),
         dialog: D('c2_ward9', [
           L('boy', 'চাচা, আমরা ভোট দিতে পারি না, কিন্তু আব্বারে বলতে পারি! ফুটবল দিবেন?', 'Uncle, we can\'t vote, but we can tell our dads! Will you give us a football?'),
           L('rahim', 'ফুটবল দিবো, কিন্তু খেলায় আমাকে হারাতে হবে। স্কুল মাঠে দেখা হবে!', 'You get a football, but you must beat me first. See you at the school field!'),
@@ -569,7 +569,7 @@ export const CHAPTERS: Chapter[] = [
         text: T('দুদকের তদন্ত দল এসেছে', 'The anti-corruption team has arrived'),
         setup: { time: 11, rain: 0, fog: 0.15, flood: 0, crowd: 'cha', spawnAt: [-34, -10] },
         dialog: D('c7_dudok', [
-          L('dudok', 'দুর্নীতি দমন কমিশন থেকে এসেছি। নয়াগাঁও ইউনিয়নের প্রকল্পের সব হিসাব দেখবো।', 'We are from the Anti-Corruption Commission. We will inspect every account of Noyagaon Union\'s projects.'),
+          L('dudok', 'দুর্নীতি দমন কমিশন থেকে এসেছি। নিজামপুর ইউনিয়নের প্রকল্পের সব হিসাব দেখবো।', 'We are from the Anti-Corruption Commission. We will inspect every account of Nijampur Union\'s projects.'),
           L('rahim', 'স্বাগতম। ফাইল, রশিদ, সব খোলা।', 'Welcome. Files, receipts, all open.'),
           L('dudok', 'সবাই তাই বলে, চেয়ারম্যান সাহেব। তারপর আলমারির চাবি হারায়।', 'Everyone says that, Chairman Saheb. Then the cupboard key goes missing.'),
         ]),
@@ -629,7 +629,7 @@ export const CHAPTERS: Chapter[] = [
 
 export const ENDING_LINES: Record<'soth' | 'takamara' | 'jail', Line[]> = {
   soth: [
-    L('dudok', 'হিসাব পরিষ্কার। নয়াগাঁওয়ের চেয়ারম্যান সৎ। এমন রিপোর্ট লিখতে আমার কলম খুশি।', 'The accounts are clean. Noyagaon\'s chairman is honest. My pen is happy to write this report.'),
+    L('dudok', 'হিসাব পরিষ্কার। নিজামপুরের চেয়ারম্যান সৎ। এমন রিপোর্ট লিখতে আমার কলম খুশি।', 'The accounts are clean. Nijampur\'s chairman is honest. My pen is happy to write this report.'),
     L('murobbi', 'রহিম, তুমি পাহারাদার হইছো, মালিক হও নাই। দোয়া রইলো।', 'Rahim, you became the watchman, not the master. My blessings.'),
   ],
   takamara: [

@@ -126,6 +126,35 @@ const ride = async (name, at, yaw, holdMs) => {
 if (want('bike')) await ride('bike', [-28, -14 + 2], Math.PI, 5000);
 if (want('boat')) await ride('boat', [58, 18], -Math.PI / 2, 7000);
 
+const look = (pos, at) => ev(({ pos, at }) => { const w = window.__game; w.shot([pos[0], w.ground(pos[0], pos[1]) + pos[2], pos[1]], [at[0], w.ground(at[0], at[1]) + at[2], at[1]]); }, { pos, at });
+if (want('villages')) {
+  await free([-150, 140]);
+  await frames(6);
+  await free([150, 140]);
+  await frames(4);
+  await page.waitForTimeout(400);
+  result.place = await ev(() => ({ text: document.querySelector('.place')?.textContent, on: document.querySelector('.place')?.classList.contains('on') }));
+  await shot('place-banner');
+  await page.keyboard.press('KeyN');
+  await page.waitForSelector('.mapview', { timeout: 20000 });
+  await page.waitForTimeout(600);
+  result.mapLabels = await ev(() => [...document.querySelectorAll('.mapbox .vl b')].map((e) => e.textContent));
+  await shot('map');
+  await page.keyboard.press('KeyN');
+  await page.waitForTimeout(800);
+  result.mapClosed = await ev(() => !document.querySelector('.mapview'));
+  // welcome gate into Nijampur and the hamlet sign at Laksmipur
+  await free([-96, 104]);
+  await ev(() => { window.__game.game.busy = 99; });
+  await look([-98, 106, 2.2], [-108, 116.4, 3.2]);
+  await frames(8);
+  await shot('gate');
+  await look([-197, 107, 2.5], [-202, 101, 1.8]);
+  await frames(8);
+  await shot('hamlet-laksmipur');
+  await ev(() => { const G = window.__game.game; G.busy = 0; G.cam.release(); });
+}
+
 result.errors = errors;
 fs.writeFileSync(path.join(out, `${profile}-result.json`), JSON.stringify(result, null, 2) + '\n');
 console.log(JSON.stringify(result, null, 1).slice(0, 3000));

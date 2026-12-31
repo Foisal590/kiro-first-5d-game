@@ -25,7 +25,7 @@ npm run build && node scripts/shots.mjs   # screenshots
 | 2 | Sprint + stamina (Shift / touch run), winded state, stamina arc on minimap | done (src/game/stamina.ts, tests/stamina.test.ts, artifacts/features/desktop-sprint-*.png) |
 | 3 | Swimming in river and pond (player only), splash/ripple fx, stamina drain | done (Actor.step canSwim, waterSurface(); artifacts/features/desktop-swim-*.png) |
 | 4 | Vehicles: motorbike + nouka (row boat on river) | done (parked: Rahim home, UP office, bazar, ghat; 2 traffic bikes; artifacts/features/desktop-bike.png, desktop-boat.png) |
-| 5 | Map: Nijampur Union, Rahim's home in Ward 9, 11 villages (Islampur, Dogachi, Hatbakoil, Nijampur, Amritapur, Durgapur, Boro Bakoil, Gosaipur, Jagdoil, Laksmipur, Kendua) with signs, hamlets and minimap labels; rename Noyagaon -> Nijampur in text + regenerate voices | todo |
+| 5 | Map: Nijampur Union, Rahim's home in Ward 9, 11 villages with signs, 2 new hamlets (Laksmipur, Kendua), welcome gate, place-name banner, full map (N / tap minimap); Noyagaon -> Nijampur in all text; 8 voice clips regenerated with edge-tts | done (tests/map.test.ts; artifacts/features/desktop-map.png, -gate.png, -hamlet-laksmipur.png, -place-banner.png) |
 | 6 | Chairman visit (ch 6 objective + free roam after winning): kolakuli (hug), handshake, chocolate to children | todo |
 | 7 | 5D cinematic: dialogue dolly camera, animated letterbox, lens rain/splash pass, haptics, chapter establishing shot | todo |
 | 8 | Anti-slop premium UI pass: SVG icon set instead of emoji/unicode glyphs, no eyebrow kickers, no rainbow stripe on every panel, no hard offset shadows, focus/active states | todo |
@@ -34,12 +34,13 @@ npm run build && node scripts/shots.mjs   # screenshots
 | 11 | Tests (unit + e2e), README, evidence, PR | todo |
 
 ## Notes / decisions
-- "Ward 9 home": ward hubs 7 and 9 swapped so Rahim's homestead (SW) is Ward 9; his village is Nijampur.
+- "Ward 9 home": ward hubs 7 and 9 swapped so Rahim's homestead (SW) is Ward 9; his village is Nijampur. Flood relief route uses ward 9 instead of 7 so its length is unchanged.
+- Village -> ward: Islampur 1, Dogachi 2, Hatbakoil 3, Amritapur 4, Durgapur 5, Boro Bakoil 6, Gosaipur 7, Jagdoil 8, Nijampur 9, Laksmipur 9 (hamlet), Kendua 3 (hamlet). Assumption, the user did not assign wards.
 
 ## Skills used per step
 - Setup / UI direction: impeccable (craft-floor, polish), anti-slop-design, taste-skill, ui-ux-pro-max, no-ai-slop (copy).
 - Steps 1-4 (animation, stamina, swimming, vehicles): game-feel (layered feedback, decay to rest), motion-director (timing, easing), threejs-gameplay-systems (input -> state -> feedback -> HUD order).
-- Voices (step 5): edge-tts.
+- Step 5 (map, villages, voices): edge-tts (8 clips), level-design thinking from threejs-gameplay-systems, threejs-game-ui-designer + impeccable craft-floor for the map overlay and place banner.
 - HUD work: threejs-game-ui-designer.
 
 ## Verification tooling

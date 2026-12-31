@@ -30,7 +30,7 @@ import { Vehicle, type VehicleType } from '../entities/vehicle';
 import { NOTES, KISSA } from '../data/notes';
 import { indexVoices } from '../data/story';
 import type { Chapter, Dialog, Line, MinigameId, Objective, Setup, Speaker } from '../data/types';
-import { LOC, WARD_HUBS, distToRoad, inRiver, riverX, wardOf, type V2 } from '../data/map';
+import { LOC, WARD_HUBS, distToRoad, inRiver, riverX, villageAt, wardOf, type V2 } from '../data/map';
 import * as MG from './minigames';
 import { stepStamina } from './stamina';
 import { renderPortraits } from '../ui/portraits';
@@ -275,6 +275,7 @@ export class Game implements StoryAPI, MG.Host {
       if (id === 'pause') this.input.press('pause');
       if (id === 'meme') this.input.press('meme');
       if (id === 'switch') this.input.press('switch');
+      if (id === 'map') this.input.press('map');
     };
     if (this.input.isTouch) this.ui.buildTouch((a) => this.input.press(a));
     this.ui.setHud(false);
@@ -572,6 +573,7 @@ export class Game implements StoryAPI, MG.Host {
     // global actions
     if (inp.consume('pause') && this.busy === 0) void this.openPause();
     if (inp.consume('meme') && this.busy === 0) void this.modalWrap(() => Menus.memeBoard(this.ui, audio));
+    if (inp.consume('map') && this.busy === 0) void this.openMap();
     if (inp.consume('switch') && this.busy === 0 && this.controls && !this.playerVehicle) void this.openWheel();
 
     const p = this.player();
@@ -604,6 +606,8 @@ export class Game implements StoryAPI, MG.Host {
     // HUD
     this.ui.tick(dt);
     this.ui.clock(s.timeOfDay, s.day, s.season);
+    const vil = villageAt(camTarget.x, camTarget.z);
+    if (Math.hypot(vil.at[0] - camTarget.x, vil.at[1] - camTarget.z) < 42) this.ui.place(vil.id, L(vil.bn, vil.en), vil.ward);
     const markers: MapMarker[] = this.markerList.map((m) => ({ x: m[0], z: m[1], color: '#ffb703' }));
     if (s.chapter >= 2) for (const id of Object.keys(MG.SIDE_SPOTS) as MG.SideId[]) markers.push({ x: MG.SIDE_SPOTS[id][0], z: MG.SIDE_SPOTS[id][1], color: '#48cae4', size: 5 });
     this.ui.minimap(camTarget.x, camTarget.z, this.cam.yaw - Math.PI, markers, this.pop.dots());
@@ -1017,7 +1021,7 @@ export class Game implements StoryAPI, MG.Host {
     this.ui.updateMeters(this.state);
     audio.sfx('note');
     await this.modalWrap(() => this.ui.modal(`<h3>🏮 ${L('গ্রামের কিসসা', 'Village story')} ${num(this.state.collected.length)}/২৭ · ${L('ওয়ার্ড', 'Ward')} ${num(wardOf(mesh.position.x, mesh.position.z))}</h3><p style="font-size:19px">${tr(KISSA[i])}</p>`, [{ label: L('আহা!', 'Lovely!'), primary: true }]));
-    if (this.state.collected.length === 27) this.ui.toast(L('সব ২৭টা কিসসা সংগ্রহ! তুমি নয়াগাঁওয়ের জীবন্ত ইতিহাস।', 'All 27 stories collected! You are Noyagaon\'s living history.'), 5);
+    if (this.state.collected.length === 27) this.ui.toast(L('সব ২৭টা কিসসা সংগ্রহ! তুমি নিজামপুরের জীবন্ত ইতিহাস।', 'All 27 stories collected! You are Nijampur\'s living history.'), 5);
     this.save();
   }
 
@@ -1025,7 +1029,7 @@ export class Game implements StoryAPI, MG.Host {
     void audio.voice('meme_salam');
     await this.modalWrap(() =>
       this.ui.modal(
-        `<h3>🖥 Developers House</h3><h2>FS FOISAL IQBAL</h2><p>${L('স্বাগতম! এই ঘরেই নয়াগাঁওয়ের প্রতিটা রাস্তা, বাঁশ আর কাদা কোড করা হয়েছে। মনিটরে এখনো একটা বাগ জ্বলছে… কিন্তু চা ঠান্ডা হয়ে গেছে।', 'Welcome! Every road, bamboo pole and puddle of Noyagaon was coded in this room. One bug still glows on the monitor… but the tea has gone cold.')}</p><p style="font-size:14px;color:var(--ink-dim)">${L('ইস্টার এগ: ডেভেলপারের দোয়া পেলে আস্থা +৩', 'Easter egg: the developer\'s blessing gives +3 trust')}</p>`,
+        `<h3>🖥 Developers House</h3><h2>FS FOISAL IQBAL</h2><p>${L('স্বাগতম! এই ঘরেই নিজামপুরের প্রতিটা রাস্তা, বাঁশ আর কাদা কোড করা হয়েছে। মনিটরে এখনো একটা বাগ জ্বলছে… কিন্তু চা ঠান্ডা হয়ে গেছে।', 'Welcome! Every road, bamboo pole and puddle of Nijampur was coded in this room. One bug still glows on the monitor… but the tea has gone cold.')}</p><p style="font-size:14px;color:var(--ink-dim)">${L('ইস্টার এগ: ডেভেলপারের দোয়া পেলে আস্থা +৩', 'Easter egg: the developer\'s blessing gives +3 trust')}</p>`,
         [{ label: L('ধন্যবাদ, ডেভেলপার ভাই!', 'Thanks, developer bhai!'), primary: true }],
       ),
     );
@@ -1180,6 +1184,14 @@ export class Game implements StoryAPI, MG.Host {
     this.ui.prompt(null);
     this.checkpoint(null);
     if (this.playerVehicle) this.dismount();
+  }
+
+  private async openMap(): Promise<void> {
+    const pp = this.playerPos();
+    const v = this.playerVehicle;
+    const heading = v ? v.yaw : this.player().yaw;
+    const markers: MapMarker[] = this.markerList.map((m) => ({ x: m[0], z: m[1], color: '#ffb703' }));
+    await this.modalWrap(() => this.ui.fullMap(pp.x, pp.z, heading, markers));
   }
 
   private async openWheel(): Promise<void> {

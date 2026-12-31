@@ -1,5 +1,5 @@
 // Terrain height field shared by rendering, physics and AI.
-import { BRIDGE, LOC, POND, RIVER_HALF_WIDTH, WARD_HUBS, distToRoad, isPaddy, riverX, type LocId } from '../data/map';
+import { BRIDGE, HAMLETS, LOC, POND, RIVER_HALF_WIDTH, WARD_HUBS, distToRoad, isPaddy, riverX, type LocId } from '../data/map';
 import { fbm } from '../core/rng';
 
 const smooth = (e0: number, e1: number, x: number) => {
@@ -16,6 +16,10 @@ function mound(x: number, z: number): number {
   for (const h of WARD_HUBS) {
     const d = Math.hypot(h[0] - x, h[1] - z);
     m = Math.max(m, 0.75 * (1 - smooth(22, 36, d)));
+  }
+  for (const h of HAMLETS) {
+    const d = Math.hypot(h[0] - x, h[1] - z);
+    m = Math.max(m, 0.7 * (1 - smooth(16, 26, d)));
   }
   for (const k of ['upOffice', 'school', 'mosque', 'chaDokan', 'bazar', 'thana', 'rahimHouse', 'kaluHouse', 'boroMath', 'field', 'botGach', 'rickshawStand', 'devHouse'] as LocId[]) {
     const p = LOC[k];

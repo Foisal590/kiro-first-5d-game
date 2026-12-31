@@ -333,7 +333,7 @@ export function upOffice(ctx: Ctx, x: number, z: number): void {
   for (let i = 0; i < 3; i++) ctx.batch.add(box(5 - i * 0.5, 0.2, 1 + (2 - i) * 0.5), 'concrete', x - 0.5, y + 0.1 + i * 0.1, z + d / 2 + 3.4 - i * 0.3 + 1.2, 0, 0xd6d0c0);
   ctx.batch.add(box(w + 0.8, 0.5, d + 0.8), 'concrete', x, y + 0.55 + 6.6 + 0.25, z, rot, 0xe6e6e0);
   ctx.batch.add(box(w + 1.0, 0.12, d + 1.0), 'paint', x, y + 0.55 + 6.6 + 0.56, z, rot, 0x2e7d4f);
-  wallSign(ctx, x, y + 7.6, z + d / 2 + 2.9, 0, 'নয়াগাঁও ইউনিয়ন পরিষদ', 'কার্যালয় · স্থাপিত ১৯৬২', 9, '#0f5132');
+  wallSign(ctx, x, y + 7.6, z + d / 2 + 2.9, 0, 'নিজামপুর ইউনিয়ন পরিষদ', 'কার্যালয় · স্থাপিত ১৯৬২', 9, '#0f5132');
   ctx.lights.push(new THREE.Vector3(x, y + 3.2, z + d / 2 + 2));
   bdFlag(ctx, x + 12, z + 9, 9);
   // boundary wall with gate gap
@@ -373,7 +373,7 @@ export function school(ctx: Ctx, x: number, z: number): { roof: THREE.Group } {
   const roof = new THREE.Group();
   ctx.scene.add(roof);
   ctx.col.addBox(x, z, w + 0.4, d + 0.4);
-  wallSign(ctx, x, y + 4.0, z + d / 2 + 3.2, 0, 'নয়াগাঁও সরকারি প্রাথমিক বিদ্যালয়', 'ভোটকেন্দ্র ও বন্যা আশ্রয়কেন্দ্র', 10, '#7a1f1f');
+  wallSign(ctx, x, y + 4.0, z + d / 2 + 3.2, 0, 'নিজামপুর সরকারি প্রাথমিক বিদ্যালয়', 'ভোটকেন্দ্র ও বন্যা আশ্রয়কেন্দ্র', 10, '#7a1f1f');
   bdFlag(ctx, x + 18, z + 10, 8);
   return { roof };
 }
@@ -571,7 +571,7 @@ export function bazar(ctx: Ctx, x: number, z: number): void {
     ctx.batch.add(cyl(0.45, 0.3, 0.2, 12), 'metal', px, heightAt(px, pz) + 0.1, pz, 0, 0xcfd6dc);
     ctx.batch.add(new THREE.SphereGeometry(0.3, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), 'paint', px, heightAt(px, pz) + 0.16, pz, 0, 0x9fb5c0, 0, 0, 1.2, 0.3, 0.6);
   }
-  sign(ctx, x - 14, z - 16, 0.3, 'নয়াগাঁও হাট', 'হাটবার: শনি ও মঙ্গল', 2.8, '#7a4b00', 3);
+  sign(ctx, x - 14, z - 16, 0.3, 'নিজামপুর হাট', 'হাটবার: শনি ও মঙ্গল', 2.8, '#7a4b00', 3);
   ctx.lights.push(new THREE.Vector3(x, sy + 3, z - 10), new THREE.Vector3(x, sy + 2.5, z + 5));
 }
 
@@ -586,7 +586,7 @@ export function thana(ctx: Ctx, x: number, z: number): void {
     ctx.batch.add(box(0.8, 1.1, 0.02), 'glow', x - 5.6 + i * 2.8, y + 2, z - 3.6, 0, 0xfff1c0);
   }
   ctx.batch.add(box(1.4, 2.3, 0.1), 'metal', x, y + 1.6, z - 3.55, 0, 0x5a5a5a);
-  wallSign(ctx, x, y + 4.6, z - 3.9, Math.PI, 'নয়াগাঁও থানা', 'জরুরি সেবা ৯৯৯', 6, '#1c2e5a');
+  wallSign(ctx, x, y + 4.6, z - 3.9, Math.PI, 'নিজামপুর থানা', 'জরুরি সেবা ৯৯৯', 6, '#1c2e5a');
   ctx.col.addBox(x, z, 14.4, 7.4);
   // lock-up bars on side
   for (let i = 0; i < 8; i++) ctx.batch.add(cyl(0.025, 0.025, 1.8, 4), 'metal', x + 7.05, y + 1.6, z - 2 + i * 0.3, 0, 0x333333);
@@ -738,9 +738,26 @@ export function boatGeometry(): THREE.Group {
   return g;
 }
 
-export function wardSign(ctx: Ctx, x: number, z: number, n: number): void {
+/** Village name board: "<village> · ওয়ার্ড নং N" over "নিজামপুর ইউনিয়ন". */
+export function wardSign(ctx: Ctx, x: number, z: number, n: number, village: string, rot = 0): void {
   const bn = '০১২৩৪৫৬৭৮৯';
-  sign(ctx, x, z, 0, `ওয়ার্ড নং ${bn[n]}`, 'নয়াগাঁও ইউনিয়ন', 2.2, '#1e5631', 2.2);
+  sign(ctx, x, z, rot, `${village} · ওয়ার্ড ${bn[n]}`, 'নিজামপুর ইউনিয়ন পরিষদ', 2.4, '#1e5631', 2.8);
+}
+
+/** Bamboo welcome gate (torun) over a road: "স্বাগতম <village>". */
+export function welcomeGate(ctx: Ctx, x: number, z: number, rot: number, village: string): void {
+  const y = heightAt(x, z);
+  const span = 6.4;
+  for (const s of [-1, 1]) {
+    const [px, pz] = at(x, z, (s * span) / 2, 0, rot);
+    ctx.batch.add(cyl(0.11, 0.13, 4.6, 8), 'bamboo', px, y + 2.3, pz, 0, 0xd8c08a);
+    ctx.col.addCircle(px, pz, 0.18);
+  }
+  const mat = new THREE.MeshStandardMaterial({ map: signTexture(`স্বাগতম · ${village}`, 'নিজামপুর ইউনিয়ন', '#7a1f1f', '#ffe9a8', 768, 160), roughness: 0.7, side: THREE.DoubleSide });
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(span + 0.2, (span + 0.2) * 0.21), mat);
+  board.position.set(x, y + 4.1, z);
+  board.rotation.y = rot;
+  ctx.scene.add(board);
 }
 
 /** Dotola matir bari: traditional two-storey mud house with wooden balcony and tin or thatch roof. */

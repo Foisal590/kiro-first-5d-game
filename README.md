@@ -2,7 +2,7 @@
 
 **ভোট চুরি — গ্রামের চেয়ারম্যান হওয়ার 5D গল্প** · *Vote Churi — Gramer chairman howar 5D golpo*
 
-A third-person, open-world 3D satire set in a fictional Bangladeshi village, Noyagaon Union. You walk, run, ride rickshaws and CNGs, brawl with lathis, dodge the police, give speeches in the rain and try to become Union Parishad chairman. Then the Anti-Corruption Commission arrives and you answer for how you ran it.
+A third-person, open-world 3D satire set in a fictional Bangladeshi village, Nijampur Union. You walk, run, ride rickshaws and CNGs, brawl with lathis, dodge the police, give speeches in the rain and try to become Union Parishad chairman. Then the Anti-Corruption Commission arrives and you answer for how you ran it.
 
 Built with Vite, TypeScript and Three.js. Every model, texture and sound effect is procedural; the Bangla voices were generated at build time with edge-tts from original lines written for this game. Fictional village, fictional people, no real parties or politicians.
 

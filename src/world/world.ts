@@ -1,6 +1,6 @@
 // Assembles the village: terrain, water, roads, buildings, nature, dynamic story props.
 import * as THREE from 'three';
-import { BRIDGE, LOC, ROADS, WARD_HUBS, kissaSpots, posterSpot, riverX, type V2 } from '../data/map';
+import { BRIDGE, HAMLETS, LOC, ROADS, VILLAGES, WARD_HUBS, kissaSpots, posterSpot, riverX, type V2, type Village } from '../data/map';
 import { RNG } from '../core/rng';
 import { CollisionWorld } from './collide';
 import { Batch, box, materials } from './kit';
@@ -166,7 +166,11 @@ export class World {
         prev = top;
       }
     }
-    Bd.wardSign(ctx, LOC.chaDokan[0] - 8, LOC.chaDokan[1] + 10, 5);
+    Bd.wardSign(ctx, LOC.chaDokan[0] - 8, LOC.chaDokan[1] + 10, 5, VILLAGES[4].bn);
+    // outlying hamlets: Laksmipur and Kendua
+    HAMLETS.forEach((h, i) => this.hamlet(ctx, h, VILLAGES[9 + i]));
+    // welcome gate on the road into Rahim's village
+    Bd.welcomeGate(ctx, -108, 116.4, Math.atan2(50, -40), VILLAGES[8].bn);
     this.buildBridges();
     this.buildProjectsHidden();
     this.bunting(ctx);
@@ -483,9 +487,24 @@ export class World {
     Bd.haystack(ctx, h[0] - 8, h[1] + 6);
     if (rng.chance(0.6)) Bd.haystack(ctx, h[0] + 7, h[1] - 8);
     Bd.tubewell(ctx, h[0] - 3, h[1] - 6, false);
-    Bd.wardSign(ctx, h[0] + 4, h[1] + 9, n);
+    Bd.wardSign(ctx, h[0] + 4, h[1] + 9, n, VILLAGES[n - 1].bn);
     // clay stove and drying paddy on the courtyard
     ctx.batch.add(box(5, 0.03, 3), 'cloth', h[0] - 2, heightAt(h[0] - 2, h[1] + 2) + 0.03, h[1] + 2, 0.3, 0xd8b84a);
+  }
+
+  private hamlet(ctx: Bd.Ctx, h: V2, v: Village): void {
+    const rng = ctx.rng;
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + 0.4;
+      const r = rng.range(10, 14);
+      const x = h[0] + Math.cos(a) * r;
+      const z = h[1] + Math.sin(a) * r;
+      if (i === 2) Bd.dotolaMatirBari(ctx, x, z, -a - Math.PI / 2);
+      else Bd.house(ctx, x, z, -a - Math.PI / 2, rng.pick(['tin', 'mud', 'bamboo'] as const), rng.range(5, 6.5), 4.2);
+    }
+    Bd.haystack(ctx, h[0] - 4, h[1] + 3);
+    Bd.tubewell(ctx, h[0] + 2, h[1] - 3, false);
+    Bd.wardSign(ctx, h[0] + 3, h[1] + 6, v.ward, v.bn);
   }
 
   private bunting(ctx: Bd.Ctx): void {

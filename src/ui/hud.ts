@@ -2,7 +2,7 @@
 import { getLang, num, taka, tr, type L10n } from '../core/i18n';
 import type { GameState, Season } from '../game/state';
 import type { Input, Action } from '../core/input';
-import { LOC, ROADS, WARD_HUBS, riverX, RIVER_HALF_WIDTH, type V2 } from '../data/map';
+import { LOC, ROADS, VILLAGES, WARD_HUBS, riverX, RIVER_HALF_WIDTH, type V2 } from '../data/map';
 
 export const NAMES: Record<string, L10n> = {
   rahim: { bn: 'রহিম', en: 'Rahim' },
@@ -107,6 +107,9 @@ export class UI {
   private stuckEl: HTMLElement;
   private iconbar: HTMLElement;
   private staminaEl: HTMLElement;
+  private placeEl: HTMLElement;
+  private placeT = 0;
+  private lastPlace = '';
   private lastStamina = -1;
   fpsEl: HTMLElement;
   portraits: Record<string, string> = {};
@@ -126,7 +129,12 @@ export class UI {
     this.timerEl = el('div', 'panel timer');
     this.hpEl = el('div', 'panel hpbar', '<div style="display:flex;justify-content:space-between"><span class="nm"></span><span class="v"></span></div><div class="meterbar" style="margin-top:4px"><i></i></div>');
     this.stuckEl = el('div', 'panel stuck', '<div class="t"></div><div class="bar"><i></i></div>');
-    const mm = el('div', 'minimap');
+    const mm = el('button', 'minimap');
+    mm.setAttribute('aria-label', 'Open map (N)');
+    mm.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.onIcon('map');
+    });
     this.mapCanvas = el('canvas');
     this.mapCanvas.width = this.mapCanvas.height = 256;
     mm.appendChild(this.mapCanvas);
@@ -156,7 +164,9 @@ export class UI {
     ib('pause', '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" fill="currentColor"/><rect x="14" y="5" width="4" height="14" fill="currentColor"/></svg>', { bn: 'বিরতি', en: 'Pause' });
     ib('meme', '<svg viewBox="0 0 24 24"><path d="M3 10v4h4l5 4V6L7 10zM15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11" stroke="currentColor" stroke-width="2" fill="none"/></svg>', { bn: 'মিম সাউন্ড', en: 'Meme sounds' });
     ib('switch', '<svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>', { bn: 'চরিত্র বদল', en: 'Switch character' });
-    for (const e of [this.obj, this.meters, mm, this.iconbar, this.promptEl, this.toastEl, this.timerEl, this.hpEl, this.stuckEl, this.dlg, this.redEl, this.fadeEl, this.fpsEl]) root.appendChild(e);
+    this.placeEl = el('div', 'place', '<div class="v"></div><div class="w"></div>');
+    this.placeEl.setAttribute('aria-live', 'polite');
+    for (const e of [this.obj, this.meters, mm, this.placeEl, this.iconbar, this.promptEl, this.toastEl, this.timerEl, this.hpEl, this.stuckEl, this.dlg, this.redEl, this.fadeEl, this.fpsEl]) root.appendChild(e);
     this.promptEl.hidden = this.toastEl.hidden = this.timerEl.hidden = this.dlg.hidden = this.hpEl.hidden = this.stuckEl.hidden = true;
     this.buildMeters();
   }
@@ -314,7 +324,25 @@ export class UI {
     return new Promise((r) => setTimeout(r, 520));
   }
 
+  /** GTA-style place name when entering a village: big name, ward and union below; fades after a few seconds. */
+  place(id: string, name: string, ward: number): void {
+    if (id === this.lastPlace) return;
+    const first = this.lastPlace === '';
+    this.lastPlace = id;
+    (this.placeEl.querySelector('.v') as HTMLElement).textContent = name;
+    (this.placeEl.querySelector('.w') as HTMLElement).textContent = getLang() === 'bn' ? `ওয়ার্ড ${num(ward)} · নিজামপুর ইউনিয়ন` : `Ward ${ward} · Nijampur Union`;
+    if (first) return;
+    this.placeEl.classList.remove('on');
+    void this.placeEl.offsetWidth;
+    this.placeEl.classList.add('on');
+    this.placeT = 3.2;
+  }
+
   tick(dt: number): void {
+    if (this.placeT > 0) {
+      this.placeT -= dt;
+      if (this.placeT <= 0) this.placeEl.classList.remove('on');
+    }
     if (this.toastT > 0) {
       this.toastT -= dt;
       if (this.toastT <= 0) this.toastEl.hidden = true;
@@ -378,6 +406,12 @@ export class UI {
       g.fillText(String(i + 1), this.W(h[0]), this.W(h[1]) + 5);
       g.fillStyle = '#c9b48a';
     });
+    for (const h of VILLAGES.slice(9)) {
+      g.fillStyle = '#c9b48a';
+      g.beginPath();
+      g.arc(this.W(h.at[0]), this.W(h.at[1]), 8, 0, 7);
+      g.fill();
+    }
     const land = (p: V2, col: string) => {
       g.fillStyle = col;
       g.fillRect(this.W(p[0]) - 6, this.W(p[1]) - 6, 12, 12);
@@ -456,6 +490,51 @@ export class UI {
     g.closePath();
     g.fill();
     g.stroke();
+  }
+
+  // ───────── full map ─────────
+  /** Union map with the 11 villages, landmarks, objective markers and the player. Resolves when closed. */
+  fullMap(px: number, pz: number, heading: number, markers: MapMarker[]): Promise<void> {
+    const bn = getLang() === 'bn';
+    const pct = (v: number) => `${((v + 260) / 520) * 100}%`;
+    // label side: b below, l left, r right, t above (picked so nothing overlaps at map scale)
+    const marks: [V2, string, string, string][] = [
+      [LOC.upOffice, 'ইউনিয়ন পরিষদ', 'Union Parishad', 'l'],
+      [LOC.school, 'স্কুল · ভোটকেন্দ্র', 'School · polling centre', 'l'],
+      [LOC.bazar, 'হাট-বাজার', 'Hat-bazar', 'b'],
+      [LOC.chaDokan, 'চায়ের দোকান', 'Tea stall', 'l'],
+      [LOC.ghat, 'ঘাট', 'Ghat', 'r'],
+      [LOC.thana, 'থানা', 'Police station', 'r'],
+      [LOC.boroMath, 'বড় মাঠ', 'Boro Math', 'b'],
+      [LOC.mosque, 'মসজিদ', 'Mosque', 'b'],
+      [LOC.rahimHouse, 'রহিমের বাড়ি', "Rahim's home", 't'],
+      [LOC.devHouse, 'Developers House', 'Developers House', 'b'],
+      [LOC.kaluHouse, 'কালু ভাইয়ের বাড়ি', "Kalu Bhai's house", 'l'],
+    ];
+    const wrap = el('div', 'modal-wrap mapview');
+    wrap.innerHTML = `<div class="panel mapsheet" role="dialog" aria-label="${bn ? 'ইউনিয়নের মানচিত্র' : 'Union map'}">
+      <div class="maphead"><h2>${bn ? 'নিজামপুর ইউনিয়ন' : 'Nijampur Union'}</h2><span>${bn ? '৯টি ওয়ার্ড · ১১টি গ্রাম' : '9 wards · 11 villages'}</span><button class="btn" data-close>${bn ? 'বন্ধ' : 'Close'} <span class="kbd">N</span></button></div>
+      <div class="mapbox"><img alt="" src="${this.mapBg.toDataURL()}"/>
+      ${VILLAGES.map((v) => `<div class="vl" style="left:${pct(v.at[0])};top:${pct(v.at[1])}"><b>${bn ? v.bn : v.en}</b><small>${bn ? 'ওয়ার্ড ' + num(v.ward) : 'Ward ' + v.ward}</small></div>`).join('')}
+      ${marks.map(([p, b, e, side]) => `<div class="lm ${side}" style="left:${pct(p[0])};top:${pct(p[1])}">${bn ? b : e}</div>`).join('')}
+      ${markers.map((m) => `<i class="mk" style="left:${pct(m.x)};top:${pct(m.z)};background:${m.color}"></i>`).join('')}
+      <svg class="me" style="left:${pct(px)};top:${pct(pz)};transform:translate(-50%,-50%) rotate(${(-heading * 180) / Math.PI + 180}deg)" viewBox="0 0 20 20" aria-label="${bn ? 'তুমি' : 'You'}"><path d="M10 2 L16 17 L10 13 L4 17 Z"/></svg>
+      </div></div>`;
+    this.root.appendChild(wrap);
+    return new Promise((resolve) => {
+      const close = () => {
+        if (!wrap.isConnected) return;
+        wrap.remove();
+        clearInterval(iv);
+        resolve();
+      };
+      (wrap.querySelector('[data-close]') as HTMLElement).addEventListener('click', close);
+      wrap.addEventListener('click', (e) => e.target === wrap && close());
+      setTimeout(() => (wrap.querySelector('[data-close]') as HTMLElement).focus(), 30);
+      const iv = window.setInterval(() => {
+        if (this.input.consume('map') || this.input.consume('pause') || this.input.consume('skip')) close();
+      }, 40);
+    });
   }
 
   // ───────── dialogue ─────────
