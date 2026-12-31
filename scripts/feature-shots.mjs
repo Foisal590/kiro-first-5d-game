@@ -102,6 +102,30 @@ if (want('swim')) {
   result.swim = { samples };
 }
 
+const vstate = () => ev(() => { const G = window.__game.game; const v = G.playerVehicle; const p = G.player(); return { vehicle: v ? v.type : null, x: v ? v.x : p.x, z: v ? v.z : p.z, speed: v ? Math.round(v.speed * 100) / 100 : 0, pose: p.anim.pose, swimming: p.swimming }; });
+const ride = async (name, at, yaw, holdMs) => {
+  await free(at);
+  await ev((yaw) => { const G = window.__game.game; G.cam.yaw = yaw; }, yaw);
+  await frames(4);
+  await page.keyboard.press('KeyF');
+  await page.waitForTimeout(800);
+  const s0 = await vstate();
+  await page.keyboard.down('KeyW');
+  await page.waitForTimeout(holdMs);
+  const s1 = await vstate();
+  await ev(() => { const G = window.__game.game; const v = G.playerVehicle; if (v) { G.cam.yaw = v.yaw + 2.0; G.cam.pitch = 0.22; G.cam.autoT = 6; } });
+  await frames(6);
+  await shot(name);
+  await page.keyboard.up('KeyW');
+  await page.waitForTimeout(800);
+  await page.keyboard.press('KeyF');
+  await page.waitForTimeout(800);
+  const s2 = await vstate();
+  result[name] = { s0, s1, s2 };
+};
+if (want('bike')) await ride('bike', [-28, -14 + 2], Math.PI, 5000);
+if (want('boat')) await ride('boat', [58, 18], -Math.PI / 2, 7000);
+
 result.errors = errors;
 fs.writeFileSync(path.join(out, `${profile}-result.json`), JSON.stringify(result, null, 2) + '\n');
 console.log(JSON.stringify(result, null, 1).slice(0, 3000));

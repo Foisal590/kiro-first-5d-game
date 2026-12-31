@@ -16,7 +16,7 @@ import { isAdaptive, isQualityName, newScaler, pickInitialQuality, scalerStep, t
 import { GradeShader, ShaftShader } from './post';
 import { ContactShadows } from './contactShadow';
 import type { Environment } from '../world/sky';
-import { buildHeightCache, groundAt } from '../world/height';
+import { buildHeightCache, groundAt, waterSurface } from '../world/height';
 import { Population } from './npcs';
 import { Particles } from './particles';
 import { CameraRig } from './camera';
@@ -30,7 +30,7 @@ import { Vehicle, type VehicleType } from '../entities/vehicle';
 import { NOTES, KISSA } from '../data/notes';
 import { indexVoices } from '../data/story';
 import type { Chapter, Dialog, Line, MinigameId, Objective, Setup, Speaker } from '../data/types';
-import { LOC, WARD_HUBS, distToRoad, inRiver, wardOf, type V2 } from '../data/map';
+import { LOC, WARD_HUBS, distToRoad, inRiver, riverX, wardOf, type V2 } from '../data/map';
 import * as MG from './minigames';
 import { stepStamina } from './stamina';
 import { renderPortraits } from '../ui/portraits';
@@ -300,6 +300,13 @@ export class Game implements StoryAPI, MG.Host {
     WARD_HUBS.forEach((h, i) => {
       if (i % 2 === 0) this.pop.park('cycle', h[0] + 6, h[1] + 12, i);
     });
+    // motorbikes: Rahim's at home, one at the UP office, one at the bazar
+    this.pop.park('bike', LOC.rahimHouse[0] + 7, LOC.rahimHouse[1] + 2, 2.2);
+    this.pop.park('bike', LOC.upOffice[0] + 14, LOC.upOffice[1] + 10, 0.2);
+    this.pop.park('bike', LOC.bazar[0] - 12, LOC.bazar[1] + 2, 1.4);
+    // nouka at the ghat (board from the bank) and one at the far bank downstream
+    this.pop.park('nouka', 63, 19, 0.3);
+    this.pop.park('nouka', riverX(150) - 5, 150, Math.PI);
   }
 
   // ───────── title / flow ─────────
@@ -613,7 +620,7 @@ export class Game implements StoryAPI, MG.Host {
       rain: env.rain,
       river: Math.max(0, 1 - Math.abs(p.x - 62) / 50),
       crowd: Math.max(0, 1 - Math.hypot(p.x - LOC.bazar[0], p.z - LOC.bazar[1]) / 50) * (this.pop.crowd.length ? 1 : 0.4),
-      engine: v && (v.type === 'cng' || v.type === 'van') ? Math.abs(v.speed) / v.spec.maxSpeed : roadNoise,
+      engine: v && (v.type === 'cng' || v.type === 'van' || v.type === 'bike') ? Math.abs(v.speed) / v.spec.maxSpeed : roadNoise,
       dt,
     });
     this.saveT += dt;
@@ -773,11 +780,11 @@ export class Game implements StoryAPI, MG.Host {
   // ───────── vehicles ─────────
   private nearestVehicle(p: Actor): Vehicle | null {
     let best: Vehicle | null = null;
-    let bd = 3.4;
+    let bd = Infinity;
     for (const v of [...this.pop.parked, ...this.pop.traffic]) {
       if (!v.spec.drivable) continue;
       const d = Math.hypot(v.x - p.x, v.z - p.z);
-      if (d < bd) {
+      if (d < (v.spec.reach ?? 3.4) && d < bd) {
         bd = d;
         best = v;
       }
@@ -827,12 +834,36 @@ export class Game implements StoryAPI, MG.Host {
     this.ui.stuck(null);
     p.vehicle = null;
     p.state = 'normal';
+    if (v.spec.water) {
+      // step onto the nearest bank within reach, otherwise slip into the water and swim
+      let best: [number, number] | null = null;
+      let bd = Infinity;
+      for (let r = 2; r <= 9; r += 1)
+        for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
+          const x = v.x + Math.sin(a) * r;
+          const z = v.z + Math.cos(a) * r;
+          if (waterSurface(x, z, this.world.water.floodY()) - groundAt(x, z) < 0.3 && this.world.col.walkable(x, z) && r < bd) {
+            bd = r;
+            best = [x, z];
+          }
+        }
+      if (best) p.place(best[0], best[1], v.yaw);
+      else {
+        p.place(v.x + Math.cos(v.yaw) * 1.8, v.z - Math.sin(v.yaw) * 1.8, v.yaw);
+        p.y = this.boatY(v) - 0.4;
+      }
+      return;
+    }
     const side = new THREE.Vector3(Math.cos(v.yaw), 0, -Math.sin(v.yaw)).multiplyScalar(v.spec.radius + 0.7);
     p.place(v.x + side.x, v.z + side.z, v.yaw);
   }
 
   private driveVehicle(dt: number, v: Vehicle, m: { x: number; y: number }): void {
     const sp = v.spec;
+    if (sp.water) {
+      this.rowBoat(dt, v, m);
+      return;
+    }
     const mud = this.mudAt(v.x, v.z);
     const flooded = this.world.water.floodY() > groundAt(v.x, v.z) + 0.25;
     const cap = sp.maxSpeed * (1 - mud * (v.type === 'cng' || v.type === 'van' ? 0.3 : 0.45)) * (flooded ? 0.5 : 1);
@@ -890,6 +921,32 @@ export class Game implements StoryAPI, MG.Host {
     if (mud > 0.3 && Math.abs(v.speed) > 2 && Math.random() < dt * 10) this.fx.emit('mud', v.x - Math.sin(v.yaw) * 1, v.y + 0.25, v.z - Math.cos(v.yaw) * 1, 2, 0.6);
     if (flooded && Math.abs(v.speed) > 1 && Math.random() < dt * 12) this.fx.emit('splash', v.x, this.world.water.floodY(), v.z, 3, 1);
     v.updateVisual(dt, this.time, groundAt(v.x, v.z));
+  }
+
+  /** Nouka: slow, heavy turning, glides on after you stop rowing; only where the water is deep enough. */
+  private rowBoat(dt: number, v: Vehicle, m: { x: number; y: number }): void {
+    const sp = v.spec;
+    const throttle = m.y;
+    if (Math.abs(throttle) > 0.05) v.speed += sp.accel * throttle * dt;
+    else v.speed *= Math.max(0, 1 - dt * 0.35);
+    v.speed = Math.max(-sp.maxSpeed * 0.4, Math.min(sp.maxSpeed, v.speed));
+    v.steer += (-m.x - v.steer) * Math.min(1, dt * 3);
+    v.yaw += v.steer * sp.turn * dt * (0.35 + Math.min(1, Math.abs(v.speed) / 2));
+    const nx = v.x + Math.sin(v.yaw) * v.speed * dt;
+    const nz = v.z + Math.cos(v.yaw) * v.speed * dt;
+    if (waterSurface(nx, nz, this.world.water.floodY()) - groundAt(nx, nz) > 0.75) {
+      v.x = nx;
+      v.z = nz;
+    } else {
+      v.speed *= -0.25; // bumped the bank
+      audio.sfx('push', 0.25);
+    }
+    if (Math.abs(v.speed) > 0.6 && Math.random() < dt * 6) this.fx.emit('splash', v.x - Math.sin(v.yaw) * 2.4, this.boatY(v) + 0.05, v.z - Math.cos(v.yaw) * 2.4, 2, 0.5);
+    v.updateVisual(dt, this.time, this.boatY(v));
+  }
+
+  boatY(v: { x: number; z: number }): number {
+    return waterSurface(v.x, v.z, this.world.water.floodY()) - 0.12;
   }
 
   // ───────── free roam: kissa, side missions, dev house ─────────

@@ -1,4 +1,5 @@
-// Village vehicles: bicycle, rickshaw, CNG auto-rickshaw, miking van, thela gari (push cart), gorur gari (bullock cart).
+// Village vehicles: bicycle, rickshaw, CNG auto-rickshaw, miking van, motorbike, nouka (row boat),
+// thela gari (push cart), gorur gari (bullock cart).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Tex } from '../world/textures';
@@ -33,7 +34,7 @@ export function mergeStatic(root: THREE.Group, keep: THREE.Object3D[]): void {
   }
 }
 
-export type VehicleType = 'cycle' | 'rickshaw' | 'cng' | 'van' | 'thela' | 'gorur';
+export type VehicleType = 'cycle' | 'rickshaw' | 'cng' | 'van' | 'bike' | 'nouka' | 'thela' | 'gorur';
 
 export interface VehicleSpec {
   maxSpeed: number;
@@ -42,9 +43,13 @@ export interface VehicleSpec {
   radius: number;
   seatY: number;
   seatZ: number;
-  pose: 'pedal' | 'drive' | 'carry' | 'sit';
+  pose: 'pedal' | 'drive' | 'carry' | 'sit' | 'ride' | 'row';
   drivable: boolean;
   bell: 'bell' | 'horn' | 'none';
+  /** floats on the river instead of driving on land */
+  water?: boolean;
+  /** extra reach when getting on (boats are boarded from the bank) */
+  reach?: number;
 }
 
 export const VSPEC: Record<VehicleType, VehicleSpec> = {
@@ -52,6 +57,8 @@ export const VSPEC: Record<VehicleType, VehicleSpec> = {
   rickshaw: { maxSpeed: 7.5, accel: 4, turn: 1.9, radius: 1.1, seatY: 0.55, seatZ: 0.35, pose: 'pedal', drivable: true, bell: 'bell' },
   cng: { maxSpeed: 14, accel: 7, turn: 1.8, radius: 1.3, seatY: 0.25, seatZ: 0.45, pose: 'drive', drivable: true, bell: 'horn' },
   van: { maxSpeed: 13, accel: 6, turn: 1.5, radius: 1.8, seatY: 0.55, seatZ: 0.9, pose: 'drive', drivable: true, bell: 'horn' },
+  bike: { maxSpeed: 16, accel: 8, turn: 2.4, radius: 0.8, seatY: 0.42, seatZ: -0.18, pose: 'ride', drivable: true, bell: 'horn' },
+  nouka: { maxSpeed: 3.4, accel: 1.4, turn: 0.85, radius: 1.5, seatY: 0.25, seatZ: -1.5, pose: 'row', drivable: true, bell: 'none', water: true, reach: 7 },
   thela: { maxSpeed: 1.6, accel: 1, turn: 1.2, radius: 1.1, seatY: 0, seatZ: -1.6, pose: 'carry', drivable: false, bell: 'none' },
   gorur: { maxSpeed: 1.4, accel: 0.8, turn: 0.9, radius: 1.6, seatY: 0.9, seatZ: 0.2, pose: 'sit', drivable: false, bell: 'none' },
 };
@@ -246,6 +253,98 @@ export function buildVehicle(type: VehicleType, color = 0x2e8b57): VehicleModel 
       light.position.set(0, 0.95, 1.2);
       g.add(light);
     }
+  } else if (type === 'bike') {
+    // 100cc commuter motorbike: red tank, black seat, chrome exhaust, round headlight
+    wheelR = 0.3;
+    for (const z of [0.62, -0.62]) {
+      const w = wheel(wheelR, false, 0.06);
+      w.position.set(0, wheelR, z);
+      g.add(w);
+      wheels.push(w);
+    }
+    const fr = M.frame(0x1a1a1a);
+    const paint = M.paint(color === 0x2e8b57 ? 0xb3202a : color);
+    g.add(tube(V(0, 0.3, 0.62), V(0, 0.95, 0.42), 0.025, M.chrome), tube(V(0, 0.95, 0.42), V(0, 0.62, -0.2), 0.035, fr), tube(V(0, 0.62, -0.2), V(0, 0.3, -0.62), 0.03, fr));
+    const tank = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.3, 4, 10), paint);
+    tank.rotation.x = Math.PI / 2 - 0.15;
+    tank.position.set(0, 0.8, 0.18);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.62), M.rubber);
+    seat.position.set(0, 0.78, -0.3);
+    const engine = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.3), M.frame(0x555555));
+    engine.position.set(0, 0.42, 0.02);
+    const exhaust = tube(V(0.14, 0.32, 0.05), V(0.16, 0.4, -0.7), 0.035, M.chrome);
+    const bar = tube(V(-0.34, 1.02, 0.4), V(0.34, 1.02, 0.4), 0.016, M.chrome);
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.08, 12), new THREE.MeshStandardMaterial({ color: 0xffffee, emissive: 0xffffaa, emissiveIntensity: 0.6 }));
+    lamp.rotation.x = Math.PI / 2;
+    lamp.position.set(0, 0.92, 0.5);
+    const guard = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.12, 12, 1, true, -0.3, Math.PI * 0.9), paint);
+    guard.rotation.z = Math.PI / 2;
+    guard.position.set(0, 0.3, -0.62);
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.11), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }));
+    plate.position.set(0, 0.55, -0.86);
+    plate.rotation.y = Math.PI;
+    g.add(tank, seat, engine, exhaust, bar, lamp, guard, plate);
+  } else if (type === 'nouka') {
+    // country boat: tarred wooden hull, bamboo chhoi (canopy), thwarts and a steering oar (boitha)
+    wheelR = 1;
+    const hullMat = cached('hull', () => new THREE.MeshStandardMaterial({ map: Tex.wood(), color: 0x9a6a42, roughness: 0.7, side: THREE.DoubleSide }));
+    // U-shaped hull: tapered to a point at bow and stern, rising sheer line at both ends
+    const NL = 28;
+    const NU = 10;
+    const pos: number[] = [];
+    const idx: number[] = [];
+    for (let i = 0; i <= NL; i++) {
+      const t = (i / NL) * 2 - 1; // stern -1 .. bow +1
+      const half = 0.7 * Math.pow(Math.max(0, 1 - t * t), 0.55);
+      const keel = -0.3 + 0.55 * t * t * t * t;
+      const gun = 0.42 + 0.35 * t * t;
+      for (let j = 0; j <= NU; j++) {
+        const u = (j / NU) * 2 - 1;
+        pos.push(half * u, keel + (gun - keel) * Math.pow(Math.abs(u), 2.2), t * 2.9);
+      }
+    }
+    for (let i = 0; i < NL; i++)
+      for (let j = 0; j < NU; j++) {
+        const q = i * (NU + 1) + j;
+        idx.push(q, q + NU + 1, q + 1, q + 1, q + NU + 1, q + NU + 2);
+      }
+    const hg = new THREE.BufferGeometry();
+    hg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    hg.setIndex(idx);
+    hg.computeVertexNormals();
+    g.add(new THREE.Mesh(hg, hullMat));
+    const rim = M.paint(0x2b1a0f);
+    for (const side of [-1, 1]) {
+      const pts: THREE.Vector3[] = [];
+      for (let i = 0; i <= NL; i++) {
+        const t = (i / NL) * 2 - 1;
+        pts.push(V(side * 0.7 * Math.pow(Math.max(0, 1 - t * t), 0.55), 0.42 + 0.35 * t * t, t * 2.9));
+      }
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 28, 0.035, 5, false), rim));
+    }
+    for (const z of [-1.6, 0.2, 1.7]) {
+      const thwart = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.05, 0.26), M.wood);
+      thwart.position.set(0, 0.3, z);
+      thwart.scale.x = Math.pow(Math.max(0.05, 1 - (z / 2.9) ** 2), 0.55);
+      g.add(thwart);
+    }
+    const chhoi = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.66, 1.6, 12, 1, true, -Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({ map: Tex.thatch(), color: 0xb89a62, side: THREE.DoubleSide, roughness: 1 }));
+    chhoi.geometry.rotateX(Math.PI / 2);
+    chhoi.geometry.rotateZ(Math.PI / 2);
+    chhoi.position.set(0, 0.45, 0.5);
+    g.add(chhoi);
+    const oar = new THREE.Group();
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.6, 6), M.wood);
+    shaft.rotation.x = Math.PI / 2 - 0.45;
+    shaft.position.z = -1.1;
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.32, 0.7), M.wood);
+    blade.position.set(0, -0.52, -2.2);
+    blade.rotation.x = -0.45;
+    oar.add(shaft, blade);
+    oar.position.set(0.52, 0.65, -1.7);
+    g.add(oar);
+    extra.push(oar);
+    oar.userData.oar = true;
   } else if (type === 'thela') {
     wheelR = 0.4;
     const bed = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 2.0), M.wood);
@@ -331,7 +430,7 @@ export function buildVehicle(type: VehicleType, color = 0x2e8b57): VehicleModel 
   mergeStatic(g, [...wheels, ...extra]);
   for (const w of wheels) mergeStatic(w as THREE.Group, []);
   for (const o of extra) {
-    const legs = o.userData.legs as THREE.Object3D[];
+    const legs = (o.userData.legs as THREE.Object3D[] | undefined) ?? [];
     mergeStatic(o as THREE.Group, legs);
   }
   return { root: g, wheels, wheelR, extra };
@@ -391,13 +490,26 @@ export class Vehicle {
     const r = this.model.root;
     r.position.set(this.x, groundY, this.z);
     r.rotation.set(0, this.yaw, 0);
+    if (this.spec.water) {
+      // floats: bob on the swell, pitch with each stroke, sway the oar
+      r.position.y = groundY + Math.sin(time * 1.6 + this.x) * 0.04;
+      r.rotation.x = Math.sin(time * 1.1 + this.z) * 0.02 + Math.sin(this.wheelRot * 2) * 0.015 * Math.min(1, Math.abs(this.speed));
+      r.rotation.z = Math.sin(time * 1.3) * 0.025 - this.steer * this.speed * 0.01;
+      this.wheelRot += dt * (0.6 + Math.abs(this.speed) * 0.9);
+      for (const o of this.model.extra ?? []) {
+        if (!o.userData.oar) continue;
+        o.rotation.y = Math.sin(this.wheelRot) * 0.5 * Math.min(1, Math.abs(this.speed) + 0.15) - this.steer * 0.4;
+        o.rotation.x = Math.max(0, Math.cos(this.wheelRot)) * 0.25;
+      }
+      return;
+    }
     // stuck rocking and mud wobble
     if (this.stuck > 0) r.rotation.z = Math.sin(time * 18) * 0.05;
     else r.rotation.z = this.wobble * Math.sin(time * 7) * 0.04 - this.steer * this.speed * 0.006;
     this.wheelRot += (this.speed * dt) / this.model.wheelR;
     for (const w of this.model.wheels) w.rotation.x = this.wheelRot;
     for (const o of this.model.extra ?? []) {
-      const legs = o.userData.legs as THREE.Object3D[];
+      const legs = (o.userData.legs as THREE.Object3D[] | undefined) ?? [];
       legs.forEach((l, i) => (l.rotation.x = Math.sin(time * 4 + (i % 2) * Math.PI + (i > 1 ? Math.PI / 2 : 0)) * 0.4 * Math.min(1, this.speed)));
       o.position.y = Math.abs(Math.sin(time * 4)) * 0.03 * Math.min(1, this.speed);
     }
