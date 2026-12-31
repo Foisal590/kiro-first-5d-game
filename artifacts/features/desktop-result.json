@@ -1,8 +1,9 @@
 {
-  "lensRain": {
-    "enabled": true,
-    "rain": 1
+  "overlap": {
+    "metersIconbar": false,
+    "minimapMeters": false,
+    "minimapIconbar": false,
+    "objectiveMeters": false
   },
-  "lensWet": 0.9325000000000001,
   "errors": []
 }

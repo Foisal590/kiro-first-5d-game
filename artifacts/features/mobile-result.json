@@ -1,0 +1,9 @@
+{
+  "overlap": {
+    "metersIconbar": false,
+    "minimapMeters": false,
+    "minimapIconbar": false,
+    "objectiveMeters": false
+  },
+  "errors": []
+}

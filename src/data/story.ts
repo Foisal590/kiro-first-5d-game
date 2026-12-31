@@ -68,7 +68,7 @@ export const CHAPTERS: Chapter[] = [
           L('mitu', 'ভাইয়া! আমি জানতাম তুমি আসবা! আমার পেজে এখন বারোশো ফলোয়ার!', 'Bhaiya! I knew you would come! My page has twelve hundred followers now!'),
           L('rahim', 'বারোশো? পুরা ইউনিয়নে তো এগারো হাজার ভোটার।', 'Twelve hundred? The whole union has eleven thousand voters.'),
           L('mitu', 'এইজন্যই তো! আমি তোমার প্রচার লাইভ করবো। হ্যাশট্যাগ চেয়ারম্যান সাহেব!', 'Exactly! I will livestream your campaign. Hashtag Chairman Saheb!'),
-          L('narrator', 'চরিত্র বদলাতে Tab চাপো অথবা ⇄ বোতাম ছোঁও।', 'Press Tab or tap the ⇄ button to switch characters.'),
+          L('narrator', 'চরিত্র বদলাতে Tab চাপো, অথবা ডান পাশের চরিত্র বদলের বোতাম ছোঁও।', 'Press Tab, or tap the switch button on the right, to change characters.'),
         ]),
         done: { unlock: ['mitu'] },
       },

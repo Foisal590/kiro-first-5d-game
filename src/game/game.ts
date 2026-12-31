@@ -35,6 +35,7 @@ import { LOC, WARD_HUBS, distToRoad, inRiver, riverX, villageAt, wardOf, type Gr
 import * as MG from './minigames';
 import { stepStamina } from './stamina';
 import { renderPortraits } from '../ui/portraits';
+import { icon } from '../ui/icons';
 import { BRAND } from '../data/brand';
 
 const L = (bn: string, en: string) => (getLang() === 'bn' ? bn : en);
@@ -1211,7 +1212,7 @@ export class Game implements StoryAPI, MG.Host {
     applyEffects(this.state, { astha: 1 });
     this.ui.updateMeters(this.state);
     audio.sfx('note');
-    await this.modalWrap(() => this.ui.modal(`<h3>🏮 ${L('গ্রামের কিসসা', 'Village story')} ${num(this.state.collected.length)}/২৭ · ${L('ওয়ার্ড', 'Ward')} ${num(wardOf(mesh.position.x, mesh.position.z))}</h3><p style="font-size:19px">${tr(KISSA[i])}</p>`, [{ label: L('আহা!', 'Lovely!'), primary: true }]));
+    await this.modalWrap(() => this.ui.modal(`<h2 class="with-ico">${icon('lantern', 22)}${L('গ্রামের কিসসা', 'Village story')} ${num(this.state.collected.length)}/${num(27)}</h2><p class="meta">${L(villageAt(mesh.position.x, mesh.position.z).bn, villageAt(mesh.position.x, mesh.position.z).en)} · ${L('ওয়ার্ড', 'Ward')} ${num(wardOf(mesh.position.x, mesh.position.z))}</p><p style="font-size:19px">${tr(KISSA[i])}</p>`, [{ label: L('আহা!', 'Lovely!'), primary: true }]));
     if (this.state.collected.length === 27) this.ui.toast(L('সব ২৭টা কিসসা সংগ্রহ! তুমি নিজামপুরের জীবন্ত ইতিহাস।', 'All 27 stories collected! You are Nijampur\'s living history.'), 5);
     this.save();
   }
@@ -1220,7 +1221,7 @@ export class Game implements StoryAPI, MG.Host {
     void audio.voice('meme_salam');
     await this.modalWrap(() =>
       this.ui.modal(
-        `<h3>🖥 Developers House</h3><h2>FS FOISAL IQBAL</h2><p>${L('স্বাগতম! এই ঘরেই নিজামপুরের প্রতিটা রাস্তা, বাঁশ আর কাদা কোড করা হয়েছে। মনিটরে এখনো একটা বাগ জ্বলছে… কিন্তু চা ঠান্ডা হয়ে গেছে।', 'Welcome! Every road, bamboo pole and puddle of Nijampur was coded in this room. One bug still glows on the monitor… but the tea has gone cold.')}</p><p style="font-size:14px;color:var(--ink-dim)">${L('ইস্টার এগ: ডেভেলপারের দোয়া পেলে আস্থা +৩', 'Easter egg: the developer\'s blessing gives +3 trust')}</p>`,
+        `<h2 class="with-ico">${icon('monitor', 22)}FS FOISAL IQBAL</h2><p class="meta">Developers House</p><p>${L('স্বাগতম! এই ঘরেই নিজামপুরের প্রতিটা রাস্তা, বাঁশ আর কাদা কোড করা হয়েছে। মনিটরে এখনো একটা বাগ জ্বলছে… কিন্তু চা ঠান্ডা হয়ে গেছে।', 'Welcome! Every road, bamboo pole and puddle of Nijampur was coded in this room. One bug still glows on the monitor… but the tea has gone cold.')}</p><p class="meta">${L('ইস্টার এগ: ডেভেলপারের দোয়া পেলে আস্থা +৩', 'Easter egg: the developer\'s blessing gives +3 trust')}</p>`,
         [{ label: L('ধন্যবাদ, ডেভেলপার ভাই!', 'Thanks, developer bhai!'), primary: true }],
       ),
     );
@@ -1429,7 +1430,7 @@ export class Game implements StoryAPI, MG.Host {
     this.cam.yaw = to.yaw + Math.PI;
     this.setControls(true);
     this.busy--;
-    this.ui.toast(`⇄ ${tr(NAMES[c])}`, 1.6);
+    this.ui.toast(tr(NAMES[c]), 1.6);
   }
 
   teleport(p: V2): void {

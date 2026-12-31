@@ -8,6 +8,7 @@ import type { CharId, EndingId, GameState } from '../game/state';
 import { ALL_CHARS } from '../game/state';
 import { NAMES, ROLES, type UI } from './hud';
 import type { Audio } from '../audio/audio';
+import { icon } from './icons';
 
 const L = (bn: string, en: string) => (getLang() === 'bn' ? bn : en);
 
@@ -44,11 +45,11 @@ export function titleScreen(ui: UI, hasSave: boolean, onLangToggle: () => void):
       <div class="stripe"></div>
       <div class="sub"><b style="color:#fff">${tr(BRAND.subtitle)}</b><br/>${L('নিজামপুর ইউনিয়নে হাঁটো, দৌড়াও, রিকশা চালাও, মারামারি সামলাও আর ভোটে জেতো। তারপর হিসাব দাও।', 'Walk, run, ride rickshaws, survive brawls and win the vote in Nijampur Union. Then answer for it.')}</div>
       <div class="menu">
-        ${hasSave ? `<button class="btn primary" data-a="continue">▶ ${L('চালিয়ে যাও', 'Continue')}</button>` : ''}
-        <button class="btn ${hasSave ? '' : 'primary'}" data-a="new">✦ ${L('নতুন খেলা', 'New game')}</button>
-        ${hasSave ? `<button class="btn" data-a="chapters">☰ ${L('অধ্যায় বাছাই', 'Chapter select')}</button>` : ''}
-        <button class="btn" data-a="settings">⚙ ${L('সেটিংস', 'Settings')}</button>
-        <button class="btn" data-a="lang">অ / A · ${L('English', 'বাংলা')}</button>
+        ${hasSave ? `<button class="btn primary" data-a="continue">${icon('play')}${L('চালিয়ে যাও', 'Continue')}</button>` : ''}
+        <button class="btn ${hasSave ? '' : 'primary'}" data-a="new">${icon('plus')}${L('নতুন খেলা', 'New game')}</button>
+        ${hasSave ? `<button class="btn" data-a="chapters">${icon('chapters')}${L('অধ্যায় বাছাই', 'Chapter select')}</button>` : ''}
+        <button class="btn" data-a="settings">${icon('settings')}${L('সেটিংস', 'Settings')}</button>
+        <button class="btn" data-a="lang">${icon('lang')}${L('English', 'বাংলা')}</button>
       </div>
       <div class="foot">${L('কাল্পনিক গ্রাম, কাল্পনিক চরিত্র। কোনো বাস্তব দল বা ব্যক্তির সাথে মিল কাকতালীয়।', 'Fictional village and characters. No real parties or people.')}<br/>${L('কণ্ঠ: edge-tts দিয়ে তৈরি মৌলিক সংলাপ', 'Voices: original lines generated with edge-tts')}</div>`;
       el.innerHTML = html;
@@ -83,7 +84,7 @@ export function settingsMenu(ui: UI, s: Settings, apply: (s: Settings) => void, 
       const e = effective?.();
       return e && QNAME[e] ? `${L('অটো', 'Auto')} (${L(QNAME[e][0], QNAME[e][1])})` : L('অটো', 'Auto');
     };
-    const html = `<h3>${L('সেটিংস', 'Settings')}</h3><h2>${L('পছন্দমতো সাজাও', 'Make it yours')}</h2>
+    const html = `<h2>${L('সেটিংস', 'Settings')}</h2>
       <div class="set-row"><span>${L('ভাষা', 'Language')}</span>${seg('lang', [['bn', 'বাংলা'], ['en', 'English']])}</div>
       <div class="set-row"><span>${L('গ্রাফিক্স', 'Graphics')}</span>${seg('quality', [['auto', autoLabel()], ['low', L('কম', 'Low')], ['medium', L('মাঝারি', 'Med')], ['high', L('বেশি', 'High')]])}</div>
       <div class="set-row"><span>${L('মূল ভলিউম', 'Master volume')}</span>${range('master', 0, 1, 0.05)}</div>
@@ -127,16 +128,16 @@ export function pauseMenu(ui: UI, s: GameState): Promise<PauseChoice> {
     const hrs = Math.floor(s.playSeconds / 3600);
     const mins = Math.floor((s.playSeconds % 3600) / 60);
     const sideTotal = s.side.tea + s.side.race + s.side.fish + s.side.football;
-    const html = `<h3>${L('বিরতি', 'Paused')}</h3><h2>${ch ? `${L('অধ্যায়', 'Chapter')} ${num(ch.n)} · ${tr(ch.title)}` : L('মুক্ত ঘোরাঘুরি', 'Free roam')}</h2>
-      <p style="font-size:14px;color:var(--ink-dim)">${L('খেলার সময়', 'Play time')}: ${num(hrs)}${L('ঘ', 'h')} ${num(mins)}${L('মি', 'm')} · ${L('কিসসা', 'Stories')} ${num(s.collected.length)}/২৭ · ${L('সাইড মিশন লেভেল', 'Side mission levels')} ${num(sideTotal)}/৪০ · ${L('প্রতিশ্রুতি', 'Promises')} ${num(s.promises.length)}</p>
-      <div class="row" style="flex-direction:column;align-items:stretch">
-        <button class="btn primary" data-a="resume">▶ ${L('চালিয়ে যাও', 'Resume')}</button>
-        <button class="btn" data-a="memes">📢 ${L('মিম সাউন্ডবোর্ড', 'Meme soundboard')}</button>
-        <button class="btn" data-a="help">⌨ ${L('নিয়ন্ত্রণ', 'Controls')}</button>
-        <button class="btn" data-a="save">💾 ${L('সেভ করো', 'Save game')}</button>
-        <button class="btn" data-a="chapters">☰ ${L('অধ্যায় বাছাই', 'Chapter select')}</button>
-        <button class="btn" data-a="settings">⚙ ${L('সেটিংস', 'Settings')}</button>
-        <button class="btn danger" data-a="title">⏏ ${L('মূল মেনু', 'Main menu')}</button>
+    const html = `<h2>${L('বিরতি', 'Paused')}</h2>
+      <p class="meta"><b>${ch ? `${L('অধ্যায়', 'Chapter')} ${num(ch.n)} · ${tr(ch.title)}` : L('মুক্ত ঘোরাঘুরি', 'Free roam')}</b><br/>${L('খেলার সময়', 'Play time')}: ${num(hrs)}${L('ঘ', 'h')} ${num(mins)}${L('মি', 'm')} · ${L('কিসসা', 'Stories')} ${num(s.collected.length)}/২৭ · ${L('সাইড মিশন লেভেল', 'Side mission levels')} ${num(sideTotal)}/৪০ · ${L('প্রতিশ্রুতি', 'Promises')} ${num(s.promises.length)}</p>
+      <div class="row actions">
+        <button class="btn primary" data-a="resume">${icon('play')}${L('চালিয়ে যাও', 'Resume')}</button>
+        <button class="btn" data-a="save">${icon('save')}${L('সেভ করো', 'Save game')}</button>
+        <button class="btn" data-a="chapters">${icon('chapters')}${L('অধ্যায় বাছাই', 'Chapter select')}</button>
+        <button class="btn" data-a="memes">${icon('speaker')}${L('মিম সাউন্ডবোর্ড', 'Meme soundboard')}</button>
+        <button class="btn" data-a="help">${icon('keyboard')}${L('নিয়ন্ত্রণ', 'Controls')}</button>
+        <button class="btn" data-a="settings">${icon('settings')}${L('সেটিংস', 'Settings')}</button>
+        <button class="btn danger" data-a="title">${icon('exit')}${L('মূল মেনু', 'Main menu')}</button>
       </div>`;
     const { w, m } = wrap(ui, html);
     m.querySelectorAll('button').forEach((b) =>
@@ -157,22 +158,23 @@ export function helpPanel(ui: UI, touch: boolean): Promise<void> {
         [L('ঘুষি · ধাক্কা · লাঠি', 'Punch · Push · Lathi'), L('মারামারি', 'Fighting')],
         [L('কাজ', 'Act'), L('কথা, পোস্টার, ত্রাণ, ইত্যাদি', 'Talk, posters, relief and more')],
         [L('গাড়ি', 'Ride'), L('সাইকেল / রিকশা / সিএনজিতে ওঠা-নামা', 'Get on/off cycle, rickshaw, CNG')],
-        ['⇄', L('চরিত্র বদল', 'Switch character')],
+        [icon('switch', 16, L('চরিত্র বদল', 'Switch')), L('চরিত্র বদল', 'Switch character')],
+        [icon('map', 16, L('মানচিত্র', 'Map')), L('মিনিম্যাপ ছুঁয়ে পুরো মানচিত্র', 'Tap the minimap for the full map')],
       ]
     : [
         ['W A S D', L('হাঁটা', 'Walk')], ['Shift', L('দৌড়', 'Run')], ['Space', L('লাফ', 'Jump')], ['C', L('নিচু হয়ে চলা', 'Crouch')],
         [L('মাউস', 'Mouse'), L('ক্যামেরা (ক্লিক করে লক)', 'Camera (click to lock)')], ['J / ' + L('বাম ক্লিক', 'Left click'), L('ঘুষি', 'Punch')],
         ['K / ' + L('ডান ক্লিক', 'Right click'), L('ধাক্কা', 'Push')], ['L', L('লাঠি', 'Lathi swing')], ['E', L('কথা / কাজ', 'Talk / interact')],
-        ['F', L('গাড়িতে ওঠা-নামা', 'Enter / exit vehicle')], ['H', L('বেল / হর্ন', 'Bell / horn')], ['Tab', L('চরিত্র বদল', 'Switch character')],
+        ['F', L('গাড়ি, বাইক বা নৌকায় ওঠা-নামা', 'Get on / off a vehicle, bike or boat')], ['N', L('মানচিত্র', 'Map')], ['H', L('বেল / হর্ন', 'Bell / horn')], ['Tab', L('চরিত্র বদল', 'Switch character')],
         ['M', L('মিম সাউন্ড', 'Meme sounds')], ['Esc / P', L('বিরতি', 'Pause')], ['1 2 3', L('উত্তর বাছাই', 'Pick an answer')],
       ];
-  return ui.modal(`<h3>${L('নিয়ন্ত্রণ', 'Controls')}</h3><h2>${L('কীভাবে খেলবে', 'How to play')}</h2><table class="result-table">${rows.map((r) => `<tr><td><span class="key" style="min-width:auto">${r[0]}</span></td><td style="text-align:left">${r[1]}</td></tr>`).join('')}</table>`, [{ label: L('বুঝেছি', 'Got it'), primary: true }]).then(() => undefined);
+  return ui.modal(`<h2>${L('কীভাবে খেলবে', 'How to play')}</h2><table class="result-table">${rows.map((r) => `<tr><td><span class="key" style="min-width:auto">${r[0]}</span></td><td style="text-align:left">${r[1]}</td></tr>`).join('')}</table>`, [{ label: L('বুঝেছি', 'Got it'), primary: true }]).then(() => undefined);
 }
 
 export function memeBoard(ui: UI, audio: Audio): Promise<void> {
   return new Promise((resolve) => {
-    const html = `<h3>${L('মিম সাউন্ডবোর্ড', 'Meme soundboard')}</h3><h2>${L('গ্রামের ভাইরাল কণ্ঠ', 'Viral village voices')}</h2><p style="font-size:14px;color:var(--ink-dim)">${L('সব কণ্ঠ এই গেমের জন্য লেখা মৌলিক সংলাপ, edge-tts দিয়ে তৈরি।', 'All original lines written for this game, voiced with edge-tts.')}</p>
-    <div class="memes">${MEMES.map((m) => `<button class="btn" data-id="${m.id}">🔊 ${tr(m)}</button>`).join('')}</div><div class="row"><button class="btn primary" data-close>${L('বন্ধ', 'Close')}</button></div>`;
+    const html = `<h2>${L('মিম সাউন্ডবোর্ড', 'Meme soundboard')}</h2><p class="meta">${L('সব কণ্ঠ এই গেমের জন্য লেখা মৌলিক সংলাপ, edge-tts দিয়ে তৈরি।', 'All original lines written for this game, voiced with edge-tts.')}</p>
+    <div class="memes">${MEMES.map((m) => `<button class="btn" data-id="${m.id}">${icon('speaker', 16)}${tr(m)}</button>`).join('')}</div><div class="row"><button class="btn primary" data-close>${L('বন্ধ', 'Close')}</button></div>`;
     const { w, m } = wrap(ui, html);
     m.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => void audio.voice((b as HTMLElement).dataset.id)));
     (m.querySelector('[data-close]') as HTMLElement).onclick = () => {
@@ -232,8 +234,8 @@ export function charWheel(ui: UI, unlocked: CharId[], active: CharId): Promise<C
 
 export function chapterSelect(ui: UI, maxChapter: number): Promise<number | null> {
   return new Promise((resolve) => {
-    const html = `<h3>${L('অধ্যায় বাছাই', 'Chapter select')}</h3><h2>${L('যেকোনো খোলা অধ্যায় আবার খেলো', 'Replay any unlocked chapter')}</h2>
-    <div class="row" style="flex-direction:column;align-items:stretch">${CHAPTERS.map((c) => `<button class="btn" data-n="${c.n}" ${c.n > maxChapter ? 'disabled' : ''} style="justify-content:flex-start">${num(c.n)} · ${tr(c.title)} <span style="font-weight:400;color:var(--ink-dim);font-size:13px;margin-left:auto">${c.n > maxChapter ? '🔒' : tr(c.tagline).slice(0, 38) + '…'}</span></button>`).join('')}
+    const html = `<h2>${L('অধ্যায় বাছাই', 'Chapter select')}</h2><p class="meta">${L('যেকোনো খোলা অধ্যায় আবার খেলো', 'Replay any unlocked chapter')}</p>
+    <div class="row" style="flex-direction:column;align-items:stretch">${CHAPTERS.map((c) => `<button class="btn" data-n="${c.n}" ${c.n > maxChapter ? 'disabled' : ''} style="justify-content:flex-start">${num(c.n)} · ${tr(c.title)} <span style="font-weight:400;color:var(--ink-dim);font-size:13px;margin-left:auto">${c.n > maxChapter ? icon('lock', 16, L('বন্ধ', 'Locked')) : tr(c.tagline).slice(0, 38) + '…'}</span></button>`).join('')}
     <button class="btn" data-n="0">${L('বাতিল', 'Cancel')}</button></div>`;
     const { w, m } = wrap(ui, html);
     m.querySelectorAll('button').forEach((b) =>
@@ -247,12 +249,12 @@ export function chapterSelect(ui: UI, maxChapter: number): Promise<number | null
 }
 
 export function noteCard(ui: UI, title: string, body: string): Promise<number> {
-  return ui.modal(`<h3>📘 ${L('জানো কি?', 'Did you know?')}</h3><h2>${title}</h2><p>${body}</p>`, [{ label: L('বুঝেছি', 'Got it'), primary: true }]);
+  return ui.modal(`<h2 class="with-ico">${icon('book', 22)}${title}</h2><p>${body}</p><p class="meta">${L('জানো কি? তথ্যগুলো সাধারণ; নিয়ম বদলাতে পারে, সরকারি সূত্র দেখে নিও।', 'Did you know? General information; rules change, so check official sources.')}</p>`, [{ label: L('বুঝেছি', 'Got it'), primary: true }]);
 }
 
 export function chapterCard(ui: UI, n: number, title: string, tagline: string): Promise<void> {
   return new Promise((resolve) => {
-    const e = ui.overlay('chapter-card', `<div class="inner"><div class="n">${L('অধ্যায়', 'CHAPTER')} ${num(n)}</div><div class="t">${title}</div><div class="stripe"></div><div class="g">${tagline}</div></div>`);
+    const e = ui.overlay('chapter-card', `<div class="inner"><div class="t">${title}</div><div class="n">${L('অধ্যায়', 'Chapter')} ${num(n)}</div><div class="g">${tagline}</div></div>`);
     const done = () => {
       if (!e.isConnected) return;
       e.remove();
@@ -367,8 +369,8 @@ export async function endingScreen(ui: UI, s: GameState, ending: EndingId, portr
   const url = card.toDataURL('image/png');
   const t = ENDING_TITLES[ending];
   return new Promise((resolve) => {
-    const html = `<h3>${L('শেষ', 'The End')} · ${BRAND.name}</h3><h2>${getLang() === 'bn' ? t[0] : t[1]}</h2><div class="share"><img alt="share card" src="${url}"/></div>
-    <div class="row"><button class="btn primary" data-a="share">↗ ${L('শেয়ার করো', 'Share')}</button><a class="btn interactive" download="village-gta-${ending}.png" href="${url}">⤓ ${L('ছবি নামাও', 'Download')}</a>
+    const html = `<h2>${getLang() === 'bn' ? t[0] : t[1]}</h2><p class="meta">${L('শেষ', 'The End')} · ${BRAND.name}</p><div class="share"><img alt="share card" src="${url}"/></div>
+    <div class="row"><button class="btn primary" data-a="share">${icon('share')}${L('শেয়ার করো', 'Share')}</button><a class="btn interactive" download="village-gta-${ending}.png" href="${url}">${icon('download')}${L('ছবি নামাও', 'Download')}</a>
     <button class="btn" data-a="roam">${L('গ্রামে ঘুরতে থাকো', 'Keep exploring')}</button><button class="btn" data-a="title">${L('মূল মেনু', 'Main menu')}</button></div>`;
     const { w, m } = wrap(ui, html);
     (m.querySelector('[data-a="share"]') as HTMLElement).onclick = async () => {

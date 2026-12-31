@@ -12,9 +12,10 @@ import type { Actor } from '../entities/actor';
 import { PRESETS } from '../entities/humanoid';
 import { BUDGET_TOTAL, WARD_VOTERS, type Budget, type GameState } from './state';
 import type { MinigameResult } from './director';
-import { LOC, type V2 } from '../data/map';
+import { LOC, VILLAGES, type V2 } from '../data/map';
 import { groundAt } from '../world/height';
 import type { Vehicle } from '../entities/vehicle';
+import { icon } from '../ui/icons';
 
 export interface Host {
   ui: UI;
@@ -71,7 +72,7 @@ export async function liveStream(h: Host, hard: boolean): Promise<MinigameResult
   me.holdPose = 'phone';
   me.setProp('phone');
   h.setControls(false);
-  const phone = h.ui.overlay('phone', `<div class="live"><b>LIVE</b><span class="v">👁 0</span></div><div class="comments"></div><div class="row" style="margin:0;gap:6px"></div>`);
+  const phone = h.ui.overlay('phone', `<div class="live"><b>LIVE</b><span class="v">${icon('eye', 15)} 0</span></div><div class="comments"></div><div class="row" style="margin:0;gap:6px"></div>`);
   const comments = phone.querySelector('.comments') as HTMLElement;
   const row = phone.querySelector('.row') as HTMLElement;
   const vEl = phone.querySelector('.v') as HTMLElement;
@@ -89,7 +90,7 @@ export async function liveStream(h: Host, hard: boolean): Promise<MinigameResult
   const addComment = (txt: string, cls = '') => {
     const d = document.createElement('div');
     d.className = cls;
-    d.textContent = txt;
+    d.innerHTML = txt; // static game text and icons only
     comments.appendChild(d);
     while (comments.children.length > 7) comments.firstChild?.remove();
   };
@@ -108,7 +109,7 @@ export async function liveStream(h: Host, hard: boolean): Promise<MinigameResult
     }
     if (!pending && qi < qs.length && t > nextQ) {
       const q = qs[qi++];
-      addComment(`❓ ${getLang() === 'bn' ? q.q[0] : q.q[1]}`, 'q');
+      addComment(`${icon('question', 15)} ${getLang() === 'bn' ? q.q[0] : q.q[1]}`, 'q');
       const good = Math.random() < 0.5 ? 0 : 1;
       const opts = good === 0 ? [q.good, q.bad] : [q.bad, q.good];
       row.innerHTML = '';
@@ -127,11 +128,11 @@ export async function liveStream(h: Host, hard: boolean): Promise<MinigameResult
       if (i === pending.good) {
         right++;
         viewers += 180 + Math.round(Math.random() * 120);
-        addComment(L('✅ সঠিক উত্তর! দর্শক বাড়ছে', '✅ Good answer! Viewers rising'));
+        addComment(`${icon('check', 15)} ${L('সঠিক উত্তর! দর্শক বাড়ছে', 'Good answer! Viewers rising')}`);
         h.audio.sfx('coin');
       } else {
         viewers = Math.max(10, viewers - 150);
-        addComment(L('👎 দর্শক বিরক্ত', '👎 Viewers annoyed'));
+        addComment(`${icon('down', 15)} ${L('দর্শক বিরক্ত', 'Viewers annoyed')}`);
         h.audio.sfx('boo', 0.5);
       }
       pending = null;
@@ -143,7 +144,7 @@ export async function liveStream(h: Host, hard: boolean): Promise<MinigameResult
       else if (h.input.consume('choice2')) answer(1);
       else if (t > pending.deadline) answer(-1);
     }
-    vEl.textContent = `👁 ${num(viewers)}`;
+    vEl.innerHTML = `${icon('eye', 15)} ${num(viewers)}`;
   }
   phone.remove();
   top.remove();
@@ -266,7 +267,7 @@ export async function budget(h: Host): Promise<MinigameResult> {
     ['pocket', 'চেয়ারম্যানের "বিশেষ তহবিল"', 'Chairman\'s "special fund"', L('এটা আসলে নিজের পকেট…', 'This is actually your own pocket…')],
   ];
   const b: Budget = { road: 2_000_000, bridge: 2_500_000, tubewell: 600_000, school: 1_000_000, relief: 1_000_000, pocket: 2_900_000 };
-  const html = `<h3>${L('অধ্যায় ৬ · উন্মুক্ত বাজেট সভা', 'Chapter 6 · Open budget meeting')}</h3><h2>${L('এক কোটি টাকার বাজেট', 'The one-crore budget')}</h2>
+  const html = `<h2>${L('এক কোটি টাকার বাজেট', 'The one-crore budget')}</h2><p class="meta">${L('অধ্যায় ৬ · উন্মুক্ত বাজেট সভা', 'Chapter 6 · Open budget meeting')}</p>
   <p style="font-size:15px;color:var(--ink-dim)">${L('প্রতিটা খাতে টাকা দাও। বাকি টাকা শূন্য হলে পাশ করো। গ্রামবাসী নোটিশ বোর্ডে সব দেখবে।', 'Allocate every taka. When nothing is left, pass it. Villagers will read it on the notice board.')}</p>
   ${cats.map(([k, bn, en, hint]) => `<div class="budget-row"><div><b>${getLang() === 'bn' ? bn : en}</b><div style="font-size:12px;color:var(--ink-dim)">${hint}</div></div><input type="range" min="0" max="5000000" step="100000" data-k="${k}" value="${b[k]}"/><div class="amt" data-a="${k}"></div></div>`).join('')}
   <div class="budget-row" style="border-top:1px solid var(--line)"><b>${L('বাকি', 'Remaining')}</b><span></span><div class="amt rem"></div></div>`;
@@ -590,11 +591,11 @@ export async function showCount(h: Host, v: { rahim: number; kalu: number; byWar
   const rows = v.byWard
     .map((r, i) => {
       const cast = Math.round(WARD_VOTERS[i] * (0.62 + (h.state.flags.lineHelped ? 0.08 : 0) + (i % 3) * 0.02));
-      return `<tr data-r="${i}" style="opacity:0.15"><td>${L('ওয়ার্ড', 'Ward')} ${num(i + 1)}</td><td>${num(r)}</td><td>${num(cast - r)}</td></tr>`;
+      return `<tr data-r="${i}" style="opacity:0.15"><td>${L('ওয়ার্ড', 'Ward')} ${num(i + 1)} <small class="dim">${L(VILLAGES[i].bn, VILLAGES[i].en)}</small></td><td>${num(r)}</td><td>${num(cast - r)}</td></tr>`;
     })
     .join('');
-  const wrap = h.ui.overlay('modal-wrap', `<div class="panel modal"><h3>${recount ? L('পুনর্গণনা', 'Recount') : L('ভোট গণনা', 'Counting the votes')}</h3><h2>${L('নিজামপুর ইউনিয়ন · চেয়ারম্যান পদ', 'Nijampur Union · Chairman')}</h2>
-  <table class="result-table"><tr><th></th><th>☕ ${L('রহিম', 'Rahim')}</th><th>☂ ${L('কালু', 'Kalu')}</th></tr>${rows}
+  const wrap = h.ui.overlay('modal-wrap', `<div class="panel modal"><h2>${recount ? L('পুনর্গণনা', 'Recount') : L('ভোট গণনা', 'Counting the votes')}</h2><p class="meta">${L('নিজামপুর ইউনিয়ন পরিষদ · চেয়ারম্যান পদ', 'Nijampur Union Parishad · Chairman')}</p>
+  <table class="result-table"><tr><th></th><th>${icon('cup', 16)} ${L('রহিম', 'Rahim')}</th><th>${icon('umbrella', 16)} ${L('কালু', 'Kalu')}</th></tr>${rows}
   <tr class="tot" style="opacity:0"><th>${L('মোট', 'Total')}</th><th class="big-num">${num(v.rahim)}</th><th class="big-num">${num(v.kalu)}</th></tr></table><p class="res" style="opacity:0"></p><div class="row"><button class="btn primary" hidden>${L('চালিয়ে যাও', 'Continue')}</button></div></div>`);
   for (let i = 0; i < 9; i++) {
     await wait(h, 0.45);
@@ -776,7 +777,7 @@ export async function fishing(h: Host): Promise<boolean> {
       const f = fishNames[Math.min(fishNames.length - 1, Math.floor(Math.random() * (2 + lvl)))];
       h.audio.voice('fish_catch');
       h.fx.emit('splash', bobPos.x, -0.5, bobPos.z, 20);
-      h.ui.toast(L(`${f[0]} মাছ ধরা পড়েছে! 🐟`, `Caught a ${f[1]}! 🐟`), 2);
+      h.ui.toast(L(`${f[0]} মাছ ধরা পড়েছে!`, `Caught a ${f[1]}!`), 2);
     } else h.ui.toast(L('মাছ ছুটে গেলো!', 'It got away!'), 1.5);
   }
   panel.remove();

@@ -2,6 +2,7 @@
 import { getLang, num, taka, tr, type L10n } from '../core/i18n';
 import type { GameState, Season } from '../game/state';
 import type { Input, Action } from '../core/input';
+import { icon } from './icons';
 import { LOC, ROADS, VILLAGES, WARD_HUBS, riverX, RIVER_HALF_WIDTH, type V2 } from '../data/map';
 
 export const NAMES: Record<string, L10n> = {
@@ -219,7 +220,7 @@ export class UI {
       this.lastMeters[k] = v;
     }
     (this.meters.querySelector('.taka') as HTMLElement).textContent = taka(m.taka);
-    (this.meters.querySelector('.heat') as HTMLElement).textContent = s.heat > 0 ? '★'.repeat(s.heat) + '☆'.repeat(5 - s.heat) : '';
+    (this.meters.querySelector('.heat') as HTMLElement).innerHTML = s.heat > 0 ? `<span class="sr">${getLang() === 'bn' ? 'পুলিশের নজর' : 'Police heat'} ${s.heat}/5</span>` + Array.from({ length: 5 }, (_, i) => icon('star', 13, undefined, i < s.heat)).join('') : '';
   }
 
   refreshLabels(): void {
@@ -239,7 +240,7 @@ export class UI {
   objective(chTitle: string, n: number, text: string): void {
     this.obj.hidden = !this.hudVisible;
     const bnN = getLang() === 'bn' ? num(n) : String(n);
-    this.obj.innerHTML = `<div class="ch"><span class="badge">${n > 7 ? '★' : bnN}</span><span>${chTitle}</span></div><div class="txt">${text}</div><div class="meta"><div class="bar"><i></i></div><span class="cnt"></span><span class="dist"></span></div>`;
+    this.obj.innerHTML = `<div class="ch"><span class="badge">${n > 7 ? icon('star', 14, undefined, true) : bnN}</span><span>${chTitle}</span></div><div class="txt">${text}</div><div class="meta"><div class="bar"><i></i></div><span class="cnt"></span><span class="dist"></span></div>`;
   }
 
   progress(done: number, total: number): void {
@@ -260,8 +261,8 @@ export class UI {
       return;
     }
     const p = PROMPTS[kind];
-    const keyLabel = this.input.isTouch ? '◉' : key;
-    this.promptEl.innerHTML = kind === 'follow' ? `⚑ ${tr(p)}` : `<span class="key">${keyLabel}</span>${p ? tr(p) : kind}`;
+    const keyLabel = this.input.isTouch ? icon('tap', 18, getLang() === 'bn' ? 'কাজ বোতাম' : 'Act button') : key;
+    this.promptEl.innerHTML = kind === 'follow' ? `${icon('flag')}${tr(p)}` : `<span class="key">${keyLabel}</span>${p ? tr(p) : kind}`;
     this.promptEl.hidden = false;
   }
 
@@ -693,18 +694,24 @@ export class UI {
     joy.addEventListener('lostpointercapture', end);
     const btns = el('div', 'tbtns');
     const L = (bn: string, en: string) => (getLang() === 'bn' ? bn : en);
-    const defs: [Action | 'run' | 'crouch', string, number, number, string][] = [
-      ['punch', L('ঘুষি', 'Punch'), 150, 120, 'big'],
-      ['push', L('ধাক্কা', 'Push'), 78, 140, ''],
-      ['lathi', L('লাঠি', 'Lathi'), 160, 40, ''],
-      ['interact', L('কাজ', 'Act'), 82, 62, ''],
-      ['jump', L('লাফ', 'Jump'), 10, 150, 'small'],
-      ['run', L('দৌড়', 'Run'), 12, 86, 'small'],
-      ['vehicle', L('গাড়ি', 'Ride'), 20, 22, 'small'],
-      ['crouch', L('নিচু', 'Crouch'), 100, 0, 'small'],
-    ];
+    // positions in a 230x210 box (scaled down by CSS on short screens); thumb arc around Punch
+    const compact = innerHeight <= 520;
+    const k = compact ? 0.84 : 1;
+    const defs: [Action | 'run' | 'crouch', string, number, number, string][] = (
+      [
+        ['punch', L('ঘুষি', 'Punch'), 150, 120, 'big'],
+        ['push', L('ধাক্কা', 'Push'), 78, 140, ''],
+        ['lathi', L('লাঠি', 'Lathi'), 162, 44, ''],
+        ['interact', L('কাজ', 'Act'), 88, 66, ''],
+        ['jump', L('লাফ', 'Jump'), 14, 156, 'small'],
+        ['run', L('দৌড়', 'Sprint'), 12, 92, 'small'],
+        ['vehicle', L('গাড়ি', 'Ride'), 24, 30, 'small'],
+        ['crouch', L('নিচু', 'Crouch'), 102, 4, 'small'],
+      ] as [Action | 'run' | 'crouch', string, number, number, string][]
+    ).map(([a, l, x, y, c]) => [a, l, Math.round(x * k), Math.round(y * k), c]);
     for (const [a, label, x, y, cls] of defs) {
       const b = el('button', `tb ${cls}`, label);
+      b.setAttribute('aria-label', label);
       b.style.left = `${x}px`;
       b.style.top = `${y}px`;
       const down = (e: PointerEvent) => {

@@ -201,6 +201,32 @@ if (want('lens')) {
   await shot('crane');
 }
 
+if (want('ui')) {
+  await free([-150, 146]);
+  await frames(6);
+  await shot('hud');
+  await page.locator('.iconbar .ibtn').first().click({ force: true });
+  await page.waitForSelector('.modal', { timeout: 20000 });
+  await page.waitForTimeout(400);
+  await shot('pause');
+  await page.click('[data-a="settings"]');
+  await page.waitForTimeout(500);
+  await shot('settings');
+  await page.click('[data-close]');
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+  const left = await page.locator('.modal').count();
+  if (left) await page.click('[data-a="resume"]').catch(() => {});
+  await page.waitForTimeout(400);
+  result.overlap = await ev(() => {
+    const r = (sel) => document.querySelector(sel)?.getBoundingClientRect();
+    const a = r('.meters'), b = r('.iconbar'), m = r('.minimap'), o = r('.objective');
+    const hit = (x, y) => x && y && !(x.right <= y.left || y.right <= x.left || x.bottom <= y.top || y.bottom <= x.top);
+    return { metersIconbar: hit(a, b), minimapMeters: hit(m, a), minimapIconbar: hit(m, b), objectiveMeters: hit(o, a) };
+  });
+}
+
 result.errors = errors;
 fs.writeFileSync(path.join(out, `${profile}-result.json`), JSON.stringify(result, null, 2) + '\n');
 console.log(JSON.stringify(result, null, 1).slice(0, 3000));

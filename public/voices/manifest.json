@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-31T18:30:09.418Z",
+ "generated": "2026-12-31T18:44:47.485Z",
  "clips": {
   "c1_arrive_0": "868ea31d513d",
   "c1_arrive_1": "b27d26b0ef89",
@@ -18,7 +18,6 @@
   "c1_mitu_0": "7bf2f16998ef",
   "c1_mitu_1": "80eb075eae25",
   "c1_mitu_2": "ecbca7abb780",
-  "c1_mitu_3": "f13930b2097d",
   "c1_kalu_0": "55631363a431",
   "c1_kalu_1": "4accfdcb61cf",
   "c1_kalu_2": "471a73ed6661",
@@ -171,13 +170,14 @@
   "race_go": "e481799cf09a",
   "goal": "315f1cf5d6c1",
   "caught": "7dd8183e7a3e",
-  "g_farmer_0": "000d87ba3631",
-  "g_kid_1": "dc5d9050d43e",
-  "g_farmer_1": "c4bc896f381a",
-  "g_kid_0": "1363c52b701d",
   "g_elder_0": "3ccfea0e1622",
   "g_elder_1": "f37a6cfb1c93",
+  "g_farmer_0": "000d87ba3631",
+  "g_farmer_1": "c4bc896f381a",
+  "g_kid_0": "1363c52b701d",
+  "g_kid_1": "dc5d9050d43e",
+  "g_woman_0": "590f22ad1fe5",
   "g_rahim_0": "5abc240c1c18",
-  "g_woman_0": "590f22ad1fe5"
+  "c1_mitu_3": "844c046532e3"
  }
 }
