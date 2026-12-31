@@ -5,10 +5,17 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
 import { Input } from '../core/input';
 import { getLang, setLang, tr, num, taka } from '../core/i18n';
 import { loadGame, saveGame, hasSave, loadSettings, saveSettings, type Settings } from '../core/save';
 import { World, QUALITY, type QualityProfile } from '../world/world';
+import { setTextureAnisotropy } from '../world/textures';
+import { isAdaptive, isQualityName, newScaler, pickInitialQuality, scalerStep, type QualityName, type ScalerState } from './quality';
+import { GradeShader, ShaftShader } from './post';
+import { ContactShadows } from './contactShadow';
+import type { Environment } from '../world/sky';
 import { buildHeightCache, groundAt } from '../world/height';
 import { Population } from './npcs';
 import { Particles } from './particles';
@@ -30,16 +37,6 @@ import { BRAND } from '../data/brand';
 
 const L = (bn: string, en: string) => (getLang() === 'bn' ? bn : en);
 
-const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, uVig: { value: 0.32 }, uWarm: { value: 0.04 }, uTime: { value: 0 }, uSat: { value: 1.08 } },
-  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uVig; uniform float uWarm; uniform float uTime; uniform float uSat; varying vec2 vUv;
-    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + uTime) * 43758.5453); }
-    void main(){ vec4 c = texture2D(tDiffuse, vUv); float l = dot(c.rgb, vec3(0.299,0.587,0.114)); c.rgb = mix(vec3(l), c.rgb, uSat);
-      c.rgb += vec3(uWarm, uWarm*0.4, -uWarm*0.6); float d = distance(vUv, vec2(0.5)); c.rgb *= 1.0 - smoothstep(0.45, 0.95, d) * uVig;
-      c.rgb += (h(vUv*1000.0) - 0.5) * 0.025; gl_FragColor = c; }`,
-};
-
 interface Beacon { group: THREE.Group; pos: V2 }
 
 export class Game implements StoryAPI, MG.Host {
@@ -49,6 +46,15 @@ export class Game implements StoryAPI, MG.Host {
   composer: EffectComposer | null = null;
   private bloom: UnrealBloomPass | null = null;
   private grade: ShaderPass | null = null;
+  private shafts: ShaderPass | null = null;
+  private contact: ContactShadows | null = null;
+  /** which anti-aliasing is active: msaa4, msaa2, fxaa, smaa or none */
+  aaMode = 'none';
+  private urlQuality: QualityName | null = null;
+  private detected: QualityName = 'medium';
+  private adaptive = true;
+  private scaler: ScalerState = newScaler('medium');
+  private maxTex = 4096;
   input: Input;
   ui: UI;
   audio = audio;
@@ -77,8 +83,6 @@ export class Game implements StoryAPI, MG.Host {
   private fpsFrames = 0;
   fps = 60;
   private dprScale = 1;
-  private lowFpsT = 0;
-  private highFpsT = 0;
   private saveT = 0;
   private heatT = 0;
   private chasing = false;
@@ -101,11 +105,33 @@ export class Game implements StoryAPI, MG.Host {
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     this.settings = loadSettings();
     setLang(this.settings.lang);
-    const mobile = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
-    const qParam = new URLSearchParams(location.search).get('quality') as 'low' | 'medium' | 'high' | null;
-    const qName = qParam && QUALITY[qParam] ? qParam : this.settings.quality === 'auto' ? (mobile ? 'low' : 'medium') : this.settings.quality;
+    const ua = navigator.userAgent;
+    const mobile = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad/i.test(ua);
+    const tablet = /iPad|Tablet/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1) || (/Android/i.test(ua) && !/Mobile/i.test(ua));
+    const qParam = new URLSearchParams(location.search).get('quality');
+    this.urlQuality = isQualityName(qParam) ? qParam : null;
+    // MSAA lives on the composer target, so the canvas itself needs no antialias.
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+    this.maxTex = this.renderer.capabilities.maxTextureSize;
+    const qName = pickInitialQuality({
+      isMobile: mobile && !tablet,
+      isTablet: tablet,
+      dpr: devicePixelRatio,
+      cores: navigator.hardwareConcurrency,
+      deviceMemory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
+      gpuRenderer: this.gpuName(),
+      maxTextureSize: this.maxTex,
+      urlOverride: this.urlQuality,
+      setting: this.settings.quality,
+    });
+    // what Auto would choose, ignoring any override (used when the player switches back to Auto)
+    this.detected = this.urlQuality || isQualityName(this.settings.quality)
+      ? pickInitialQuality({ isMobile: mobile && !tablet, isTablet: tablet, dpr: devicePixelRatio, cores: navigator.hardwareConcurrency, deviceMemory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory, gpuRenderer: this.gpuName(), maxTextureSize: this.maxTex })
+      : qName;
     this.quality = QUALITY[qName];
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+    this.adaptive = isAdaptive(this.urlQuality, this.settings.quality);
+    this.scaler = newScaler(qName, this.detected);
+    setTextureAnisotropy(Math.min(this.quality.anisotropy, this.renderer.capabilities.getMaxAnisotropy()));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
@@ -123,7 +149,7 @@ export class Game implements StoryAPI, MG.Host {
     );
     this.checkpointRing.visible = false;
     this.scene.add(this.checkpointRing);
-    addEventListener('resize', () => this.resize());
+    this.watchViewport();
     this.applyAudioSettings();
   }
 
@@ -136,29 +162,68 @@ export class Game implements StoryAPI, MG.Host {
 
   private setupPost(): void {
     const r = this.renderer;
+    const q = this.quality;
     this.composer?.dispose();
-    this.composer = new EffectComposer(r);
+    const px = r.getDrawingBufferSize(new THREE.Vector2());
+    // Multisampled half-float target: the scene is resolved (MSAA) before bloom, grade and tone mapping.
+    const samples = Math.min(q.msaaSamples, r.capabilities.maxSamples);
+    const target = new THREE.WebGLRenderTarget(Math.max(1, px.x), Math.max(1, px.y), { type: THREE.HalfFloatType, samples });
+    this.composer = new EffectComposer(r, target);
     this.composer.addPass(new RenderPass(this.scene, this.cam.cam));
-    if (this.quality.bloom) {
-      this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.35, 0.6, 0.92);
+    this.bloom = null;
+    if (q.bloom) {
+      this.bloom = new UnrealBloomPass(px.clone(), q.bloomStrength * 0.3, q.bloomRadius, 0.92);
       this.composer.addPass(this.bloom);
-    } else this.bloom = null;
+    }
+    this.shafts = null;
+    if (q.sunShafts) {
+      this.shafts = new ShaderPass(ShaftShader);
+      this.shafts.enabled = false;
+      this.composer.addPass(this.shafts);
+    }
     this.grade = new ShaderPass(GradeShader);
+    this.grade.uniforms.uVig.value = 0.3 * q.vignette;
+    this.grade.uniforms.uSplit.value = 0.6 * q.grade;
+    this.grade.uniforms.uContrast.value = 1 + 0.06 * q.grade;
+    this.grade.uniforms.uGrain.value = 0.012 * (0.5 + 0.5 * q.grade);
     this.composer.addPass(this.grade);
+    // Shader AA fallback where MSAA is off (Low) or unsupported; runs on linear HDR just before OutputPass.
+    if (samples > 0) this.aaMode = `msaa${samples}`;
+    else if (q.msaaSamples > 0) {
+      this.composer.addPass(new SMAAPass());
+      this.aaMode = 'smaa';
+    } else {
+      this.composer.addPass(new FXAAPass());
+      this.aaMode = 'fxaa';
+    }
     this.composer.addPass(new OutputPass());
   }
 
   resize(): void {
     const w = innerWidth;
     const h = innerHeight;
-    const dpr = Math.min(devicePixelRatio, this.quality.pixelRatio) * this.dprScale;
-    this.renderer.setPixelRatio(Math.max(0.5, dpr));
+    const dpr = Math.max(0.5, Math.min(devicePixelRatio, this.quality.pixelRatio) * this.dprScale);
+    this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
-    this.composer?.setPixelRatio(Math.max(0.5, dpr));
+    // composer and bloom follow the drawing buffer (composer.setSize passes w*dpr to every pass)
+    this.composer?.setPixelRatio(dpr);
     this.composer?.setSize(w, h);
     this.cam.cam.aspect = w / h;
     this.cam.baseFov = w < h ? 72 : 62;
     this.cam.cam.updateProjectionMatrix();
+    this.ui?.resizeCanvases();
+  }
+
+  /** Re-applies the pixel ratio when the viewport, orientation or device pixel ratio changes. */
+  private watchViewport(): void {
+    const on = () => this.resize();
+    addEventListener('resize', on);
+    addEventListener('orientationchange', () => setTimeout(on, 150));
+    window.visualViewport?.addEventListener('resize', on);
+    const watchDpr = () => {
+      matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { on(); watchDpr(); }, { once: true });
+    };
+    watchDpr();
   }
 
   async boot(): Promise<void> {
@@ -177,7 +242,9 @@ export class Game implements StoryAPI, MG.Host {
     await step(0.15, L('মাটি সমান করা হচ্ছে…', 'Shaping the land…'));
     buildHeightCache();
     await step(0.35, L('গ্রাম বানানো হচ্ছে… নদী, সেতু, হাট-বাজার', 'Building the village… river, bridge, hat-bazar'));
-    this.world = new World(this.scene, this.quality);
+    this.world = new World(this.scene, this.quality, this.maxTex);
+    this.contact = new ContactShadows(this.scene);
+    this.contact.setEnabled(this.quality.contactShadows);
     await step(0.65, L('গ্রামবাসীরা ঘুম থেকে উঠছে…', 'Villagers are waking up…'));
     this.fx = new Particles(this.scene);
     this.pop = new Population(this.scene, this.world, {
@@ -251,7 +318,7 @@ export class Game implements StoryAPI, MG.Host {
       });
       audio.unlock();
       if (c === 'settings') {
-        await Menus.settingsMenu(this.ui, this.settings, (s) => this.applySettings(s));
+        await Menus.settingsMenu(this.ui, this.settings, (s) => this.applySettings(s), () => this.effectiveQuality());
         continue;
       }
       if (c === 'chapters') {
@@ -313,12 +380,14 @@ export class Game implements StoryAPI, MG.Host {
     }
     this.input.sensitivity = s.sensitivity;
     this.input.invertY = s.invertY;
-    const q = s.quality === 'auto' ? this.quality.name : s.quality;
-    if (q !== this.quality.name) {
-      this.quality = QUALITY[q];
-      this.world.env.setShadowSize(this.quality.shadow);
-      this.setupPost();
-      this.resize();
+    // ?quality= pins the level for the whole session; otherwise the menu choice applies.
+    if (!this.urlQuality) {
+      this.adaptive = s.quality === 'auto';
+      const q = s.quality === 'auto' ? this.detected : s.quality;
+      this.scaler = newScaler(q, this.detected);
+      this.dprScale = 1;
+      if (q !== this.quality.name) this.applyQuality(q);
+      else this.resize();
     }
     this.applyAudioSettings();
     saveSettings(s);
@@ -388,31 +457,41 @@ export class Game implements StoryAPI, MG.Host {
   }
 
   private adapt(): void {
-    if (this.settings.quality !== 'auto') return;
-    if (this.fps < 48) {
-      this.lowFpsT++;
-      this.highFpsT = 0;
-    } else if (this.fps > 58) {
-      this.highFpsT++;
-      this.lowFpsT = 0;
-    }
-    if (this.lowFpsT >= 2) {
-      this.lowFpsT = 0;
-      if (this.dprScale > 0.62) {
-        this.dprScale -= 0.12;
-        this.resize();
-      } else if (this.quality.name !== 'low') {
-        this.quality = QUALITY[this.quality.name === 'high' ? 'medium' : 'low'];
-        this.dprScale = 1;
-        this.world.env.setShadowSize(this.quality.shadow);
-        this.setupPost();
-        this.resize();
-      }
-    } else if (this.highFpsT >= 6 && this.dprScale < 1) {
-      this.highFpsT = 0;
-      this.dprScale = Math.min(1, this.dprScale + 0.08);
+    // An explicit ?quality= or a non-Auto setting pins the level: no resolution or preset changes.
+    if (!this.adaptive || document.hidden) return;
+    const r = scalerStep(this.scaler, this.fps);
+    this.scaler = r.state;
+    if (r.action === 'dprDown' || r.action === 'dprUp') {
+      this.dprScale = r.state.dprScale;
       this.resize();
+    } else if (r.action === 'qualityDown' || r.action === 'qualityUp') {
+      this.dprScale = r.state.dprScale;
+      this.applyQuality(r.state.level);
     }
+  }
+
+  /** Effective preset name, shown in the settings menu as "Auto (High)". */
+  effectiveQuality(): QualityName {
+    return this.quality.name;
+  }
+
+  private gpuName(): string {
+    try {
+      const gl = this.renderer.getContext();
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+    } catch {
+      return '';
+    }
+  }
+
+  /** Switches preset at runtime: shadows, post chain (MSAA, bloom, shafts), contact shadows and resolution. */
+  private applyQuality(name: QualityName): void {
+    this.quality = QUALITY[name];
+    this.world.env.setProfile(this.quality, this.maxTex);
+    this.contact?.setEnabled(this.quality.contactShadows);
+    this.setupPost();
+    this.resize();
   }
 
   private render(): void {
@@ -425,11 +504,34 @@ export class Game implements StoryAPI, MG.Host {
       this.grade.uniforms.uWarm.value = 0.015 + golden * 0.05 - (env?.rain ?? 0) * 0.02;
       this.grade.uniforms.uSat.value = 1.08 - (env?.rain ?? 0) * 0.15;
     }
-    if (this.bloom && env) this.bloom.strength = 0.25 + env.night * 0.5;
+    if (this.bloom && env) this.bloom.strength = this.quality.bloomStrength * (0.28 + env.night * 0.5);
+    if (this.shafts && env) this.updateShafts(env);
     this.renderer.info.reset();
     if (this.composer) this.composer.render();
     else this.renderer.render(this.scene, this.cam.cam);
   }
+
+  private updateShafts(env: Environment): void {
+    const sp = this.shafts!;
+    const cam = this.cam.cam;
+    const v = this.tmpV.copy(env.sunDir).multiplyScalar(500).add(cam.position);
+    v.project(cam);
+    // behind the camera (z > 1) or sun below the horizon: shafts off
+    const k = env.night > 0.6 || env.sunDir.y < 0 ? 0 : env.sunFacing * (1 - env.rain);
+    const on = v.z < 1 && k > 0.02;
+    sp.enabled = on;
+    if (!on) return;
+    const u = sp.uniforms as Record<string, { value: unknown }>;
+    (u.uSun.value as number[])[0] = v.x * 0.5 + 0.5;
+    (u.uSun.value as number[])[1] = v.y * 0.5 + 0.5;
+    u.uIntensity.value = k * 0.9;
+    const c = env.uniforms.uSunCol.value as THREE.Color;
+    (u.uTint.value as number[])[0] = 0.6 + c.r * 0.4;
+    (u.uTint.value as number[])[1] = 0.6 + c.g * 0.3;
+    (u.uTint.value as number[])[2] = 0.5 + c.b * 0.2;
+  }
+  private tmpV = new THREE.Vector3();
+  private tmpDir = new THREE.Vector3();
 
   private update(dt: number): void {
     const s = this.state;
@@ -481,7 +583,8 @@ export class Game implements StoryAPI, MG.Host {
     const look = inp.takeLook();
     this.cam.addLook(look.x, look.y);
     this.cam.update(dt, camTarget, v ? v.yaw : p.yaw, v ? Math.abs(v.speed) : p.speed, !!v, p.speed > 4);
-    this.world.update(dt, this.time, camTarget, this.cam.cam.position, this.flood);
+    this.world.update(dt, this.time, camTarget, this.cam.cam.position, this.flood, this.cam.cam.getWorldDirection(this.tmpDir));
+    this.contact?.update(this.pop, this.cam.cam.position, (1 - this.world.env.night * 0.6) * (1 - this.world.env.rain * 0.4));
     this.fx.update(dt);
     this.updateBeacons(dt);
     this.ambientFx(dt, p);
@@ -940,7 +1043,7 @@ export class Game implements StoryAPI, MG.Host {
       for (;;) {
         const c = await Menus.pauseMenu(this.ui, this.state);
         if (c === 'resume') return;
-        if (c === 'settings') await Menus.settingsMenu(this.ui, this.settings, (s) => this.applySettings(s));
+        if (c === 'settings') await Menus.settingsMenu(this.ui, this.settings, (s) => this.applySettings(s), () => this.effectiveQuality());
         if (c === 'memes') await Menus.memeBoard(this.ui, audio);
         if (c === 'help') await Menus.helpPanel(this.ui, this.input.isTouch);
         if (c === 'save') {
@@ -1426,7 +1529,7 @@ export class Game implements StoryAPI, MG.Host {
       started: () => this.started,
       busy: () => this.busy,
       fps: () => this.fps,
-      info: () => ({ calls: this.renderer.info.render.calls, tris: this.renderer.info.render.triangles, quality: this.quality.name, actors: this.pop.all.length, particles: this.fx.count, colliders: this.world.stats.colliders, trees: this.world.stats.trees }),
+      info: () => ({ calls: this.renderer.info.render.calls, tris: this.renderer.info.render.triangles, quality: this.quality.name, aa: this.aaMode, msaa: (this.composer?.readBuffer as THREE.WebGLRenderTarget | undefined)?.samples ?? 0, dpr: this.renderer.getPixelRatio(), adaptive: this.adaptive, shadowMap: this.world.env.sun.shadow.mapSize.x, actors: this.pop.all.length, particles: this.fx.count, colliders: this.world.stats.colliders, trees: this.world.stats.trees }),
       player: () => ({ x: this.player().x, z: this.player().z, active: this.state.active, vehicle: this.playerVehicle?.type ?? null }),
       teleport: (x: number, z: number) => this.teleport([x, z]),
       // debug-only capture helpers (no gameplay effect)
