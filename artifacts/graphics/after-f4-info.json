@@ -1,0 +1,181 @@
+{
+  "desktop": {
+    "high": {
+      "bootMs": 4981,
+      "spots": {
+        "title": {
+          "calls": 537,
+          "tris": 1569331,
+          "quality": "high",
+          "aa": "msaa4",
+          "msaa": 4,
+          "dpr": 1,
+          "adaptive": false,
+          "shadowMap": 4096,
+          "actors": 57,
+          "particles": 0,
+          "colliders": 772,
+          "trees": 657,
+          "fps": 1.5
+        },
+        "ghat": {
+          "calls": 300,
+          "tris": 1598449,
+          "quality": "high",
+          "aa": "msaa4",
+          "msaa": 4,
+          "dpr": 1,
+          "adaptive": false,
+          "shadowMap": 4096,
+          "actors": 57,
+          "particles": 4,
+          "colliders": 772,
+          "trees": 657,
+          "fps": 0.5
+        },
+        "closeup": {
+          "calls": 452,
+          "tris": 1601174,
+          "quality": "high",
+          "aa": "msaa4",
+          "msaa": 4,
+          "dpr": 1,
+          "adaptive": false,
+          "shadowMap": 4096,
+          "actors": 57,
+          "particles": 9,
+          "colliders": 772,
+          "trees": 657,
+          "fps": 0.7
+        },
+        "dotola": {
+          "calls": 321,
+          "tris": 2036939,
+          "quality": "high",
+          "aa": "msaa4",
+          "msaa": 4,
+          "dpr": 1,
+          "adaptive": false,
+          "shadowMap": 4096,
+          "actors": 57,
+          "particles": 10,
+          "colliders": 772,
+          "trees": 657,
+          "fps": 0.4
+        },
+        "devhouse": {
+          "calls": 298,
+          "tris": 1842105,
+          "quality": "high",
+          "aa": "msaa4",
+          "msaa": 4,
+          "dpr": 1,
+          "adaptive": false,
+          "shadowMap": 4096,
+          "actors": 57,
+          "particles": 2,
+          "colliders": 772,
+          "trees": 657,
+          "fps": 0.6
+        },
+        "devsign": {
+          "calls": 270,
+          "tris": 1817677,
+          "quality": "high",
+          "aa": "msaa4",
+          "msaa": 4,
+          "dpr": 1,
+          "adaptive": false,
+          "shadowMap": 4096,
+          "actors": 57,
+          "particles": 2,
+          "colliders": 772,
+          "trees": 657,
+          "fps": 0.6
+        },
+        "rain": {
+          "calls": 434,
+          "tris": 1646250,
+          "quality": "high",
+          "aa": "msaa4",
+          "msaa": 4,
+          "dpr": 1,
+          "adaptive": false,
+          "shadowMap": 4096,
+          "actors": 57,
+          "particles": 26,
+          "colliders": 772,
+          "trees": 657,
+          "fps": 0.5
+        },
+        "golden": {
+          "calls": 517,
+          "tris": 1613486,
+          "quality": "high",
+          "aa": "msaa4",
+          "msaa": 4,
+          "dpr": 1,
+          "adaptive": false,
+          "shadowMap": 4096,
+          "actors": 57,
+          "particles": 7,
+          "colliders": 772,
+          "trees": 657,
+          "fps": 0.7
+        }
+      }
+    }
+  },
+  "mobile": {
+    "medium": {
+      "bootMs": 4250,
+      "spots": {
+        "closeup": {
+          "calls": 478,
+          "tris": 1204607,
+          "quality": "medium",
+          "aa": "msaa2",
+          "msaa": 2,
+          "dpr": 1.5,
+          "adaptive": false,
+          "shadowMap": 2048,
+          "actors": 47,
+          "particles": 6,
+          "colliders": 653,
+          "trees": 508,
+          "fps": 1.3
+        },
+        "dotola": {
+          "calls": 304,
+          "tris": 1438193,
+          "quality": "medium",
+          "aa": "msaa2",
+          "msaa": 2,
+          "dpr": 1.5,
+          "adaptive": false,
+          "shadowMap": 2048,
+          "actors": 47,
+          "particles": 8,
+          "colliders": 653,
+          "trees": 508,
+          "fps": 0.9
+        },
+        "devsign": {
+          "calls": 308,
+          "tris": 1331935,
+          "quality": "medium",
+          "aa": "msaa2",
+          "msaa": 2,
+          "dpr": 1.5,
+          "adaptive": false,
+          "shadowMap": 2048,
+          "actors": 47,
+          "particles": 7,
+          "colliders": 653,
+          "trees": 508,
+          "fps": 1
+        }
+      }
+    }
+  }
+}

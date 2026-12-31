@@ -30,7 +30,7 @@ npm run build && node scripts/shots.mjs   # screenshots
 | 7 | 5D cinematic: lens rain beads + splash sheet pass (medium/high), dialogue dolly-in + handheld sway, smooth trauma shake, crane establishing shot on chapter cards, sliding letterbox, phone vibration on hits/thunder/greetings; Settings: Camera motion (Cinematic/Reduced, follows prefers-reduced-motion) and Vibration | done (artifacts/features/desktop-lens-*.png, desktop-crane.png) |
 | 8 | Anti-slop premium UI pass: one SVG icon family (src/ui/icons.ts) replaces every emoji/glyph icon, eyebrow kickers removed from all modals (title + meta line instead), rainbow stripe kept only on the title, no hard offset shadows, focus-visible + active scale on all controls, reduced-motion CSS, palette selection colour; phone-landscape HUD rebuilt into non-overlapping zones (icon row top-centre, minimap under objective, smaller action cluster), 2-column pause menu on short screens; ward vote rows show village names | done (artifacts/features/{desktop,mobile}-{hud,pause,settings,title}.png; overlap check all false) |
 | 9 | Mobile landscape PWA: manifest (fullscreen, landscape, maskable icon), icons rendered by scripts/make-icons.mjs, offline service worker (build plugin in vite.config.ts precaches all of dist incl. voices; ignoreVary fix for module scripts), fullscreen + landscape lock on the tap that starts the game, fullscreen button on touch, Install button on the title when the browser offers it, rotate-to-landscape hint on portrait phones | done (e2e/pwa.spec.ts: 2/2 pass incl. offline boot; artifacts/features/mobile-portrait-rotate.png) |
-| 10 | Verify lungi/panjabi, Developers House FS FOISAL IQBAL, dotola matir bari still render; screenshots desktop + mobile | todo |
+| 10 | Verify lungi/panjabi, Developers House FS FOISAL IQBAL, dotola matir bari still render; screenshots desktop + mobile. Fixed: the chapter-card establishing crane kept running after a scripted camera (cine/release/fly now cancel it); shots.mjs waits until the game is idle before the first spot | done (artifacts/graphics/after-f4-desktop-{closeup,dotola,devhouse,devsign,ghat,golden,rain,title}.png, after-f4-mobile-{closeup,dotola,devsign}.png) |
 | 11 | Tests (unit + e2e), README, evidence, PR | todo |
 
 ## Notes / decisions
@@ -44,6 +44,7 @@ npm run build && node scripts/shots.mjs   # screenshots
 - HUD work: threejs-game-ui-designer.
 - Step 8 (UI): impeccable craft-floor + polish (no eyebrows, no glyph icons, states, browser surfaces), anti-slop-design (banned matrix, 8-state buttons, 44px targets), ui-ux-pro-max priorities (touch targets, no overlap, reduced motion), taste-skill (no badges/eyebrows, plain words), threejs-game-ui-designer (HUD zones), no-ai-slop for the copy.
 - Step 7 (5D cinematic): game-feel (trauma^2 smooth shake, juice returns to rest, reduce-shake option), motion-director (reduced-motion design first), shader work in the style of shader-programming.
+- Step 10 (landmark check): impeccable polish (verify rendered output at shipped sizes, desktop 1280x720 and phone 844x390), threejs-game-ui-designer (HUD does not cover the subject on phone).
 - Step 6 (chairman visit): game-feel (voice + subtitle + haptic + confetti layered on one beat), motion-director (side-on two-shot, pose ease-in), dialogue-writing kept original; edge-tts for the lines.
 
 ## Verification tooling

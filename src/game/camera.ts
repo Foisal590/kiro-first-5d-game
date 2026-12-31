@@ -43,6 +43,7 @@ export class CameraRig {
   }
 
   cine(pos: THREE.Vector3, look: THREE.Vector3): void {
+    this.crane = null;
     if (this.mode !== 'cine' || this.cinePos.distanceToSquared(pos) > 0.25) this.cineT = 0;
     this.mode = 'cine';
     this.cinePos.copy(pos);
@@ -76,6 +77,7 @@ export class CameraRig {
   }
 
   release(): void {
+    this.crane = null;
     this.mode = 'follow';
   }
 
@@ -84,6 +86,7 @@ export class CameraRig {
 
   flyTo(from: THREE.Vector3, to: THREE.Vector3, dur = 2.4): Promise<void> {
     return new Promise((resolve) => {
+      this.crane = null;
       this.mode = 'fly';
       this.fly = { from: from.clone(), to: to.clone(), t: 0, dur, resolve, look: from.clone() };
     });

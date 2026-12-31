@@ -91,6 +91,14 @@ const closeHelp = async () => {
     await page.waitForTimeout(400);
   }
 };
+// on a slow software renderer the chapter card (and its establishing crane) can land after the
+// cutscene keys above; wait until the game is idle so it cannot replace the first scripted camera
+for (let i = 0; i < 40 && (await page.evaluate(() => window.__game.busy())); i++) {
+  await page.keyboard.press('Enter');
+  await closeHelp();
+  await page.waitForTimeout(500);
+}
+await page.waitForTimeout(800);
 for (const s of SPOTS.slice(1)) {
   if (!want(s.name)) continue;
   await closeHelp();
