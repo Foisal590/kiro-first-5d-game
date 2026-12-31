@@ -86,10 +86,13 @@ button { font-family: inherit; color: inherit; }
 .choice:hover, .choice:focus-visible { background: rgba(255,183,3,0.18); border-color: var(--mari); outline: none; }
 .choice .key { min-width: 26px; height: 26px; font-size: 13px; }
 .choice .fx { margin-left: auto; font-size: 12px; color: var(--ink-dim); white-space: nowrap; }
-.letterbox::before, .letterbox::after { content: ''; position: absolute; left: 0; right: 0; height: 7vh; background: #000; z-index: 0; pointer-events: none; }
+/* cinematic bars slide in for dialogue and cutscenes */
+#ui::before, #ui::after { content: ''; position: absolute; left: 0; right: 0; height: 0; background: #000; z-index: 1; pointer-events: none; transition: height 420ms cubic-bezier(0.23, 1, 0.32, 1); }
+#ui::before { top: 0; } #ui::after { bottom: 0; }
+#ui.letterbox::before, #ui.letterbox::after { height: 7vh; }
+@media (prefers-reduced-motion: reduce) { #ui::before, #ui::after { transition: none; } }
 .panel, .modal-wrap, .title, .chapter-card, .wheel, .phone, .touch { z-index: 2; }
 .letterbox .dialogue { bottom: calc(7vh + 10px + var(--safe-b)); }
-.letterbox::before { top: 0; } .letterbox::after { bottom: 0; }
 
 /* modal */
 .modal-wrap { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(4, 8, 6, 0.55); pointer-events: auto; padding: 16px; }

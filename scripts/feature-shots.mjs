@@ -186,6 +186,21 @@ if (want('visit')) {
   result.visitDone = await ev(() => window.__game.state().flags.homeVisit === true);
 }
 
+if (want('lens')) {
+  await free([4, -4]);
+  await ev(() => { const G = window.__game.game; G.setEnv({ rain: 1, season: 'borsha' }); G.world.env.rain = 1; G.world.env.rainTarget = 1; });
+  await page.waitForTimeout(2500);
+  result.lensRain = await ev(() => { const L = window.__game.game.lens; return L ? { enabled: L.enabled, rain: L.uniforms.uRain.value } : null; });
+  await shot('lens-rain');
+  await ev(() => { const G = window.__game.game; G.setEnv({ rain: 0, season: 'hemonto' }); G.world.env.rain = 0; G.world.env.rainTarget = 0; G.lensWet = 1; });
+  await frames(3);
+  result.lensWet = await ev(() => window.__game.game.lensWet);
+  await shot('lens-splash');
+  await ev(() => { const G = window.__game.game; const p = G.player(); G.cam.establish({ x: p.x, y: p.y, z: p.z, clone() { return { ...this }; } }); });
+  await page.waitForTimeout(900);
+  await shot('crane');
+}
+
 result.errors = errors;
 fs.writeFileSync(path.join(out, `${profile}-result.json`), JSON.stringify(result, null, 2) + '\n');
 console.log(JSON.stringify(result, null, 1).slice(0, 3000));

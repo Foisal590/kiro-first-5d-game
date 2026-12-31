@@ -13,7 +13,7 @@ import { loadGame, saveGame, hasSave, loadSettings, saveSettings, type Settings 
 import { World, QUALITY, type QualityProfile } from '../world/world';
 import { setTextureAnisotropy, setTextureRes, warmTextures } from '../world/textures';
 import { isAdaptive, isQualityName, newScaler, pickInitialQuality, scalerStep, type QualityName, type ScalerState } from './quality';
-import { GradeShader, ShaftShader } from './post';
+import { GradeShader, LensShader, ShaftShader } from './post';
 import { ContactShadows } from './contactShadow';
 import type { Environment } from '../world/sky';
 import { buildHeightCache, groundAt, waterSurface } from '../world/height';
@@ -49,6 +49,9 @@ export class Game implements StoryAPI, MG.Host {
   private bloom: UnrealBloomPass | null = null;
   private grade: ShaderPass | null = null;
   private shafts: ShaderPass | null = null;
+  private lens: ShaderPass | null = null;
+  /** water streaming off the lens after a splash, 0..1 */
+  lensWet = 0;
   private contact: ContactShadows | null = null;
   /** which anti-aliasing is active: msaa4, msaa2, fxaa, smaa or none */
   aaMode = 'none';
@@ -142,9 +145,11 @@ export class Game implements StoryAPI, MG.Host {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.info.autoReset = false;
     this.cam = new CameraRig(innerWidth / innerHeight);
+    this.cam.calm = this.settings.calmCamera;
     this.input = new Input(canvas);
     this.input.sensitivity = this.settings.sensitivity;
     this.input.invertY = this.settings.invertY;
+    setHaptics(this.settings.haptics);
     this.ui = new UI(uiRoot, this.input);
     this.checkpointRing = new THREE.Mesh(
       new THREE.TorusGeometry(4.5, 0.18, 8, 40),
@@ -183,6 +188,12 @@ export class Game implements StoryAPI, MG.Host {
       this.shafts = new ShaderPass(ShaftShader);
       this.shafts.enabled = false;
       this.composer.addPass(this.shafts);
+    }
+    // 5D lens: rain beads and splash sheets (medium and high)
+    this.lens = null;
+    if (q.name !== 'low') {
+      this.lens = new ShaderPass(LensShader);
+      this.composer.addPass(this.lens);
     }
     this.grade = new ShaderPass(GradeShader);
     this.grade.uniforms.uVig.value = 0.3 * q.vignette;
@@ -269,7 +280,12 @@ export class Game implements StoryAPI, MG.Host {
     this.setupPost();
     this.resize();
     this.world.env.onThunder = () => {
-      setTimeout(() => audio.sfx('thunder'), 300 + Math.random() * 1200);
+      const delay = 300 + Math.random() * 1200;
+      setTimeout(() => {
+        audio.sfx('thunder');
+        haptic([30, 50, 60]);
+        this.cam.shake(0.12);
+      }, delay);
     };
     this.world.setSeason('hemonto', 0);
     this.ui.onIcon = (id) => {
@@ -394,6 +410,8 @@ export class Game implements StoryAPI, MG.Host {
     }
     this.input.sensitivity = s.sensitivity;
     this.input.invertY = s.invertY;
+    setHaptics(s.haptics);
+    this.cam.calm = s.calmCamera;
     // ?quality= pins the level for the whole session; otherwise the menu choice applies.
     if (!this.urlQuality) {
       this.adaptive = s.quality === 'auto';
@@ -520,6 +538,15 @@ export class Game implements StoryAPI, MG.Host {
     }
     if (this.bloom && env) this.bloom.strength = this.quality.bloomStrength * (0.28 + env.night * 0.5);
     if (this.shafts && env) this.updateShafts(env);
+    if (this.lens && env) {
+      const u = this.lens.uniforms;
+      u.uTime.value = this.time;
+      // drops only land while the camera is out in the rain and not looking down from a cutscene crane
+      u.uRain.value = this.started ? env.rain * (this.cam.mode === 'follow' ? 1 : 0.6) : 0;
+      u.uWet.value = this.lensWet;
+      u.uAspect.value = innerWidth / Math.max(1, innerHeight);
+      this.lens.enabled = (u.uRain.value as number) > 0.02 || this.lensWet > 0.01;
+    }
     this.renderer.info.reset();
     if (this.composer) this.composer.render();
     else this.renderer.render(this.scene, this.cam.cam);
@@ -601,6 +628,7 @@ export class Game implements StoryAPI, MG.Host {
     this.world.update(dt, this.time, camTarget, this.cam.cam.position, this.flood, this.cam.cam.getWorldDirection(this.tmpDir));
     this.contact?.update(this.pop, this.cam.cam.position, (1 - this.world.env.night * 0.6) * (1 - this.world.env.rain * 0.4));
     this.fx.update(dt);
+    this.lensWet = Math.max(0, this.lensWet - dt * 0.45);
     this.updateBeacons(dt);
     this.ambientFx(dt, p);
 
@@ -681,6 +709,7 @@ export class Game implements StoryAPI, MG.Host {
       if (p.swimming) {
         audio.sfx('splash', 0.9);
         this.fx.emit('splash', p.x, p.y + 1.3, p.z, 22, 1.6);
+        this.lensWet = 1;
         this.cam.shake(0.15);
         haptic(30);
         if (!this.state.flags.swamOnce) {
@@ -764,6 +793,7 @@ export class Game implements StoryAPI, MG.Host {
     this.fx.emit('star', v.x, v.y + 1.5, v.z, ko ? 14 : 6);
     this.fx.emit('dust', v.x, v.y + 0.2, v.z, 4);
     if (a === me || v === me) {
+      haptic(v === me ? (ko ? [60, 40, 90] : 40) : ko ? 45 : 18);
       this.hitstop(ko ? 0.12 : 0.06);
       this.cam.shake(ko ? 0.6 : kind === 'lathi' ? 0.45 : 0.3);
     }
@@ -925,6 +955,8 @@ export class Game implements StoryAPI, MG.Host {
     }
     if (mud > 0.3 && Math.abs(v.speed) > 2 && Math.random() < dt * 10) this.fx.emit('mud', v.x - Math.sin(v.yaw) * 1, v.y + 0.25, v.z - Math.cos(v.yaw) * 1, 2, 0.6);
     if (flooded && Math.abs(v.speed) > 1 && Math.random() < dt * 12) this.fx.emit('splash', v.x, this.world.water.floodY(), v.z, 3, 1);
+    // puddle spray on fast vehicles in the monsoon reaches the lens now and then
+    if ((flooded || mud > 0.5) && Math.abs(v.speed) > 6 && Math.random() < dt * 0.4) this.lensWet = Math.max(this.lensWet, 0.55);
     v.updateVisual(dt, this.time, groundAt(v.x, v.z));
   }
 
@@ -946,6 +978,7 @@ export class Game implements StoryAPI, MG.Host {
       v.speed *= -0.25; // bumped the bank
       audio.sfx('push', 0.25);
     }
+    if (Math.abs(v.speed) > 2.8 && Math.random() < dt * 0.15) this.lensWet = Math.max(this.lensWet, 0.35);
     if (Math.abs(v.speed) > 0.6 && Math.random() < dt * 6) this.fx.emit('splash', v.x - Math.sin(v.yaw) * 2.4, this.boatY(v) + 0.05, v.z - Math.cos(v.yaw) * 2.4, 2, 0.5);
     v.updateVisual(dt, this.time, this.boatY(v));
   }
@@ -1518,6 +1551,8 @@ export class Game implements StoryAPI, MG.Host {
   }
 
   async chapterCard(ch: Chapter): Promise<void> {
+    const pp = this.playerPos();
+    this.cam.establish(new THREE.Vector3(pp.x, groundAt(pp.x, pp.z), pp.z));
     await this.modalWrap(async () => {
       audio.sfx('success');
       await Menus.chapterCard(this.ui, ch.n, tr(ch.title), tr(ch.tagline));

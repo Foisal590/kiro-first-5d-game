@@ -91,6 +91,8 @@ export function settingsMenu(ui: UI, s: Settings, apply: (s: Settings) => void, 
       <div class="set-row"><span>${L('কণ্ঠ', 'Voices')}</span>${range('voice', 0, 1, 0.05)}</div>
       <div class="set-row"><span>${L('ক্যামেরা সংবেদনশীলতা', 'Camera sensitivity')}</span>${range('sensitivity', 0.3, 2.5, 0.1)}</div>
       <div class="set-row"><span>${L('Y উল্টো', 'Invert Y')}</span>${seg('invertY', [['false', L('না', 'No')], ['true', L('হ্যাঁ', 'Yes')]])}</div>
+      <div class="set-row"><span>${L('ক্যামেরার নড়াচড়া', 'Camera motion')}</span>${seg('calmCamera', [['false', L('সিনেমাটিক', 'Cinematic')], ['true', L('শান্ত', 'Reduced')]])}</div>
+      <div class="set-row"><span>${L('কম্পন (ফোন)', 'Vibration (phone)')}</span>${seg('haptics', [['true', L('চালু', 'On')], ['false', L('বন্ধ', 'Off')]])}</div>
       <div class="row"><button class="btn primary" data-close>${L('ঠিক আছে', 'Done')}</button></div>`;
     const { w, m } = wrap(ui, html);
     m.querySelectorAll('.seg button').forEach((b) =>

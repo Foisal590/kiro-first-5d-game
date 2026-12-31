@@ -1,22 +1,8 @@
 {
-  "visitObjective": "c6_visit",
-  "visit": [
-    {
-      "kind": "hug",
-      "prompt": "Eকোলাকুলি করো",
-      "after": "c6_visit"
-    },
-    {
-      "kind": "handshake",
-      "prompt": "Eহাত মেলাও",
-      "after": "c6_visit"
-    },
-    {
-      "kind": "chocolate",
-      "prompt": "Eচকলেট দাও",
-      "after": "c6_promises"
-    }
-  ],
-  "visitDone": true,
+  "lensRain": {
+    "enabled": true,
+    "rain": 1
+  },
+  "lensWet": 0.9325000000000001,
   "errors": []
 }
