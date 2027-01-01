@@ -6,9 +6,11 @@ extends Node3D
 
 signal progress(p: float, label: String)
 
-const CELLS := 5
+const CELLS := 10
 const CELL_SIZE := 104.0
-const ORIGIN := -260.0
+const ORIGIN := -520.0
+## Far LOD cells and terrain stop drawing beyond this (fog has hidden them by then).
+const FAR_RANGE := 560.0
 const NEAR_RANGE := 175.0
 const GRID_STEP := 4.0
 const PADDY := {
@@ -106,7 +108,7 @@ func block_kit(k: MeshKit, x: float, z: float, yaw: float, max_y := 2.2, shrink 
 
 
 func is_free(x: float, z: float, r: float, road_gap := 5.5) -> bool:
-	if absf(x) > 240 or absf(z) > 240:
+	if absf(x) > 498 or absf(z) > 498:
 		return false
 	if DB.water_depth(x, z) > -0.25 or DB.in_river(x, z, 4.0):
 		return false
@@ -219,6 +221,7 @@ func _build_terrain() -> void:
 			mi.mesh = m
 			mi.material_override = mat
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visibility_range_end = FAR_RANGE + 80.0
 			add_child(mi)
 			_terrain.append(mi)
 
@@ -418,14 +421,17 @@ func mud_factor(x: float, z: float) -> float:
 func _build_village(v: Dictionary) -> void:
 	var c := Vector2(v.at[0], v.at[1])
 	var hamlet: bool = v.id in ["laksmipur", "kendua"]
-	var count := 8 if hamlet else 13
+	var outer: bool = v.get("outer", false)
+	var radius: float = v.get("radius", 34.0)
+	# dense paras: many homesteads per village, the market town the most
+	var count := 14 if hamlet else (int(radius * 0.62) if outer else 22)
 	var placed := 0
 	var tries := 0
 	var palette := [Builders.C.tin_blue, Builders.C.tin_green, Builders.C.tin_red, Builders.C.tin_pink, Builders.C.tin_teal]
-	while placed < count and tries < 260:
+	while placed < count and tries < 520:
 		tries += 1
 		var a := rng.randf() * TAU
-		var r := rng.randf_range(11.0, 30.0 if not hamlet else 22.0)
+		var r := rng.randf_range(11.0, (radius + 4.0) if outer else (36.0 if not hamlet else 24.0))
 		var x := c.x + cos(a) * r
 		var z := c.y + sin(a) * r
 		if not is_free(x, z, 4.6, 6.0):
@@ -463,9 +469,9 @@ func _build_village(v: Dictionary) -> void:
 				place(Builders.tubewell(), x + tw.x, z + tw.z, yaw, null, 0.0, false)
 				obstacles.add_circle(x + tw.x, z + tw.z, 0.4)
 	# grove around the village
-	for i in (12 if not hamlet else 8):
+	for i in (16 if not hamlet else 10):
 		var a := rng.randf() * TAU
-		var r := rng.randf_range(30.0, 46.0)
+		var r := rng.randf_range(radius - 2.0, radius + 16.0) if outer else rng.randf_range(34.0, 50.0)
 		_tree(c.x + cos(a) * r, c.y + sin(a) * r, ["mango", "mango", "bamboo", "coconut", "betel", "mango"][rng.randi() % 6])
 	_village_sign(v, c)
 	_greet_spots(v, c)
@@ -490,7 +496,7 @@ func _village_sign(v: Dictionary, c: Vector2) -> void:
 	at += perp * 3.0
 	var yaw := atan2(dir.x, dir.y)
 	var ward := GS.digits(str(int(v.ward)))
-	var sub := "%s নং ওয়ার্ড" % ward
+	var sub := "%s নং ওয়ার্ড" % ward if not v.get("outer", false) else "নাচোল উপজেলা"
 	if v.id == DB.map.get("home_village", ""):
 		Landmarks.gate(self, c + dir * 24.0, yaw, "%s গ্রামে আপনাকে স্বাগতম" % v.bn, "৯ নং ওয়ার্ড · ৪ নং নিজামপুর ইউনিয়ন")
 	signboard(at, yaw, v.bn, sub + " · " + v.en, Builders.C.green_trim)
@@ -613,21 +619,21 @@ func _scatter() -> void:
 						obstacles.add_circle(q2.x, q2.y, 0.25)
 				d += 14.0
 	# lone trees and huts in the paddy, bamboo along the river
-	for i in 190:
-		var x := rng.randf_range(-238, 238)
-		var z := rng.randf_range(-238, 238)
+	for i in 760:
+		var x := rng.randf_range(-496, 496)
+		var z := rng.randf_range(-496, 496)
 		if DB.ground_type(x, z) == DB.G.PADDY:
 			_tree(x, z, ["coconut", "betel", "mango", "coconut", "bush"][rng.randi() % 5])
-	var zz := -240.0
-	while zz < 240.0:
+	var zz := -500.0
+	while zz < 500.0:
 		for side: float in [-1.0, 1.0]:
 			if rng.randf() < 0.55:
 				var x: float = DB.river_x(zz) + side * rng.randf_range(18.0, 26.0)
 				_tree(x, zz + rng.randf_range(-3, 3), ["bamboo", "mango", "coconut", "betel"][rng.randi() % 4])
 		zz += 9.0
-	for i in 420:
-		var x := rng.randf_range(-238, 238)
-		var z := rng.randf_range(-238, 238)
+	for i in 1500:
+		var x := rng.randf_range(-496, 496)
+		var z := rng.randf_range(-496, 496)
 		if DB.ground_type(x, z) == DB.G.GRASS:
 			_tree(x, z, "bush" if rng.randf() < 0.7 else "banana")
 	# campaign poster strings across village roads
@@ -723,6 +729,7 @@ func _commit_cells() -> void:
 			var mf := _add_mesh(_far[i].commit(), mat, "CellFar%d" % i)
 			mf.visibility_range_begin = NEAR_RANGE
 			mf.visibility_range_begin_margin = 8.0
+			mf.visibility_range_end = FAR_RANGE
 	_near.clear()
 	_far.clear()
 

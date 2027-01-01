@@ -42,14 +42,14 @@ func _layout() -> void:
 		{"id": "brake", "p": Vector2(W - 276, H - 88), "r": 58.0, "bn": "ব্রেক", "en": "Brake", "drive": true},
 		{"id": "handbrake", "p": Vector2(W - 250, H - 244), "r": 46.0, "bn": "হ্যান্ডব্রেক", "en": "Handbrake", "drive": true},
 		{"id": "horn", "p": Vector2(W - 100, H - 286), "r": 44.0, "bn": "হর্ন", "en": "Horn", "drive": true},
-		{"id": "camera", "p": Vector2(W - 252, H - 372), "r": 38.0, "bn": "ক্যামেরা", "en": "Camera", "drive": true},
+		{"id": "camera", "p": Vector2(W - 404, H - 92), "r": 40.0, "bn": "ক্যামেরা", "en": "Camera", "drive": true},
 	]
 
 
 func _button_visible(b: Dictionary) -> bool:
 	if b.get("drive", false):
 		return in_vehicle
-	if in_vehicle and b.id in ["sprint", "punch", "push", "jump"]:
+	if in_vehicle and b.id in ["sprint", "punch", "push", "jump", "interact"]:
 		return false
 	match b.id:
 		"interact":

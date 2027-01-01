@@ -422,7 +422,18 @@ func _unhandled_input(e: InputEvent) -> void:
 		open_switch()
 
 
+var _perf_t := 0.0
+
+
 func _process(delta: float) -> void:
+	if shot != "" or OS.has_feature("perflog"):
+		_perf_t += delta
+		if _perf_t > 3.0:
+			_perf_t = 0.0
+			print("PERF fps=%d draw=%d prims=%d npcs=%d vehicles=%d animals=%d" % [Engine.get_frames_per_second(),
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+				pop.ambient.size(), pop.vehicles.size(), pop.animals.size()])
 	if _hitstop > 0.0:
 		_hitstop -= delta / maxf(Engine.time_scale, 0.01)
 		if _hitstop <= 0.0:
@@ -809,6 +820,7 @@ func _shot_setup() -> void:
 		"ghat": [DB.loc.ghat + Vector2(-4, 0), 1.2, 16.8], "village": [DB.village_by_id("islampur").at, -0.6, 10.0],
 		"bazar": [DB.loc.bazar + Vector2(0, 10), PI, 11.0], "office": [DB.loc.upOffice + Vector2(0, 14), PI, 9.0],
 		"home": [DB.loc.rahimHouse + Vector2(4, 4), 2.4, 17.5], "dev": [DB.loc.devHouse + Vector2(0, 11), PI, 12.0],
+		"nachol": [DB._v2(DB.village_by_id("nachol").at) + Vector2(-6, 30), PI, 9.5],
 	}
 	if shot == "pic":
 		hud.root.visible = false

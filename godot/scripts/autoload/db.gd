@@ -2,8 +2,8 @@ extends Node
 ## Game content (story, cast, notes, map) and terrain queries, loaded once at startup.
 ## Coordinates match the web version: metres, +x east, +z south.
 
-const N := 261
-const HALF := 260.0
+const N := 521
+const HALF := 520.0
 const STEP := 2.0
 const WATER_LEVEL := -0.7
 const SWIM_DEPTH := 1.15

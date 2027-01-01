@@ -4,7 +4,7 @@ extends RefCounted
 ## NPCs and vehicles instead of a physics engine, which keeps phones cheap.
 
 const CELL := 8.0
-const LIMIT := 246.0
+const LIMIT := 506.0
 
 var _grid: Dictionary = {}
 var _shapes: Array[PackedFloat32Array] = []

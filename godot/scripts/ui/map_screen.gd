@@ -155,7 +155,7 @@ func _zoom_by(f: float) -> void:
 	var rect := _map_rect()
 	var centre := view.size * 0.5
 	var world_uv := (centre - rect.position) / rect.size
-	zoom = clampf(zoom * f, 1.0, 6.0)
+	zoom = clampf(zoom * f, 1.0, 12.0)
 	var r2 := _base_rect()
 	r2.size *= zoom
 	pan = centre - world_uv * r2.size - r2.position
