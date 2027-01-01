@@ -5,6 +5,9 @@ extends Node
 const VOICE_DIR := "res://assets/voices/"
 const SFX_DIR := "res://assets/audio/sfx/"
 const MUSIC_DIR := "res://assets/audio/music/"
+## The owner's campaign_song.mp3 is mastered at about -8 LUFS; game music sits near -17 LUFS
+## under -16 LUFS voices, so it plays 9 dB down (the file itself is left untouched).
+const CAMPAIGN_SONG_GAIN_DB := -9.0
 
 var _voice: AudioStreamPlayer
 var _ambient_voice: AudioStreamPlayer
@@ -145,17 +148,15 @@ func music(kind: String) -> void:
 	var old := _music
 	_music = _music_b
 	_music_b = old
-	if old.playing:
-		var tw := create_tween()
-		tw.tween_property(old, "volume_db", -40.0, 1.2)
-		tw.tween_callback(old.stop)
+	_fade(old, -40.0, 1.2, true)
+	_kill_fade(_music)
 	if st:
 		if st is AudioStreamOggVorbis:
 			st.loop = true
 		_music.stream = st
 		_music.volume_db = -30.0
 		_music.play()
-		create_tween().tween_property(_music, "volume_db", 0.0, 1.5)
+		_fade(_music, 0.0, 1.5, false)
 
 
 ## Election song loops while riding a land vehicle and stops on getting off.
@@ -173,7 +174,7 @@ func set_vehicle_song(on: bool) -> void:
 		if user == null:
 			user = _load(MUSIC_DIR + "campaign_song.ogg")
 		if user:
-			_play_stream(user, "vehicle_song")
+			_play_stream(user, "vehicle_song", CAMPAIGN_SONG_GAIN_DB)
 		else:
 			music("campaign")
 	else:
@@ -181,20 +182,44 @@ func set_vehicle_song(on: bool) -> void:
 		music(_before_song if _before_song not in ["", "vehicle_song"] else "explore")
 
 
-func _play_stream(st: AudioStream, kind: String) -> void:
+func _play_stream(st: AudioStream, kind: String, gain_db := 0.0) -> void:
 	_music_kind = kind
 	if st is AudioStreamMP3 or st is AudioStreamOggVorbis:
 		st.loop = true
 	var old := _music
 	_music = _music_b
 	_music_b = old
-	if old.playing:
-		var tw := create_tween()
-		tw.tween_property(old, "volume_db", -40.0, 0.8)
-		tw.tween_callback(old.stop)
+	_fade(old, -40.0, 0.8, true)
+	_kill_fade(_music)
 	_music.stream = st
-	_music.volume_db = 0.0
+	_music.volume_db = gain_db
 	_music.play()
+
+
+## One fade per player: a new fade (or a fresh start) cancels the old one, so a stale
+## fade-out can never stop a player that has just started the next track.
+func _fade(p: AudioStreamPlayer, to_db: float, secs: float, stop_after: bool) -> void:
+	_kill_fade(p)
+	if not p.playing:
+		return
+	var tw := create_tween()
+	tw.tween_property(p, "volume_db", to_db, secs)
+	if stop_after:
+		tw.tween_callback(p.stop)
+	p.set_meta("fade", tw)
+
+
+func _kill_fade(p: AudioStreamPlayer) -> void:
+	if p.has_meta("fade"):
+		var tw: Tween = p.get_meta("fade")
+		if tw and tw.is_valid():
+			tw.kill()
+		p.remove_meta("fade")
+
+
+func music_state() -> String:
+	var st: AudioStream = _music.stream
+	return "%s playing=%s stream=%s loop=%s volume_db=%.1f" % [_music_kind, _music.playing, st.resource_path if st else "none", str(st.get("loop")) if st else "-", _music.volume_db]
 
 
 func music_kind() -> String:

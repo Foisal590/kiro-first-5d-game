@@ -68,6 +68,13 @@ $G --headless --path godot --export-release Web ../build/web/index.html
 
 Built a signed debug APK in the sandbox (`build/android/UPChairman.apk`, 69 MB, not committed): Godot 4.8 Android templates in `$T/editor_data/export_templates/4.8.stable/`, Android SDK in `$T/android-sdk` (cmdline-tools, `platform-tools`, `build-tools;36.1.0`, `platforms;android-36`), JDK from `java -XshowSettings:properties` java.home, debug keystore `$T/debug.keystore` (androiddebugkey / android), paths set in `$T/editor_data/editor_settings-4.8.tres`. `aapt dump badging`: com.foisal590.upchairman 2.0.0, minSdk 24, targetSdk 36, arm64-v8a + armeabi-v7a, VIBRATE only, landscape, GLES 3.
 
+## Release v2.0.0 (Android)
+
+- `feat/release-apk` (PR into `main`): owner's `campaign_song.mp3` wired in with a -9 dB gain (file measured -7.9 LUFS, +2.4 dBFS peak, 252 s, 128 kbps stereo), fade tweens fixed so a stale fade-out cannot stop the next track, `--songcheck` mode (rides a vehicle and prints the music state).
+- `--songcheck` result: riding -> `vehicle_song playing=true stream=res://assets/audio/music/campaign_song.mp3 loop=true volume_db=-9.0`; after getting off -> `explore playing=true`.
+- Release APK `UPChairman-v2.0.0.apk` exported with `--export-release Android`, signed with a new release key at `/projects/sandbox/.tools/release.keystore` (alias `upchairman`, password in `/projects/sandbox/.tools/release_pass.txt`; NOT in git). Future updates must be signed with this same key or players have to uninstall first. Move the key somewhere safe if this build will be updated.
+- Uploaded to the GitHub release `v2.0.0`.
+
 ## Smoke test
 
 `$G --headless --path godot -- --smoke` plays the whole campaign with forced objectives (auto mode skips dialog waits). Last run: all 7 chapters, ending `soth`, no script errors (exit-time leak warnings are from quitting mid-coroutine).
