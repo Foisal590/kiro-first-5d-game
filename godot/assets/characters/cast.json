@@ -55,6 +55,42 @@
   "thumb_03_r"
  ],
  "characters": {
+  "rahim": {
+   "verts": 14783,
+   "tris": 28970,
+   "height_m": 1.689,
+   "left_x_sign": 1.0
+  },
+  "sumon": {
+   "verts": 13734,
+   "tris": 26918,
+   "height_m": 1.731,
+   "left_x_sign": 1.0
+  },
+  "mitu": {
+   "verts": 15140,
+   "tris": 29534,
+   "height_m": 1.486,
+   "left_x_sign": 1.0
+  },
+  "kalu": {
+   "verts": 14455,
+   "tris": 28286,
+   "height_m": 1.7,
+   "left_x_sign": 1.0
+  },
+  "oc": {
+   "verts": 14849,
+   "tris": 29118,
+   "height_m": 1.723,
+   "left_x_sign": 1.0
+  },
+  "murobbi": {
+   "verts": 14664,
+   "tris": 28758,
+   "height_m": 1.653,
+   "left_x_sign": 1.0
+  },
   "man": {
    "verts": 14171,
    "tris": 27754,
