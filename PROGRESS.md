@@ -90,6 +90,8 @@ Done:
 
 Measured (web build, software WebGL in the sandbox, so frame rates here are not phone numbers): village view 176 draw calls, about 290k primitives. Smoke test: all chapters, ending `soth`, no script errors.
 
+APK: `UPChairman-v2.2.0.apk` (95 MB, com.foisal590.upchairman 2.2.0, versionCode 4, minSdk 24, targetSdk 36, arm64-v8a + armeabi-v7a, VIBRATE only) on the GitHub pre-release `v2.2.0`. The release key from v2.0.0/v2.1.0 was not in this sandbox, so it is signed with a NEW key (`/projects/sandbox/.tools/release.keystore`, alias `upchairman`, password in `release_pass.txt`, cert SHA-256 3d0dc439...4dff). Phones with v2.1.0 must uninstall it first. Rebuild: Android SDK in `$T/android-sdk` (sdkmanager needs `ANDROID_USER_HOME=$T/android-home`), JDK 17 from mise, keystore passed with `GODOT_ANDROID_KEYSTORE_RELEASE_PATH/_USER/_PASSWORD`.
+
 Not done / next: real-phone profiling of the bigger map, second bridge across the river for the outer ring, more house types for the outer villages, APK (after the owner approves; the release key stays in `/projects/sandbox/.tools`, see below).
 
 Screenshots: `artifacts/godot/v2.2/` (cast, face, gorur, tomtom, rickshaw, cng, bike, cycle, van, pic aerial, nachol, touch-drive).
