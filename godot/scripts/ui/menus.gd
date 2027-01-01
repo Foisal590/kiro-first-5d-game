@@ -32,7 +32,7 @@ func setup(g: Node) -> void:
 	layer = 20
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	root = Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = UITheme.build()
 	add_child(root)
@@ -48,18 +48,18 @@ func clear() -> void:
 
 func show_loading() -> void:
 	loading = Control.new()
-	loading.set_anchors_preset(Control.PRESET_FULL_RECT)
+	loading.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(loading)
 	var bg := ColorRect.new()
 	bg.color = UITheme.INK
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	loading.add_child(bg)
 	if ResourceLoader.exists("res://assets/ui/loading_village.jpg"):
 		var pic := TextureRect.new()
 		pic.texture = load("res://assets/ui/loading_village.jpg")
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		pic.set_anchors_preset(Control.PRESET_FULL_RECT)
+		pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		loading.add_child(pic)
 		var tw := pic.create_tween().set_loops()
 		pic.pivot_offset = Vector2(640, 360)
@@ -68,7 +68,7 @@ func show_loading() -> void:
 	loading.add_child(_shade(0.15, 0.92, true))
 	var m := UITheme.safe_margins(root.get_viewport())
 	var col := VBoxContainer.new()
-	col.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	col.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	col.offset_left = m.x + 20
 	col.offset_right = -m.z - 20
 	col.offset_bottom = -m.w - 24
@@ -133,7 +133,7 @@ func _shade(from_a: float, to_a: float, vertical := false) -> TextureRect:
 	t.texture = g
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_SCALE
-	t.set_anchors_preset(Control.PRESET_FULL_RECT)
+	t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return t
 
@@ -143,7 +143,7 @@ func _shade(from_a: float, to_a: float, vertical := false) -> TextureRect:
 func title() -> void:
 	clear()
 	_modal = Control.new()
-	_modal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(_modal)
 	var shade := _shade(0.0, 0.88)
 	shade.anchor_right = 0.62
@@ -158,15 +158,15 @@ func title() -> void:
 	col.add_child(t)
 	var sub := UITheme.label("UP Chairman", 34, UITheme.PAPER, UITheme.bold)
 	col.add_child(sub)
-	var tag := UITheme.label(GS.tt("চায়ের কাপ মার্কায় রহিম ভাই। বারো বছর পর গ্রামে ফিরে চেয়ারম্যান হওয়ার লড়াই।", "Rahim bhai, tea cup symbol. Back home after twelve years to fight for the chair."), 22, Color("eadcc0"))
-	tag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tag.custom_minimum_size = Vector2(520, 0)
+	var tag := UITheme.label(GS.tt("চায়ের কাপ মার্কায় রহিম ভাই।\nবারো বছর পর গ্রামে ফিরে চেয়ারম্যান হওয়ার লড়াই।", "Rahim bhai, the tea cup candidate.\nBack home after twelve years to fight for the chair."), 22, Color("eadcc0"))
 	col.add_child(tag)
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 14)
 	col.add_child(gap)
 	var btns := VBoxContainer.new()
 	btns.add_theme_constant_override("separation", 14)
+	btns.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	btns.custom_minimum_size = Vector2(430, 0)
 	col.add_child(btns)
 	var first: Button
 	if GS.has_save():
@@ -182,19 +182,19 @@ func title() -> void:
 	row.add_child(UITheme.button(GS.tt("অধ্যায়", "Chapters"), func() -> void: chapters(true), UITheme.PAPER, 24, 200))
 	row.add_child(UITheme.button(GS.tt("সেটিংস", "Settings"), func() -> void: settings(true), UITheme.PAPER, 24, 200))
 	btns.add_child(row)
-	btns.add_child(UITheme.button("English" if GS.bn() else "বাংলা", func() -> void:
+	var lang := UITheme.button("English" if GS.bn() else "বাংলা", func() -> void:
 		GS.set_lang("en" if GS.bn() else "bn")
-		title(), UITheme.GREEN, 22, 200))
+		title(), UITheme.GREEN, 22, 200)
+	lang.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	btns.add_child(lang)
 	var marka := Control.new()
 	marka.custom_minimum_size = Vector2(150, 150)
-	marka.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	marka.position = Vector2(m.x + 520, root.get_viewport().get_visible_rect().size.y - m.w - 170)
+	marka.position = Vector2(m.x + 500, root.get_viewport().get_visible_rect().size.y - m.w - 236)
 	marka.draw.connect(func() -> void: _draw_marka(marka))
 	marka.rotation = -0.12
 	_modal.add_child(marka)
 	var foot := UITheme.label(GS.tt("চরিত্র ও ঘটনা কাল্পনিক · FS FOISAL IQBAL · Developers House", "Characters and events are fictional · FS FOISAL IQBAL · Developers House"), 16, Color(UITheme.PAPER, 0.8))
-	foot.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	foot.position = Vector2(m.x + 36, root.get_viewport().get_visible_rect().size.y - m.w - 30)
+	foot.position = Vector2(m.x + 36, root.get_viewport().get_visible_rect().size.y - m.w - 34)
 	_modal.add_child(foot)
 	first.grab_focus.call_deferred()
 	_modal.modulate.a = 0.0
@@ -240,10 +240,10 @@ func _confirm_new() -> void:
 func _dialog(head: String, body: String, width := 640.0) -> Control:
 	var back := ColorRect.new()
 	back.color = Color(UITheme.INK, 0.6)
-	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(back)
 	var card := UITheme.panel()
-	card.set_anchors_preset(Control.PRESET_CENTER)
+	card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	card.custom_minimum_size = Vector2(width, 0)
 	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	card.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -383,12 +383,15 @@ func chapters(from_title: bool) -> void:
 # ---------------------------------------------------------------- story cards
 
 func chapter_card(ch: Dictionary) -> void:
+	if GS.auto:
+		await get_tree().process_frame
+		return
 	var back := ColorRect.new()
 	back.color = Color(UITheme.INK, 0.45)
-	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(back)
 	var v := VBoxContainer.new()
-	v.set_anchors_preset(Control.PRESET_CENTER)
+	v.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	v.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	v.grow_vertical = Control.GROW_DIRECTION_BOTH
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -424,6 +427,9 @@ func chapter_card(ch: Dictionary) -> void:
 
 
 func note(n: Dictionary) -> void:
+	if GS.auto:
+		await get_tree().process_frame
+		return
 	var p := _dialog(GS.t(n.title), GS.t(n.body), 760)
 	var v: VBoxContainer = p.get_child(0).get_child(0)
 	v.add_child(UITheme.label(GS.tt("শিক্ষণীয় তথ্য · নিয়ম বদলায়, সরকারি সূত্র দেখে নিন।", "Learning note · rules change, check official sources."), 18, UITheme.GREEN))
@@ -437,6 +443,9 @@ func note(n: Dictionary) -> void:
 
 
 func ending_card(id: String, votes: Variant) -> String:
+	if GS.auto:
+		await get_tree().process_frame
+		return "roam"
 	var titles := {"soth": ["সৎ চেয়ারম্যান", "The Honest Chairman"], "takamara": ["টাকা মারা চেয়ারম্যান", "The Money-Grabbing Chairman"], "jail": ["জেল", "Jail"]}
 	var p := _dialog("", "", 820)
 	var v: VBoxContainer = p.get_child(0).get_child(0)

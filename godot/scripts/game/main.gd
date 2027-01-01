@@ -33,6 +33,7 @@ var _beacon: MeshInstance3D
 var _mission_beacon: MeshInstance3D
 var _arrow3d: MeshInstance3D
 var _title_rahim: Humanoid
+var _title_light: OmniLight3D
 var _interact_cb: Callable
 var _auto_q := 0.0
 
@@ -78,6 +79,9 @@ func _ready() -> void:
 	apply_quality()
 	menus.set_loading(1.0)
 	ready_done = true
+	if "--smoke" in OS.get_cmdline_user_args():
+		await _smoke()
+		return
 	if shot != "":
 		await _shot_setup()
 		return
@@ -116,9 +120,17 @@ func to_title() -> void:
 		add_child(_title_rahim)
 	_title_rahim.visible = true
 	_title_rahim.position = Vector3(at.x, DB.ground_at(at.x, at.y), at.y)
-	_title_rahim.rotation.y = 0.35
+	_title_rahim.rotation.y = -0.45
 	_title_rahim.play("wave", 2.2)
 	var head := _title_rahim.position + Vector3(0, 1.45, 0)
+	if _title_light == null:
+		_title_light = OmniLight3D.new()
+		add_child(_title_light)
+	_title_light.visible = true
+	_title_light.omni_range = 7.0
+	_title_light.light_energy = 1.6
+	_title_light.light_color = Color("fff1dc")
+	_title_light.position = head + Vector3(-1.4, 0.8, 2.6)
 	rig.target = _title_rahim
 	rig.cine(head + Vector3(-1.05, 0.05, 2.35), head + Vector3(-0.62, -0.18, 0))
 	rig.snap()
@@ -127,6 +139,7 @@ func to_title() -> void:
 	var action: String = await menus.picked
 	menus.clear()
 	_title_rahim.visible = false
+	_title_light.visible = false
 	rig.target = player
 	player.visible = true
 	rig.release()
@@ -237,7 +250,8 @@ func set_waypoint(p: Vector2, name_text: String) -> void:
 	waypoint_set = true
 	waypoint = p
 	waypoint_name = name_text
-	_gps_t = 0.0
+	gps_route = nav.route(player_pos(), p)
+	_gps_t = 1.0
 	toast({"bn": "রুট সেট: " + name_text, "en": "Route set: " + name_text})
 
 
@@ -621,7 +635,7 @@ func sleep_fx() -> void:
 	var tw := create_tween()
 	var shade := ColorRect.new()
 	shade.color = Color(0, 0, 0, 0)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.root.add_child(shade)
 	tw.tween_property(shade, "color:a", 1.0, 0.8)
 	await tw.finished
@@ -672,6 +686,30 @@ func greet_done(_kind: String, _a: Node3D) -> void:
 	hud.update_meters()
 
 
+## Plays the whole campaign with forced objectives and prints each step (CI smoke test).
+func _smoke() -> void:
+	GS.auto = true
+	GS.new_game()
+	menus.hide_loading()
+	start_game(true)
+	var last := ""
+	var frames := 0
+	while frames < 60000:
+		await get_tree().process_frame
+		frames += 1
+		var key := "%d:%d:%s" % [GS.s.chapter, GS.s.objective, director.phase]
+		if key != last:
+			last = key
+			print("SMOKE ch%d obj%d %s %s" % [GS.s.chapter, GS.s.objective, director.phase, director.obj.get("id", "")])
+		if director.phase == "active":
+			director.force_complete()
+		if director.phase == "ended":
+			break
+	var v: Variant = GS.s.votes
+	print("SMOKE DONE frames=%d chapter=%d ending=%s votes=%s meters=%s built=%s" % [frames, GS.s.chapter, str(GS.s.ending), str(v), str(GS.s.meters), str(GS.s.built)])
+	get_tree().quit()
+
+
 func _shot_setup() -> void:
 	GS.new_game()
 	playing = true
@@ -682,6 +720,21 @@ func _shot_setup() -> void:
 		"bazar": [DB.loc.bazar + Vector2(0, 10), PI, 11.0], "office": [DB.loc.upOffice + Vector2(0, 14), PI, 9.0],
 		"home": [DB.loc.rahimHouse + Vector2(4, 4), 2.4, 17.5], "dev": [DB.loc.devHouse + Vector2(0, 11), PI, 12.0],
 	}
+	if shot == "pic":
+		hud.root.visible = false
+		player.visible = false
+		GS.s.time_of_day = 17.2
+		sky.set_hour(17.2)
+		var c := DB.place(DB.village_by_id("islampur").at)
+		var look := Vector3(c.x + 20, DB.ground_at(c.x, c.y) + 2.0, c.y - 18)
+		rig.target = player
+		player.teleport(c + Vector2(40, -10), 0.0)
+		rig.cine(look + Vector3(-34, 11, 30), look)
+		rig.snap()
+		for i in 120:
+			await get_tree().process_frame
+		_signal_ready()
+		return
 	if shot == "title":
 		playing = false
 		to_title()
@@ -697,6 +750,14 @@ func _shot_setup() -> void:
 	rig.set_heading(player.heading)
 	rig.snap()
 	hud.set_objective(1, GS.t(DB.story.chapters[0].objectives[1].text))
+	if shot == "dialog":
+		var n: NPC = pop.story_npc("sumon", player.ground_pos() + Vector2(1.6, 1.2))
+		n.model.play("talk", 99.0)
+		lines([{"s": "sumon", "bn": "রহিম ভাই! বারো বছর পর! আপনারে দেইখা আমার চোখে পানি, আর পকেটে চা খাওয়ার টাকা নাই।", "en": "Rahim bhai! After twelve years!", "v": "c1_sumon_0"}])
+		for i in 14:
+			await get_tree().process_frame
+		_signal_ready()
+		return
 	if shot == "map":
 		for i in 30:
 			await get_tree().process_frame

@@ -177,7 +177,8 @@ static func poster_title(text: String, size: int, col: Color = RED, shadow: Colo
 	back.position = Vector2(size * 0.06, size * 0.06)
 	box.add_child(back)
 	box.add_child(front)
-	box.custom_minimum_size = front.get_minimum_size() + Vector2(size * 0.08, size * 0.08)
+	var w := poster.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	box.custom_minimum_size = Vector2(w + size * 0.2, size * 1.42)
 	return box
 
 

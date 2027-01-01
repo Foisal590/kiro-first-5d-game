@@ -36,7 +36,7 @@ func setup(g: Node) -> void:
 	game = g
 	layer = 5
 	root = Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = UITheme.build()
 	add_child(root)
@@ -45,10 +45,11 @@ func setup(g: Node) -> void:
 		var b := ColorRect.new()
 		b.color = Color.BLACK
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.set_anchors_preset(Control.PRESET_TOP_WIDE if i == 0 else Control.PRESET_BOTTOM_WIDE)
-		b.custom_minimum_size = Vector2(0, 0)
-		b.size.y = 0
 		root.add_child(b)
+		b.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE if i == 0 else Control.PRESET_BOTTOM_WIDE)
+		b.anchor_bottom = b.anchor_top
+		b.offset_top = 0
+		b.offset_bottom = 0
 		bars.append(b)
 	touch = TouchControls.new()
 	touch.game = g
@@ -76,7 +77,7 @@ func setup(g: Node) -> void:
 	# gps strip (top-centre)
 	gps_box = PanelContainer.new()
 	gps_box.add_theme_stylebox_override("panel", UITheme.chip_box(UITheme.CHIP, 8))
-	gps_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	gps_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	gps_box.position.y = m.y
 	gps_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(gps_box)
@@ -93,7 +94,7 @@ func setup(g: Node) -> void:
 	gps_box.visible = false
 	# minimap + meters (top-right)
 	var right := VBoxContainer.new()
-	right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	right.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	right.position = Vector2(-m.z, m.y)
 	right.alignment = BoxContainer.ALIGNMENT_END
@@ -132,7 +133,7 @@ func setup(g: Node) -> void:
 	# prompt (bottom-centre)
 	prompt_box = PanelContainer.new()
 	prompt_box.add_theme_stylebox_override("panel", UITheme.chip_box(Color(UITheme.INK, 0.85), 10))
-	prompt_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	prompt_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	prompt_box.position.y = -m.w - 150
 	prompt_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	prompt_label = UITheme.label("", 24, UITheme.PAPER, UITheme.bold)
@@ -141,14 +142,14 @@ func setup(g: Node) -> void:
 	root.add_child(prompt_box)
 	# toasts
 	toast_box = VBoxContainer.new()
-	toast_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	toast_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	toast_box.position.y = m.y + 64
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_box.add_theme_constant_override("separation", 6)
 	root.add_child(toast_box)
 	# village banner
 	banner = VBoxContainer.new()
-	banner.set_anchors_preset(Control.PRESET_CENTER)
+	banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	banner.modulate.a = 0.0
 	root.add_child(banner)
@@ -307,12 +308,9 @@ func village_banner(v: Dictionary) -> void:
 
 func letterbox(on: bool) -> void:
 	var h := root.size.y * 0.11 if on else 0.0
-	for i in 2:
-		var b := bars[i]
-		var tw := create_tween()
-		tw.tween_property(b, "size:y", h, 0.45).set_trans(Tween.TRANS_CUBIC)
-		if i == 1:
-			tw.parallel().tween_property(b, "position:y", root.size.y - h, 0.45).set_trans(Tween.TRANS_CUBIC)
+	var t0 := create_tween().set_parallel()
+	t0.tween_property(bars[0], "offset_bottom", h, 0.45).set_trans(Tween.TRANS_CUBIC)
+	t0.tween_property(bars[1], "offset_top", -h, 0.45).set_trans(Tween.TRANS_CUBIC)
 	obj_box.visible = not on and obj_text.text != ""
 	touch.visible = not on and (GS.is_mobile or DisplayServer.is_touchscreen_available())
 	minimap.get_parent().get_parent().visible = not on

@@ -224,51 +224,60 @@
    {
     "s": "villager",
     "bn": "দেখছেন? রহিমের দশটা বাড়ি! ছবিতে আছে!",
-    "en": "See? Rahim's ten houses! It's in the photo!"
+    "en": "See? Rahim's ten houses! It's in the photo!",
+    "v": "rumor_0_0"
    },
    {
     "s": "mitu",
     "bn": "ছবিটা জুম করেন। জানালাগুলা কপি-পেস্ট, আর আকাশে দুইটা সূর্য!",
-    "en": "Zoom into the photo. The windows are copy-pasted, and there are two suns in the sky!"
+    "en": "Zoom into the photo. The windows are copy-pasted, and there are two suns in the sky!",
+    "v": "rumor_0_1"
    },
    {
     "s": "villager",
     "bn": "হায় হায়, দুইটা সূর্য! আমি তো শেয়ার দিয়া ফেলছি।",
-    "en": "Oh no, two suns! I already shared it."
+    "en": "Oh no, two suns! I already shared it.",
+    "v": "rumor_0_2"
    }
   ],
   [
    {
     "s": "villager",
     "bn": "শুনছি রহিম শহরে বাড়ি কিনছে, নিজের চোখে না দেখলেও শুনছি!",
-    "en": "I heard Rahim bought houses in the city. I didn't see it, but I heard it!"
+    "en": "I heard Rahim bought houses in the city. I didn't see it, but I heard it!",
+    "v": "rumor_1_0"
    },
    {
     "s": "mitu",
     "bn": "কার কাছে শুনছেন? যে পেজ থেকে আসছে, সেটা দুই দিন আগে খোলা, নাম \"সত্য খবর ১০০%\"।",
-    "en": "Heard it from whom? The page that posted it was created two days ago, called \"100% True News\"."
+    "en": "Heard it from whom? The page that posted it was created two days ago, called \"100% True News\".",
+    "v": "rumor_1_1"
    },
    {
     "s": "villager",
     "bn": "নামে যদি সত্য লেখা লাগে, তাইলে তো সন্দেহ!",
-    "en": "If it has to say \"true\" in its name, that's suspicious!"
+    "en": "If it has to say \"true\" in its name, that's suspicious!",
+    "v": "rumor_1_2"
    }
   ],
   [
    {
     "s": "villager",
     "bn": "ফরওয়ার্ড মেসেজ আসছে, দশজনরে না পাঠাইলে নাকি গুনাহ!",
-    "en": "I got a forwarded message, it says it's a sin not to send it to ten people!"
+    "en": "I got a forwarded message, it says it's a sin not to send it to ten people!",
+    "v": "rumor_2_0"
    },
    {
     "s": "mitu",
     "bn": "চাচা, এই মেসেজ প্রতি বছর আসে, খালি নাম বদলায়। শেয়ার না করাই সওয়াব।",
-    "en": "Chacha, this message comes every year with a new name. Not sharing it is the good deed."
+    "en": "Chacha, this message comes every year with a new name. Not sharing it is the good deed.",
+    "v": "rumor_2_1"
    },
    {
     "s": "villager",
     "bn": "তাইলে আজকে আমি সওয়াব কামাইলাম!",
-    "en": "Then today I earned a good deed!"
+    "en": "Then today I earned a good deed!",
+    "v": "rumor_2_2"
    }
   ]
  ],

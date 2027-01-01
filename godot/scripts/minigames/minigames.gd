@@ -16,14 +16,14 @@ func setup(g: Node) -> void:
 
 func _panel(title: String, width := 860.0) -> VBoxContainer:
 	_layer = Control.new()
-	_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	game.hud.root.add_child(_layer)
 	var back := ColorRect.new()
 	back.color = Color(UITheme.INK, 0.45)
-	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_layer.add_child(back)
 	var card := UITheme.panel()
-	card.set_anchors_preset(Control.PRESET_CENTER)
+	card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	card.grow_vertical = Control.GROW_DIRECTION_BOTH
 	card.custom_minimum_size = Vector2(width, 0)
@@ -408,6 +408,9 @@ func stealth() -> Dictionary:
 # ---------------------------------------------------------------- vote count
 
 func show_count(v: Dictionary, recount: bool) -> void:
+	if GS.auto:
+		await get_tree().process_frame
+		return
 	_begin()
 	var p := _panel(GS.tt("পুনর্গণনার ফলাফল" if recount else "ভোট গণনা · ওয়ার্ড ভিত্তিক", "Recount result" if recount else "Vote count · ward by ward"), 900)
 	var bars := Control.new()

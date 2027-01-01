@@ -20,6 +20,8 @@ var settings := {
 	"music": 0.7, "voice": 1.0, "sfx": 0.8, "sensitivity": 1.0, "show_fps": false, "vehicle_song": true,
 }
 var is_mobile := false
+## Smoke-test mode: dialogs, cards and notes return at once.
+var auto := false
 
 
 func _ready() -> void:

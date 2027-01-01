@@ -30,11 +30,11 @@ var _full := ""
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var m := UITheme.safe_margins(get_viewport())
 	panel = UITheme.panel(UITheme.PAPER, true)
-	panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	panel.custom_minimum_size = Vector2(minf(980.0, get_viewport().get_visible_rect().size.x - m.x - m.z - 40), 0)
 	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -94,6 +94,9 @@ func say(speaker: String, text: String, voice_id := "") -> void:
 	text_label.text = text
 	text_label.visible_ratio = 0.0
 	_skip = false
+	if GS.auto:
+		await get_tree().process_frame
+		return
 	var dur := Audio.voice(voice_id) if voice_id != "" else 0.0
 	var reveal := maxf(0.6, minf(dur * 0.85, text.length() / 38.0)) if dur > 0.0 else text.length() / 40.0
 	var hold := dur + 0.45 if dur > 0.0 else 1.1 + text.length() / 16.0
@@ -115,6 +118,9 @@ func say(speaker: String, text: String, voice_id := "") -> void:
 
 
 func ask(options: Array) -> int:
+	if GS.auto:
+		await get_tree().process_frame
+		return 0
 	visible = true
 	choices_box.visible = true
 	for c in choices_box.get_children():

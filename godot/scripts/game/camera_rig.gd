@@ -20,9 +20,19 @@ var _cine_look := Vector3.ZERO
 var _cine_t := 0.0
 var _heading := 0.0
 var auto_follow := true
+var _dist_eff := 3.8
+
+
+var fill: OmniLight3D
 
 
 func _ready() -> void:
+	fill = OmniLight3D.new()
+	fill.light_color = Color("fff4e6")
+	fill.light_energy = 0.0
+	fill.omni_range = 9.0
+	fill.shadow_enabled = false
+	add_child(fill)
 	cam = Camera3D.new()
 	cam.fov = 62.0
 	cam.near = 0.08
@@ -89,7 +99,19 @@ func _update(delta: float, instant: bool) -> void:
 	_focus = goal if instant else _focus.lerp(goal, 1.0 - exp(-12.0 * delta))
 	distance = lerpf(distance, want_distance, 1.0 - exp(-3.0 * delta)) if not instant else want_distance
 	var dir := Vector3(sin(yaw) * cos(pitch), -sin(pitch), cos(yaw) * cos(pitch))
-	var pos := _focus + dir * distance
+	var d_eff := distance
+	var obs: Obstacles = target.get("game").world.obstacles if target.get("game") else null
+	if obs:
+		# pull in when a building footprint sits between the player and the camera
+		var steps := 8
+		for i in range(1, steps + 1):
+			var k := float(i) / steps
+			var q := _focus + dir * distance * k
+			if q.y < _focus.y + 2.2 and obs.blocked(Vector2(q.x, q.z), 0.25):
+				d_eff = maxf(1.2, distance * (k - 1.0 / steps))
+				break
+	_dist_eff = lerpf(_dist_eff, d_eff, 1.0 - exp(-(14.0 if d_eff < _dist_eff else 3.0) * maxf(delta, 0.016))) if not instant else d_eff
+	var pos := _focus + dir * _dist_eff
 	var gy := DB.ground_at(pos.x, pos.z) + 0.45
 	var wy := DB.water_surface(pos.x, pos.z) + 0.35
 	pos.y = maxf(pos.y, maxf(gy, wy))
@@ -111,5 +133,8 @@ func _update(delta: float, instant: bool) -> void:
 		xf.origin += xf.basis * Vector3(sin(tt * 37.0) * 0.12 * s, sin(tt * 43.0) * 0.08 * s, 0)
 		trauma = maxf(0.0, trauma - delta * 1.8)
 	cam.global_transform = xf
+	fill.global_position = xf.origin + xf.basis * Vector3(0.6, 0.5, 0.0)
+	fill.light_energy = lerpf(fill.light_energy, 0.9 if _cine else 0.0, 1.0 - exp(-4.0 * maxf(delta, 0.016)))
+	fill.visible = fill.light_energy > 0.02
 	cam.fov = lerpf(cam.fov, 62.0 + fov_kick, 1.0 - exp(-5.0 * delta))
 	Audio.listener_pos = xf.origin
