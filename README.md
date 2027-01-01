@@ -23,7 +23,7 @@ godot --headless --path godot --export-release Web ../build/web/index.html
 godot --headless --path godot --export-release Android ../build/android/UPChairman.apk
 ```
 
-- **Android:** preset in `godot/export_presets.cfg` (package `com.foisal590.upchairman`, sensor landscape, immersive, arm64 + armv7, vibrate permission). Install the Godot 4.8 Android export templates, set the Android SDK path (or `ANDROID_HOME`) and a keystore (`GODOT_ANDROID_KEYSTORE_DEBUG_*` env vars), then export.
+- **Android:** preset in `godot/export_presets.cfg` (package `com.foisal590.upchairman`, landscape, immersive, arm64 + armv7, vibrate permission only, GLES 3). Needs the Godot 4.8 Android export templates, a JDK, an Android SDK with `platform-tools`, `build-tools;36.1.0` and `platforms;android-36`, and a keystore set in Editor Settings (`export/android/*`). A signed debug APK was built this way (69 MB, minSdk 24, targetSdk 36).
 - **Web:** single-threaded build, so it runs on any static host without cross-origin isolation headers. PWA manifest and icons included.
 
 ## Controls

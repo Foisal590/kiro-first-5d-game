@@ -62,7 +62,11 @@ $G --headless --path godot --export-release Web ../build/web/index.html
 ## Status for the next session
 
 - Done: every step above. Open PR from `feat/godot-mobile` into `main` (do not merge without the owner's approval).
-- Not done / ideas: real-phone profiling; an actual signed APK (needs Android templates + SDK + keystore on the build machine; the preset validates up to "no Android template installed"); the owner's attached song file (never reached the sandbox); more polish on close-up faces (texture-based skin would beat vertex colours).
+- Not done / ideas: real-phone profiling; the owner's attached song file (never reached the sandbox); more polish on close-up faces (texture-based skin would beat vertex colours).
+
+## Android APK
+
+Built a signed debug APK in the sandbox (`build/android/UPChairman.apk`, 69 MB, not committed): Godot 4.8 Android templates in `$T/editor_data/export_templates/4.8.stable/`, Android SDK in `$T/android-sdk` (cmdline-tools, `platform-tools`, `build-tools;36.1.0`, `platforms;android-36`), JDK from `java -XshowSettings:properties` java.home, debug keystore `$T/debug.keystore` (androiddebugkey / android), paths set in `$T/editor_data/editor_settings-4.8.tres`. `aapt dump badging`: com.foisal590.upchairman 2.0.0, minSdk 24, targetSdk 36, arm64-v8a + armeabi-v7a, VIBRATE only, landscape, GLES 3.
 
 ## Smoke test
 
