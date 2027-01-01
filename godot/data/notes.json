@@ -1,0 +1,364 @@
+{
+ "notes": {
+  "unionParishad": {
+   "title": {
+    "bn": "ইউনিয়ন পরিষদ কী?",
+    "en": "What is a Union Parishad?"
+   },
+   "body": {
+    "bn": "ইউনিয়ন পরিষদ বাংলাদেশের গ্রামীণ স্থানীয় সরকারের সবচেয়ে কাছের স্তর। এতে একজন চেয়ারম্যান, ৯ ওয়ার্ডের ৯ জন সদস্য এবং ৩ জন সংরক্ষিত আসনের নারী সদস্য থাকেন, পাঁচ বছরের জন্য নির্বাচিত।",
+    "en": "The Union Parishad is the closest tier of rural local government in Bangladesh. It has one chairman, nine ward members and three reserved-seat women members, elected for five years."
+   }
+  },
+  "socialMedia": {
+   "title": {
+    "bn": "লাইভ করার আগে",
+    "en": "Before you go live"
+   },
+   "body": {
+    "bn": "প্রচারের ভিডিও শেয়ার করার আগে তথ্য যাচাই করুন। কারো সম্পর্কে মিথ্যা তথ্য ছড়ালে মানুষের ক্ষতি হয় এবং তা আইনের লঙ্ঘনও হতে পারে।",
+    "en": "Check facts before sharing campaign videos. Spreading false information about someone harms real people and can break the law."
+   }
+  },
+  "nonViolence": {
+   "title": {
+    "bn": "মারামারি মজা না",
+    "en": "Fights are not funny in real life"
+   },
+   "body": {
+    "bn": "খেলায় ধাক্কাধাক্কি হাসির, বাস্তবে নির্বাচনী সহিংসতা অপরাধ। জরুরি প্রয়োজনে বাংলাদেশে ৯৯৯ নম্বরে বিনা খরচে ফোন করুন।",
+    "en": "Shoving is slapstick in the game; in real life election violence is a crime. In an emergency in Bangladesh, call 999 free of charge."
+   }
+  },
+  "nomination": {
+   "title": {
+    "bn": "মনোনয়নপত্র",
+    "en": "Nomination papers"
+   },
+   "body": {
+    "bn": "প্রার্থীরা নির্দিষ্ট সময়ের মধ্যে রিটার্নিং অফিসারের কাছে জামানতসহ মনোনয়নপত্র জমা দেন। যাচাই-বাছাইয়ে ভুল থাকলে মনোনয়ন বাতিল হতে পারে।",
+    "en": "Candidates file nomination papers with a deposit to the Returning Officer before a deadline. Papers are scrutinised and can be rejected for errors."
+   }
+  },
+  "codeOfConduct": {
+   "title": {
+    "bn": "পোস্টারের নিয়ম",
+    "en": "Poster rules"
+   },
+   "body": {
+    "bn": "স্থানীয় নির্বাচনের আচরণবিধিতে সাধারণত পোস্টার দেয়ালে না সেঁটে দড়িতে ঝোলাতে বলা হয়, এবং অন্যের সম্পত্তি বা প্রতিপক্ষের পোস্টার নষ্ট করা নিষেধ। নিয়ম বদলায়, তাই নির্বাচন কমিশনের সর্বশেষ বিধি দেখুন।",
+    "en": "Local election codes of conduct generally require posters to hang on strings rather than be pasted on walls, and forbid damaging property or rivals' posters. Rules change, so check the Election Commission's current code."
+   }
+  },
+  "noisePolicy": {
+   "title": {
+    "bn": "মাইকের ভদ্রতা",
+    "en": "Loudspeaker manners"
+   },
+   "body": {
+    "bn": "মাইকিং সাধারণত নির্দিষ্ট সময় ও শব্দসীমার মধ্যে করতে হয়। স্কুল, হাসপাতাল ও নামাজের সময়ের কথা মাথায় রাখুন।",
+    "en": "Loudspeaker campaigning is usually limited to set hours and volume. Be considerate of schools, hospitals and prayer times."
+   }
+  },
+  "promises": {
+   "title": {
+    "bn": "ভালো প্রতিশ্রুতি চেনার উপায়",
+    "en": "How to spot a good promise"
+   },
+   "body": {
+    "bn": "ভালো প্রতিশ্রুতি নির্দিষ্ট, খরচের হিসাবসহ, এবং যাচাইযোগ্য। প্রার্থীকে জিজ্ঞেস করুন: টাকা আসবে কোথা থেকে, কবে শেষ হবে?",
+    "en": "A good promise is specific, costed and checkable. Ask the candidate: where will the money come from, and when will it be done?"
+   }
+  },
+  "arsenic": {
+   "title": {
+    "bn": "আর্সেনিক ও নলকূপ",
+    "en": "Arsenic and tube-wells"
+   },
+   "body": {
+    "bn": "ভূগর্ভস্থ পানিতে আর্সেনিক বাংলাদেশের একটি বাস্তব স্বাস্থ্য সমস্যা। লাল রং করা নলকূপের পানি খাওয়া উচিত নয়; সবুজ রং মানে পরীক্ষায় নিরাপদ পাওয়া গেছে।",
+    "en": "Arsenic in groundwater is a real health problem in Bangladesh. Tube-wells painted red should not be used for drinking; green means the well tested safe."
+   }
+  },
+  "police999": {
+   "title": {
+    "bn": "৯৯৯",
+    "en": "999"
+   },
+   "body": {
+    "bn": "৯৯৯ বাংলাদেশের জাতীয় জরুরি সেবা নম্বর: পুলিশ, ফায়ার সার্ভিস ও অ্যাম্বুলেন্স, বিনা খরচে।",
+    "en": "999 is Bangladesh's free national emergency number for police, fire service and ambulance."
+   }
+  },
+  "bail": {
+   "title": {
+    "bn": "জামিন কেনা যায় না",
+    "en": "Bail is not for sale"
+   },
+   "body": {
+    "bn": "জামিন আইন ও আদালতের বিষয়। এর জন্য কাউকে ঘুষ দেওয়া উচিত নয়; ঘুষ চাওয়া এবং দেওয়া দুটোই অপরাধ।",
+    "en": "Bail follows the law and the courts. Nobody should pay a bribe for it; asking for one and paying one are both crimes."
+   }
+  },
+  "gramAdalat": {
+   "title": {
+    "bn": "গ্রাম আদালত",
+    "en": "Village courts"
+   },
+   "body": {
+    "bn": "গ্রাম আদালত আইন ২০০৬ অনুযায়ী ইউনিয়ন পরিষদ চেয়ারম্যানের নেতৃত্বে গ্রাম আদালত গঠন করে ছোটখাটো বিরোধ কম খরচে মীমাংসা করা যায়।",
+    "en": "Under the Village Courts Act 2006, a Union Parishad can form a village court, led by the chairman, to settle small local disputes cheaply."
+   }
+  },
+  "misinformation": {
+   "title": {
+    "bn": "গুজব যাচাই",
+    "en": "Checking a rumour"
+   },
+   "body": {
+    "bn": "মূল উৎস খুঁজুন, তারিখ দেখুন, ছবি রিভার্স সার্চ করুন, সংশ্লিষ্ট মানুষকে জিজ্ঞেস করুন। নিশ্চিত না হয়ে শেয়ার করবেন না।",
+    "en": "Find the original source, check the date, reverse-search the photo and ask the person involved. Don't share until you are sure."
+   }
+  },
+  "rally": {
+   "title": {
+    "bn": "নিরাপদ সমাবেশ",
+    "en": "Safe rallies"
+   },
+   "body": {
+    "bn": "বড় সমাবেশের আগে নিরাপত্তার জন্য স্থানীয় প্রশাসন ও পুলিশের সাথে সমন্বয় করুন, আর অ্যাম্বুলেন্সের জন্য রাস্তা খোলা রাখুন।",
+    "en": "Coordinate big rallies with the local administration and police for safety, and keep roads open for ambulances."
+   }
+  },
+  "secretBallot": {
+   "title": {
+    "bn": "গোপন ব্যালট",
+    "en": "The secret ballot"
+   },
+   "body": {
+    "bn": "আপনার ভোট গোপন। ভোটকক্ষে ছবি তোলা নিষেধ, আর কেউ আপনাকে ব্যালট দেখাতে বাধ্য করতে পারে না।",
+    "en": "Your vote is secret. Photos inside the voting booth are not allowed, and nobody can force you to show your ballot."
+   }
+  },
+  "electoralOffence": {
+   "title": {
+    "bn": "কেন্দ্র দখল অপরাধ",
+    "en": "Booth capturing is a crime"
+   },
+   "body": {
+    "bn": "ভোটকেন্দ্র দখল, ভুয়া ব্যালট ঢোকানো বা ভোটারকে ভয় দেখানো গুরুতর নির্বাচনী অপরাধ, আইনে শাস্তিযোগ্য।",
+    "en": "Capturing a polling centre, stuffing ballots or intimidating voters are serious electoral offences punishable by law."
+   }
+  },
+  "graciousWinner": {
+   "title": {
+    "bn": "ভদ্র বিজয়ী",
+    "en": "A gracious winner"
+   },
+   "body": {
+    "bn": "বিজয় মিছিল যেন প্রতিপক্ষের বাড়িঘরে উৎপাত না হয়। যারা আপনাকে ভোট দেয়নি, তারাও আপনার নাগরিক।",
+    "en": "Keep victory marches away from rivals' homes. Those who voted against you are your citizens too."
+   }
+  },
+  "upDuties": {
+   "title": {
+    "bn": "চেয়ারম্যানের কাজ",
+    "en": "A chairman's job"
+   },
+   "body": {
+    "bn": "ইউনিয়ন পরিষদের কাজের মধ্যে আছে স্থানীয় রাস্তা, স্যানিটেশন, জন্ম-মৃত্যু নিবন্ধন, সামাজিক নিরাপত্তা কর্মসূচি এবং দুর্যোগ মোকাবিলা।",
+    "en": "Union Parishad work includes local roads, sanitation, birth and death registration, social safety-net programmes and disaster response."
+   }
+  },
+  "openBudget": {
+   "title": {
+    "bn": "উন্মুক্ত বাজেট",
+    "en": "Open budgets"
+   },
+   "body": {
+    "bn": "ইউনিয়ন পরিষদকে উন্মুক্ত বাজেট সভা ও ওয়ার্ড সভা করতে হয়, যেখানে নাগরিকেরা পরিকল্পনা দেখতে ও প্রশ্ন করতে পারেন।",
+    "en": "Union Parishads hold open budget meetings and ward meetings where citizens can see the plan and ask questions."
+   }
+  },
+  "corruption": {
+   "title": {
+    "bn": "ঘুষের বিরুদ্ধে",
+    "en": "Against bribery"
+   },
+   "body": {
+    "bn": "ঘুষ দেওয়া ও নেওয়া দুটোই অপরাধ। বাংলাদেশে দুর্নীতি দমন কমিশনের হটলাইন ১০৬ নম্বরে অভিযোগ জানানো যায়।",
+    "en": "Offering and taking bribes are both crimes. In Bangladesh you can report corruption to the Anti-Corruption Commission hotline, 106."
+   }
+  },
+  "flood": {
+   "title": {
+    "bn": "বন্যায় করণীয়",
+    "en": "What to do in a flood"
+   },
+   "body": {
+    "bn": "আগেভাগে নিকটস্থ আশ্রয়কেন্দ্রে যান, বিশুদ্ধ পানি ও শুকনা খাবার রাখুন, আগাম সতর্কবার্তা মেনে চলুন। অনেক স্কুল ভবনই বন্যা আশ্রয়কেন্দ্র।",
+    "en": "Move to the nearest shelter early, keep safe water and dry food, and follow early warnings. Many school buildings double as flood shelters."
+   }
+  },
+  "publicWorks": {
+   "title": {
+    "bn": "প্রকল্পের ফলক",
+    "en": "Project signboards"
+   },
+   "body": {
+    "bn": "সরকারি প্রকল্প জনগণের টাকায় হয়। প্রকল্পের ফলকে খরচ, ঠিকাদার আর শেষ হওয়ার তারিখ থাকলে মানুষ মান যাচাই করতে পারে।",
+    "en": "Public works are paid for with public money. A signboard listing the cost, contractor and completion date lets citizens check the quality."
+   }
+  },
+  "acc": {
+   "title": {
+    "bn": "দুদক",
+    "en": "The ACC"
+   },
+   "body": {
+    "bn": "দুর্নীতি দমন কমিশন (দুদক) স্থানীয় সরকারের জনপ্রতিনিধিসহ সরকারি দায়িত্বে থাকা ব্যক্তিদের দুর্নীতির তদন্ত করে।",
+    "en": "The Anti-Corruption Commission (ACC, \"Dudok\") investigates corruption by public officials, including local government representatives."
+   }
+  },
+  "end_soth": {
+   "title": {
+    "bn": "সৎ নেতৃত্ব",
+    "en": "Honest leadership"
+   },
+   "body": {
+    "bn": "সৎ চেয়ারম্যান হওয়া মানে ভুল না করা নয়; ভুল হলে স্বীকার করা আর হিসাব খোলা রাখা।",
+    "en": "Being an honest chairman doesn't mean never making mistakes. It means admitting them and keeping the books open."
+   }
+  },
+  "end_takamara": {
+   "title": {
+    "bn": "ফাঁকি টেকে না",
+    "en": "Shortcuts don't last"
+   },
+   "body": {
+    "bn": "প্রমাণ না মিললেও মানুষের আস্থা হারালে পরের ভোটে তার হিসাব হয়।",
+    "en": "Even without proof, lost public trust gets counted at the next election."
+   }
+  },
+  "end_jail": {
+   "title": {
+    "bn": "আইন সবার জন্য",
+    "en": "The law applies to everyone"
+   },
+   "body": {
+    "bn": "নির্বাচিত হলেও কেউ আইনের ঊর্ধ্বে নয়। ঘুষ ও প্রমাণ নষ্ট করা গুরুতর অপরাধ।",
+    "en": "Being elected does not put anyone above the law. Bribery and destroying evidence are serious crimes."
+   }
+  }
+ },
+ "kissa": [
+  {
+   "bn": "এই পুকুরে নাকি একবার এমন রুই উঠেছিলো যে তিন গ্রাম দাওয়াত খেয়েছিলো।",
+   "en": "They say a rohu so big came out of this pond that three villages were fed."
+  },
+  {
+   "bn": "মাস্টার সাহেবের সাইকেলের বেল চল্লিশ বছর ধরে একই সুরে বাজে।",
+   "en": "The schoolteacher's bicycle bell has rung the same tune for forty years."
+  },
+  {
+   "bn": "এই আমগাছে উঠে প্রতি বছর কেউ না কেউ চেয়ারম্যান হওয়ার ঘোষণা দেয়।",
+   "en": "Every year someone climbs this mango tree and announces they'll be chairman."
+  },
+  {
+   "bn": "বাঁশঝাড়ের ভূতটা আসলে হাশেম মামার হারানো গরু ছিলো।",
+   "en": "The ghost of the bamboo grove turned out to be Hashem Mama's lost cow."
+  },
+  {
+   "bn": "নানি বলেন, আগে এক টাকায় এক সের চাল পাওয়া যেত। সবাই বলে, নানি, আগে এক টাকাও পাওয়া যেত না!",
+   "en": "Nani says rice used to cost one taka a seer. Everyone replies, Nani, nobody had one taka back then!"
+  },
+  {
+   "bn": "এই কুঁড়েঘরের চালে এগারো বছর ধরে একই কুমড়া গাছ বাড়ছে।",
+   "en": "The same pumpkin vine has grown on this hut's roof for eleven years."
+  },
+  {
+   "bn": "নদীর ওপারে ঈদের চাঁদ নাকি আগে দেখা যায়, কারণ ওখানে গাছ কম।",
+   "en": "They say the Eid moon is seen first across the river, because there are fewer trees."
+  },
+  {
+   "bn": "নৌকাবাইচে ৩ নম্বর ওয়ার্ড পরপর পাঁচবার জিতেছে, তাই তারা নৌকায় চড়েই বাজারে আসে।",
+   "en": "Ward 3 won the boat race five years in a row, so they still row to market out of pride."
+  },
+  {
+   "bn": "এখানকার মাটির হাঁড়ি শহরের মেলায় তিনগুণ দামে বিক্রি হয়।",
+   "en": "The clay pots from here sell for triple the price at the city fair."
+  },
+  {
+   "bn": "পুরনো ইউপি অফিসের ঘড়িটা সবসময় দশটা দশ বাজায়, তাই মিটিং কখনো দেরি হয় না।",
+   "en": "The old UP office clock is stuck at ten past ten, so no meeting is ever late."
+  },
+  {
+   "bn": "মসজিদের পাশের কৃষ্ণচূড়া গাছে প্রতি বসন্তে আগুন লাগে, লাল ফুলের আগুন।",
+   "en": "The flame tree by the mosque catches fire every spring, with red flowers."
+  },
+  {
+   "bn": "এই গলিতে সবাই সবার খবর রাখে, ফেসবুকের আগেই।",
+   "en": "In this lane everybody knows everybody's news, before Facebook does."
+  },
+  {
+   "bn": "চায়ের দোকানে হাশেম মামার কেটলি চল্লিশ জন চেয়ারম্যান প্রার্থীর গল্প শুনেছে।",
+   "en": "Hashem Mama's kettle has heard the stories of forty chairman candidates."
+  },
+  {
+   "bn": "ভোটের আগে এই রাস্তায় তিনবার ইট পড়েছিলো, রাস্তা কখনো হয়নি।",
+   "en": "Bricks were dumped on this road three times before elections. The road never came."
+  },
+  {
+   "bn": "এই বটগাছের বয়স কেউ জানে না, তবে সবাই জানে এর নিচে সালিশে মিথ্যা বলা যায় না।",
+   "en": "Nobody knows this banyan's age, but everyone knows you can't lie in a salish beneath it."
+  },
+  {
+   "bn": "নদীর ঘাটে জেলেরা বলে, মাছেরা জোয়ারের সময়সূচি মুখস্থ রাখে।",
+   "en": "The fishermen at the ghat say fish memorise the tide timetable."
+  },
+  {
+   "bn": "এই খালে একসময় নৌকা চলতো, এখন চলে কচুরিপানা।",
+   "en": "Boats once sailed this canal. Now water hyacinth does."
+  },
+  {
+   "bn": "কালু ভাইয়ের বাড়ির ছাদে তিনটা ডিশ অ্যান্টেনা, কিন্তু টিভি একটাও না।",
+   "en": "Kalu Bhai's roof has three satellite dishes and not a single TV."
+  },
+  {
+   "bn": "বর্ষায় এই উঠান পুকুর হয়ে যায়, শিশুরা কলার ভেলায় স্কুলে যায়।",
+   "en": "In the monsoon this yard becomes a pond and children go to school on banana rafts."
+  },
+  {
+   "bn": "এই বাড়ির দাদি পঞ্চাশ বছর ধরে একই রেসিপিতে পিঠা বানান, রেসিপি কাউকে বলেননি।",
+   "en": "The grandmother here has made the same pitha for fifty years and told nobody the recipe."
+  },
+  {
+   "bn": "রিকশাওয়ালা বাবলু ভাই পুরো ইউনিয়নের প্রতিটা খানাখন্দের নাম রেখেছেন।",
+   "en": "Rickshaw-puller Bablu has named every pothole in the union."
+  },
+  {
+   "bn": "এখানে একবার হাতি এসেছিলো সার্কাসের সাথে। এখনো বাচ্চারা পায়ের ছাপ খোঁজে।",
+   "en": "An elephant once came here with a circus. Kids still look for its footprints."
+  },
+  {
+   "bn": "ধান কাটার মৌসুমে এই মাঠে রাতেও হারিকেনের আলো জ্বলে।",
+   "en": "At harvest time hurricane lanterns burn in this field all night."
+  },
+  {
+   "bn": "মাস্টার সাহেব বলেন, ভোট দেওয়া হলো দেশের হোমওয়ার্ক।",
+   "en": "The teacher says voting is the country's homework."
+  },
+  {
+   "bn": "এই পুকুরপাড়ে প্রতিদিন বিকেলে তিন বন্ধু লুডু খেলে, চল্লিশ বছর ধরে, কেউ কখনো জেতেনি।",
+   "en": "Three friends have played ludo on this bank every afternoon for forty years. Nobody has ever won."
+  },
+  {
+   "bn": "নয় নম্বর ওয়ার্ডের ছেলেরা পলিথিন পেঁচিয়ে বল বানায়, আর বিশ্বকাপের স্বপ্ন দেখে।",
+   "en": "The Ward 9 kids make footballs from plastic bags and dream of the World Cup."
+  },
+  {
+   "bn": "গ্রামের শেষ মাথায় একটা ডাকবাক্স আছে, শেষ চিঠি পড়েছিলো ২০০৯ সালে।",
+   "en": "There's a post box at the edge of the village. The last letter went in back in 2009."
+  }
+ ]
+}

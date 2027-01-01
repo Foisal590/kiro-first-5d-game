@@ -1,0 +1,463 @@
+{
+ "voices": {
+  "rahim": {
+   "voice": "bn-BD-PradeepNeural",
+   "rate": "+0%",
+   "pitch": "+0Hz"
+  },
+  "sumon": {
+   "voice": "bn-BD-PradeepNeural",
+   "rate": "+12%",
+   "pitch": "-6Hz"
+  },
+  "mitu": {
+   "voice": "bn-BD-NabanitaNeural",
+   "rate": "+12%",
+   "pitch": "+8Hz"
+  },
+  "kalu": {
+   "voice": "bn-IN-BashkarNeural",
+   "rate": "-4%",
+   "pitch": "-14Hz"
+  },
+  "oc": {
+   "voice": "bn-IN-BashkarNeural",
+   "rate": "-8%",
+   "pitch": "-4Hz"
+  },
+  "murobbi": {
+   "voice": "bn-BD-PradeepNeural",
+   "rate": "-18%",
+   "pitch": "-12Hz"
+  },
+  "nani": {
+   "voice": "bn-IN-TanishaaNeural",
+   "rate": "-15%",
+   "pitch": "-6Hz"
+  },
+  "krishok": {
+   "voice": "bn-IN-BashkarNeural",
+   "rate": "-6%",
+   "pitch": "+2Hz"
+  },
+  "jele": {
+   "voice": "bn-BD-PradeepNeural",
+   "rate": "+4%",
+   "pitch": "+6Hz"
+  },
+  "contractor": {
+   "voice": "bn-IN-BashkarNeural",
+   "rate": "+8%",
+   "pitch": "+10Hz"
+  },
+  "dudok": {
+   "voice": "bn-BD-PradeepNeural",
+   "rate": "-6%",
+   "pitch": "-2Hz"
+  },
+  "bolta": {
+   "voice": "bn-IN-BashkarNeural",
+   "rate": "+16%",
+   "pitch": "+16Hz"
+  },
+  "hashem": {
+   "voice": "bn-BD-PradeepNeural",
+   "rate": "+6%",
+   "pitch": "+12Hz"
+  },
+  "villager": {
+   "voice": "bn-IN-BashkarNeural",
+   "rate": "+2%",
+   "pitch": "+4Hz"
+  },
+  "presiding": {
+   "voice": "bn-BD-PradeepNeural",
+   "rate": "-4%",
+   "pitch": "-8Hz"
+  },
+  "narrator": {
+   "voice": "bn-BD-NabanitaNeural",
+   "rate": "-6%",
+   "pitch": "-2Hz"
+  },
+  "teacher": {
+   "voice": "bn-IN-BashkarNeural",
+   "rate": "-10%",
+   "pitch": "-2Hz"
+  },
+  "kerani": {
+   "voice": "bn-BD-PradeepNeural",
+   "rate": "+2%",
+   "pitch": "+14Hz"
+  },
+  "boy": {
+   "voice": "bn-BD-NabanitaNeural",
+   "rate": "+14%",
+   "pitch": "+22Hz"
+  },
+  "woman": {
+   "voice": "bn-IN-TanishaaNeural",
+   "rate": "+6%",
+   "pitch": "+4Hz"
+  },
+  "elder": {
+   "voice": "bn-BD-PradeepNeural",
+   "rate": "-14%",
+   "pitch": "-10Hz"
+  }
+ },
+ "barks": {
+  "memes": [
+   {
+    "id": "meme_salam",
+    "who": "rahim",
+    "bn": "আসসালামু আলাইকুম, প্রিয় নিজামপুরবাসী!",
+    "en": "Assalamualaikum, dear people of Nijampur!"
+   },
+   {
+    "id": "meme_rag",
+    "who": "kalu",
+    "bn": "রাগ করলা? রাগ কইরো না, রাগ করলে চেহারা খারাপ হয়!",
+    "en": "Angry? Don't be angry, it ruins your face!"
+   },
+   {
+    "id": "meme_maf",
+    "who": "murobbi",
+    "bn": "আজ প্রথমবার মাফ কইরা দিলাম। দ্বিতীয়বার হইলে... আবার মাফ কইরা দিমু।",
+    "en": "I forgive you this first time. If it happens again... I'll forgive you again."
+   },
+   {
+    "id": "meme_chairman",
+    "who": "sumon",
+    "bn": "চেয়ারম্যান সাহেব আসতেছেন, রাস্তা ছাড়েন, বাঁশ সরান!",
+    "en": "Chairman Saheb is coming, clear the road, move the bamboo!"
+   },
+   {
+    "id": "meme_live",
+    "who": "mitu",
+    "bn": "হ্যালো গাইজ! লাইক, কমেন্ট, শেয়ার, আর ভোট!",
+    "en": "Hello guys! Like, comment, share, and vote!"
+   },
+   {
+    "id": "meme_oc",
+    "who": "oc",
+    "bn": "আমি কিছু দেখি নাই, কিছু শুনি নাই, খালি চা খাইছি।",
+    "en": "I saw nothing, I heard nothing, I only drank tea."
+   },
+   {
+    "id": "meme_cha",
+    "who": "hashem",
+    "bn": "চা খান, মাথা ঠান্ডা রাখেন, ভোট গরম রাখেন!",
+    "en": "Drink tea, keep your head cool, keep the vote hot!"
+   },
+   {
+    "id": "meme_kalu",
+    "who": "kalu",
+    "bn": "এই গ্রামে বাঁশ আমার, সেতু আমার, খালি ভোটটা ওদের!",
+    "en": "In this village the bamboo is mine, the bridge is mine, only the votes are theirs!"
+   }
+  ],
+  "miking": [
+   {
+    "id": "mike_1",
+    "who": "sumon",
+    "bn": "ভাই সব, বোন সব! আসন্ন ইউনিয়ন পরিষদ নির্বাচনে চেয়ারম্যান পদে আপনাদের সৎ প্রার্থী, রহিম ভাই!",
+    "en": "Brothers and sisters! In the coming Union Parishad election, your honest candidate for chairman, Rahim bhai!"
+   },
+   {
+    "id": "mike_2",
+    "who": "sumon",
+    "bn": "রাস্তা হবে পাকা, সেতু হবে শক্ত, আর চায়ের দাম থাকবে আগের মতো!",
+    "en": "Roads will be paved, the bridge will be strong, and tea will cost the same as before!"
+   },
+   {
+    "id": "mike_3",
+    "who": "sumon",
+    "bn": "একবার যদি ভোট দেন, পাঁচ বছর হিসাব নেন!",
+    "en": "Vote once, and hold him to account for five years!"
+   },
+   {
+    "id": "mike_4",
+    "who": "sumon",
+    "bn": "মাইকের আওয়াজে বিরক্ত হইলে মাফ কইরা দিবেন, ভোটের আওয়াজে খুশি হইবেন!",
+    "en": "Forgive the loudspeaker noise, the sound of the vote will make you happy!"
+   }
+  ],
+  "song": [
+   {
+    "id": "song_1",
+    "who": "mitu",
+    "bn": "নিজামপুরের মাটি, নিজামপুরের মান, রহিম ভাইয়ের হাতে ভোট, হাসবে সারা গ্রাম!",
+    "en": "Nijampur's soil, Nijampur's pride, vote for Rahim bhai and the whole village smiles!"
+   },
+   {
+    "id": "song_2",
+    "who": "sumon",
+    "bn": "ঢোল বাজে ঢাক বাজে, ভোট দিবো সকাল সাঁঝে!",
+    "en": "The dhol beats, the drum beats, we will vote from dawn to dusk!"
+   },
+   {
+    "id": "song_3",
+    "who": "mitu",
+    "bn": "পাকা রাস্তা, শক্ত সেতু, সৎ মানুষের ভোট হোক হেতু!",
+    "en": "Paved roads, a strong bridge, let honesty be the reason for the vote!"
+   },
+   {
+    "id": "song_4",
+    "who": "villager",
+    "bn": "জিতবে রহিম, জিতবে আবার, নিজামপুরের নতুন বাহার!",
+    "en": "Rahim will win, he'll win again, Nijampur will bloom again!"
+   }
+  ],
+  "reactions": [
+   {
+    "id": "r_orebaba",
+    "who": "villager",
+    "bn": "ওরে বাবা রে!",
+    "en": "Oh my goodness!"
+   },
+   {
+    "id": "r_uff",
+    "who": "bolta",
+    "bn": "উফ! আমার নাক!",
+    "en": "Ouch! My nose!"
+   },
+   {
+    "id": "r_bachao",
+    "who": "bolta",
+    "bn": "বাঁচাও! আমি শান্তিপ্রিয়!",
+    "en": "Help! I'm peace-loving!"
+   },
+   {
+    "id": "r_police",
+    "who": "oc",
+    "bn": "এই থাম! পুলিশ!",
+    "en": "Hey, stop! Police!"
+   },
+   {
+    "id": "r_wow",
+    "who": "woman",
+    "bn": "বাহ, চেয়ারম্যান সাহেব তো দেখি হাঁটেনও!",
+    "en": "Wow, the chairman actually walks!"
+   },
+   {
+    "id": "r_vote",
+    "who": "villager",
+    "bn": "ভোট তো দিমু, চাও খাওয়াইবেন তো?",
+    "en": "I'll vote, but will you buy me tea?"
+   },
+   {
+    "id": "r_kalu",
+    "who": "villager",
+    "bn": "কালুর লোক আসতেছে, দোকান বন্ধ কর!",
+    "en": "Kalu's people are coming, shut the shop!"
+   },
+   {
+    "id": "r_rain",
+    "who": "woman",
+    "bn": "বৃষ্টি নামছে, ধান তোলো, ধান তোলো!",
+    "en": "Rain is coming, bring the paddy in!"
+   },
+   {
+    "id": "r_hello",
+    "who": "villager",
+    "bn": "রহিম ভাই, সালাম!",
+    "en": "Rahim bhai, salaam!"
+   },
+   {
+    "id": "r_road",
+    "who": "krishok",
+    "bn": "রাস্তাটা কবে হইবো চেয়ারম্যান সাহেব?",
+    "en": "When will the road be done, Chairman Saheb?"
+   },
+   {
+    "id": "r_kid",
+    "who": "boy",
+    "bn": "চাচা, চকলেট দেন!",
+    "en": "Uncle, give us chocolate!"
+   },
+   {
+    "id": "r_goat",
+    "who": "murobbi",
+    "bn": "বাহাদুর! আমার বাহাদুর!",
+    "en": "Bahadur! My Bahadur!"
+   }
+  ],
+  "crowd": [
+   {
+    "id": "crowd_cheer",
+    "who": "villager",
+    "bn": "রহিম ভাই এগিয়ে চলো, আমরা আছি তোমার সাথে!",
+    "en": "Rahim bhai forward, we are with you!"
+   },
+   {
+    "id": "crowd_chant",
+    "who": "sumon",
+    "bn": "জিতবে কে? রহিম ভাই! জিতবে কে? রহিম ভাই!",
+    "en": "Who will win? Rahim bhai! Who will win? Rahim bhai!"
+   },
+   {
+    "id": "crowd_boo",
+    "who": "bolta",
+    "bn": "ভুয়া! ভুয়া!",
+    "en": "Fake! Fake!"
+   }
+  ],
+  "speech": [
+   {
+    "id": "sp_road",
+    "who": "rahim",
+    "bn": "আমরা গড়বো পাকা রাস্তা, যাতে বর্ষায় কৃষকের পা কাদায় না আটকায়!",
+    "en": "We will build paved roads so no farmer's feet get stuck in monsoon mud!"
+   },
+   {
+    "id": "sp_school",
+    "who": "rahim",
+    "bn": "স্কুলের চাল হবে নতুন, ছাতা থাকবে বাড়িতে, বই থাকবে হাতে!",
+    "en": "The school gets a new roof, umbrellas stay at home, books stay in hand!"
+   },
+   {
+    "id": "sp_honest",
+    "who": "rahim",
+    "bn": "প্রতিটা টাকার হিসাব থাকবে ইউপি অফিসের দেয়ালে!",
+    "en": "Every taka will be accounted for on the UP office wall!"
+   },
+   {
+    "id": "sp_youth",
+    "who": "rahim",
+    "bn": "তরুণদের জন্য খেলার মাঠ, মেয়েদের জন্য নিরাপদ পথ!",
+    "en": "Playgrounds for the young, safe paths for our girls!"
+   },
+   {
+    "id": "sp_water",
+    "who": "rahim",
+    "bn": "প্রতি ওয়ার্ডে নিরাপদ পানি, আর্সেনিক মুক্ত নলকূপ!",
+    "en": "Safe water in every ward, arsenic-free tube-wells!"
+   },
+   {
+    "id": "sp_together",
+    "who": "rahim",
+    "bn": "নিজামপুর কারো একার না, নিজামপুর আমাদের সবার!",
+    "en": "Nijampur belongs to no one person, Nijampur belongs to us all!"
+   },
+   {
+    "id": "sp_gaffe1",
+    "who": "rahim",
+    "bn": "আমি জিতলে প্রত্যেক বাড়িতে একটা করে হেলিকপ্টার!",
+    "en": "If I win, a helicopter for every house!"
+   },
+   {
+    "id": "sp_gaffe2",
+    "who": "rahim",
+    "bn": "নদীর উপর সেতু না, নদীটাই সরিয়ে দিবো!",
+    "en": "Not a bridge over the river, I'll move the river itself!"
+   },
+   {
+    "id": "sp_gaffe3",
+    "who": "rahim",
+    "bn": "চাঁদেও একটা ইউনিয়ন পরিষদ খুলবো!",
+    "en": "I'll open a Union Parishad on the moon!"
+   }
+  ],
+  "side": [
+   {
+    "id": "tea_milk",
+    "who": "villager",
+    "bn": "মামা, এক কাপ দুধ চা, চিনি কম!",
+    "en": "One milk tea, less sugar!"
+   },
+   {
+    "id": "tea_red",
+    "who": "woman",
+    "bn": "একটা রং চা দেন, আদা দিয়া!",
+    "en": "A red tea please, with ginger!"
+   },
+   {
+    "id": "tea_lemon",
+    "who": "boy",
+    "bn": "লেবু চা! লেবু চা!",
+    "en": "Lemon tea! Lemon tea!"
+   },
+   {
+    "id": "tea_malai",
+    "who": "krishok",
+    "bn": "মালাই চা দেও, আজকা মন ভালো!",
+    "en": "Give me malai tea, I'm in a good mood today!"
+   },
+   {
+    "id": "fish_catch",
+    "who": "jele",
+    "bn": "ধরছে! ধরছে! বড় মাছ!",
+    "en": "Got one! Got one! A big fish!"
+   },
+   {
+    "id": "race_go",
+    "who": "hashem",
+    "bn": "রেডি, স্টেডি, প্যাডেল মারো!",
+    "en": "Ready, steady, pedal!"
+   },
+   {
+    "id": "goal",
+    "who": "boy",
+    "bn": "গোওওওল!",
+    "en": "Gooooal!"
+   },
+   {
+    "id": "caught",
+    "who": "oc",
+    "bn": "ধরা পড়ছো! চলো থানায়।",
+    "en": "Caught! Off to the station."
+   }
+  ],
+  "greet": [
+   {
+    "id": "g_elder_0",
+    "who": "elder",
+    "bn": "চেয়ারম্যান হইয়াও তুমি আমাগো রহিমই রইলা, বাবা!",
+    "en": "Chairman now, and still our own Rahim, son!"
+   },
+   {
+    "id": "g_elder_1",
+    "who": "elder",
+    "bn": "আসো, বুকে আসো! ঈদের মতো লাগতেছে।",
+    "en": "Come here, embrace me! It feels like Eid."
+   },
+   {
+    "id": "g_farmer_0",
+    "who": "krishok",
+    "bn": "হাত মিলাইলা, এখন কথাও রাখবা তো, চেয়ারম্যান সাব?",
+    "en": "You shook my hand. Now keep your word too, Chairman saab?"
+   },
+   {
+    "id": "g_farmer_1",
+    "who": "villager",
+    "bn": "আপনের হাত শক্ত, আমাগো ভরসাও শক্ত!",
+    "en": "A firm hand, and our trust is firm too!"
+   },
+   {
+    "id": "g_kid_0",
+    "who": "boy",
+    "bn": "চকলেট! চেয়ারম্যান চাচা জিন্দাবাদ!",
+    "en": "Chocolate! Long live Chairman Uncle!"
+   },
+   {
+    "id": "g_kid_1",
+    "who": "boy",
+    "bn": "আমারে একটা বেশি দেন, আমি ক্যাপ্টেন!",
+    "en": "Give me one extra, I am the captain!"
+   },
+   {
+    "id": "g_woman_0",
+    "who": "woman",
+    "bn": "ওয়ালাইকুম আসসালাম, চেয়ারম্যান ভাই। রাস্তাটা কিন্তু মনে রাখবেন।",
+    "en": "Walaikum assalam, Chairman bhai. Do remember the road."
+   },
+   {
+    "id": "g_rahim_0",
+    "who": "rahim",
+    "bn": "আসসালামু আলাইকুম! দোয়া রাখবেন।",
+    "en": "Assalamualaikum! Keep me in your prayers."
+   }
+  ]
+ }
+}

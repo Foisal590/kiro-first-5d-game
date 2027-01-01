@@ -1,3 +1,74 @@
+# UP Chairman: Godot 4 rebuild, session progress
+
+Branch `feat/godot-mobile`, PR into `main`. The Godot project lives in `godot/`. The old web version (`src/`, Vite, Three.js) is left untouched for reference. Each finished step is committed and pushed so a new session can continue from here.
+
+## How to resume
+
+Tools live outside the repo in `/projects/sandbox/.tools/` (each shell call gets a fresh `/tmp`, so nothing persists there):
+
+```bash
+T=/projects/sandbox/.tools
+# Godot 4.8 editor, self-contained mode (_sc_ file), web templates in editor_data/export_templates/4.8.stable/
+curl -sSL -o /tmp/g.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip && unzip -o -q /tmp/g.zip -d $T && touch $T/_sc_
+# ffmpeg static build: $T/ffmpeg, $T/ffprobe (johnvansickle.com release build)
+G=$T/Godot_v4.8-stable_linux.x86_64
+XDG_DATA_HOME=/tmp/xdg $G --headless --path godot --import          # import assets, prints script parse errors
+XDG_DATA_HOME=/tmp/xdg $G --headless --path godot -- --smoke        # scripted smoke test (see scripts/game/smoke.gd)
+$G --headless --path godot --export-release Web ../build/web/index.html
+```
+
+## Requirements (user brief plus live steering messages)
+
+- Godot 4 + GDScript, Android export ready (landscape, touch), web export ready. Stable 60 fps target on phones: low-poly, few draw calls, merged static meshes, MultiMesh, visibility ranges, pooling, no heavy shaders.
+- Name is **UP Chairman** (ইউপি চেয়ারম্যান) everywhere: title, menus, loading, posters, README.
+- Geography: **৪ নং নিজামপুর ইউনিয়ন পরিষদ**, thana **নাচোল**. Player home: **ইসলামপুর, ৯ নং ওয়ার্ড** (swapped with the web version, where Nijampur was ward 9). 11 villages: Islampur, Dogachi, Hatbakoil, Nijampur, Amritapur, Durgapur, Boro Bakoil, Gosaipur, Jagdoil, Laksmipur, Kendua. Map, signboards and dialogue use this.
+- Same content as the web version: 7 chapters (63 objectives), kolakuli / handshake / chocolate visits, sprint + stamina, swimming, fighting, police heat, vehicles (cycle, rickshaw, CNG, van, motorbike, nouka), side missions, lanterns, notes, 3 endings.
+- Map: full map screen, select any village/place, destination marker, route line along roads, distance, GPS arrow, mission markers.
+- Campaign chapters: election song plays in the background all the time, with miking (loudspeaker) lines.
+- Voices: fluent natural Bangla (edge-tts + ffmpeg), no halting, per-line emotion (rate/pitch/volume), funny delivery, QA'd with measurements, sample list below. Original generated voices only.
+- World checklist: 5D GTA-like village, clear graphics and animation, chairman in lungi + panjabi, rideable cycle / rickshaw / CNG / thela / gorur gari / motorbike / nouka (plus the miking van), monsoon (borsha) mud roads, Developers House with the **FS FOISAL IQBAL** sign, two-storey mud houses (dotola matir bari), kolakuli / handshake / chocolate for children **in every village**, sprint, swim, fights, long story, landscape 60 fps target. Full playable open world, not a card game.
+- Do not merge the PR without the owner's approval.
+- UI: premium, GTA-style but our own identity (see `godot/DESIGN.md`): cinematic village behind the menu, big chairman character, poster-style title, button animation, loading screen with village picture and tips, premium HUD. antislop rules apply; verify with screenshots.
+
+## Plan and status
+
+- [x] 0. Survey web version; export its content to `godot/data/*.json` (`scripts/godot/export-data.mjs`, one-time migration; the JSON is now the Godot source of truth and carries the geography edits).
+- [x] 1. Project skeleton: project.godot, export presets (Android + Web), fonts, autoloads, terrain data.
+- [ ] 2. World: terrain chunks, river/pond/flood, roads, villages, landmarks, signboards, trees, day/night, rain.
+- [ ] 3. Player, humanoid rig, camera, touch + keyboard controls, sprint, swim, jump.
+- [ ] 4. UI: theme, HUD, minimap, full map + GPS route, title, loading, pause, settings.
+- [ ] 5. Vehicles, traffic, parked vehicles, boats.
+- [ ] 6. NPCs, fights, police chase, village visits (kolakuli, handshake, chocolate).
+- [ ] 7. Story director, dialogue, chapter cards, notes, endings, save/load.
+- [ ] 8. Mini-games and side missions, lanterns.
+- [ ] 9. Voices regenerated with emotion + QA; campaign song and music.
+- [ ] 10. Performance pass, web export screenshots, README, PR.
+
+## Skills used
+
+- `godot-gdscript` (the catalogue id for the requested godot4-gdscript skill; targets Godot 4.x GDScript 2.0): typing, lifecycle, await patterns in every script.
+- `edge-tts`: voice generation workflow (step 9).
+- `antislop` + `antislop-ui`: design direction in `godot/DESIGN.md`, delivery gate for the UI (step 4, 10).
+
+## Decisions
+
+- Renderer: GL Compatibility for Android and Web (Vulkan drivers on cheap phones are the main crash/jank source; Web requires it anyway).
+- No physics engine for movement: analytic ground height from a baked grid (`data/terrain.bin`), static obstacles in a grid hash. Cheap on phones, same on every platform.
+- Static world merged into one vertex-coloured mesh per 100 m cell (near + far LOD via visibility ranges), one shared material.
+- Characters: one skinned mesh each (procedural rig, 11 bones, vertex colours), animation computed in code.
+
+## Voice QA samples
+
+(filled in by step 9)
+
+## Known issues
+
+(none yet)
+
+---
+
+# Web version log (legacy)
+
 # Village GTA — session progress
 
 Branch: `feat/graphics-upgrade` (PR into `main`). Each finished step is committed and pushed so a new session can continue from here.
