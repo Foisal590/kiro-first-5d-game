@@ -4,20 +4,37 @@ extends RefCounted
 ## (origin at ground level, front facing +z). World merges them into cell meshes.
 
 const C := {
-	"tin": Color("a9afb3"), "rust": Color("8c5a3c"), "tin_blue": Color("3e6fa8"), "tin_green": Color("3c8d5a"),
-	"tin_red": Color("b5473a"), "tin_pink": Color("d8788a"), "tin_teal": Color("3fa7a0"),
-	"mud": Color("b98a5e"), "mud_dark": Color("8e6642"), "lime": Color("e8dfcf"), "thatch": Color("c9a45c"),
-	"bamboo": Color("cdb478"), "bamboo_dark": Color("a8914f"), "brick": Color("a8553d"), "plaster": Color("e6dcc8"),
-	"plaster2": Color("d9c9a6"), "wood": Color("6b4a2e"), "door": Color("3b2a1e"), "window": Color("26303a"),
-	"trunk": Color("6e5138"), "palm_trunk": Color("8a7354"), "leaf": Color("3f7d3a"), "leaf_dark": Color("2c5f2e"),
-	"leaf_light": Color("6fa544"), "banana": Color("7cb342"), "bamboo_leaf": Color("7fa84a"), "straw": Color("d6b35c"),
-	"pump": Color("2e7d4f"), "concrete": Color("b9b4a8"), "paper": Color("f2e4c4"), "poster_red": Color("c3342b"),
-	"ink": Color("1b1511"), "marigold": Color("f2b134"), "white": Color("f4f1ea"), "green_trim": Color("2e6b3c"),
+	"tin": Color(Color("b3b8bb"), 0.7), "rust": Color(Color("94613f"), 0.7), "tin_blue": Color(Color("4a7bb5"), 0.7), "tin_green": Color(Color("449a63"), 0.7),
+	"tin_red": Color(Color("bf5142"), 0.7), "tin_pink": Color(Color("e0869a"), 0.7), "tin_teal": Color(Color("4cb3ab"), 0.7),
+	"mud": Color(Color("c29468"), 0.6), "mud_dark": Color(Color("97704b"), 0.6), "lime": Color(Color("eee6d6"), 0.9), "thatch": Color(Color("d3ae66"), 0.5),
+	"bamboo": Color(Color("d6bd82"), 0.4), "bamboo_dark": Color(Color("b09a58"), 0.2), "brick": Color(Color("b5604a"), 0.8), "plaster": Color(Color("ede3cf"), 0.9),
+	"plaster2": Color(Color("e0d1ae"), 0.9), "wood": Color(Color("7a5536"), 0.4), "door": Color(Color("4a3424"), 0.4), "window": Color("26303a"),
+	"trunk": Color(Color("7b5c41"), 0.2), "palm_trunk": Color(Color("94805f"), 0.2), "leaf": Color(Color("4b8a41"), 0.3), "leaf_dark": Color(Color("356b35"), 0.3),
+	"leaf_light": Color(Color("7bb24c"), 0.3), "banana": Color(Color("86be4a"), 0.3), "bamboo_leaf": Color(Color("8ab455"), 0.3), "straw": Color(Color("dcbb66"), 0.5),
+	"pump": Color("2e7d4f"), "concrete": Color(Color("c4beb2"), 0.9), "paper": Color("f2e4c4"), "poster_red": Color("c3342b"),
+	"ink": Color("1b1511"), "marigold": Color("f2b134"), "white": Color(Color("f4f1ea"), 0.9), "green_trim": Color(Color("2e6b3c"), 0.4),
 }
 
 
 static func _door(k: MeshKit, x: float, z: float, w: float, h: float, y0: float, col: Color) -> void:
 	k.box(Vector3(x, y0 + h * 0.5, z), Vector3(w, h, 0.06), col)
+	var fr: Color = C.wood.darkened(0.15)
+	k.box(Vector3(x - w * 0.5 - 0.05, y0 + h * 0.5, z + 0.02), Vector3(0.09, h + 0.08, 0.08), fr)
+	k.box(Vector3(x + w * 0.5 + 0.05, y0 + h * 0.5, z + 0.02), Vector3(0.09, h + 0.08, 0.08), fr)
+	k.box(Vector3(x, y0 + h + 0.05, z + 0.02), Vector3(w + 0.2, 0.09, 0.08), fr)
+	k.box(Vector3(x, y0 - 0.08, z + 0.2), Vector3(w + 0.3, 0.16, 0.4), C.concrete.darkened(0.1))
+
+
+## Window with wooden frame, bars and open shutters.
+static func _window(k: MeshKit, x: float, y: float, z: float, w: float, h: float) -> void:
+	k.box(Vector3(x, y, z), Vector3(w, h, 0.05), C.window)
+	var fr: Color = C.wood
+	k.box(Vector3(x, y + h * 0.5 + 0.04, z + 0.03), Vector3(w + 0.14, 0.07, 0.07), fr)
+	k.box(Vector3(x, y - h * 0.5 - 0.04, z + 0.05), Vector3(w + 0.2, 0.07, 0.12), fr)
+	for i in 4:
+		k.box(Vector3(x - w * 0.375 + i * w * 0.25, y, z + 0.03), Vector3(0.025, h, 0.025), Color("3a3f44"))
+	for s: float in [-1.0, 1.0]:
+		k.box(Vector3(x + s * (w * 0.5 + w * 0.26), y, z + 0.06), Vector3(w * 0.5, h, 0.04), C.tin_green.darkened(0.1))
 
 
 ## Tin house (chouchala hip roof), the most common village house.
@@ -28,7 +45,8 @@ static func tin_house(wall: Color, roof: Color, rng: RandomNumberGenerator) -> M
 	k.box(Vector3(0, 0.2, 0), Vector3(w + 0.5, 0.4, d + 0.5), C.mud_dark, 0.0, C.mud)
 	k.box(Vector3(0, 1.6, 0), Vector3(w, 2.4, d), wall)
 	_door(k, -w * 0.18, d * 0.5 + 0.03, 0.9, 1.8, 0.4, C.door)
-	k.box(Vector3(w * 0.25, 1.75, d * 0.5 + 0.03), Vector3(0.8, 0.7, 0.06), C.window)
+	_window(k, w * 0.27, 1.75, d * 0.5 + 0.03, 0.75, 0.65)
+	k.box(Vector3(0, 2.78, d * 0.5 + 0.02), Vector3(w + 0.1, 0.1, 0.1), C.wood)
 	k.hip(Vector3(0, 2.8, 0), w, d, 1.25, roof)
 	return k
 
@@ -41,7 +59,8 @@ static func mud_house(rng: RandomNumberGenerator, thatch := true) -> MeshKit:
 	k.box(Vector3(0, 0.25, 0), Vector3(w + 0.4, 0.5, d + 0.4), C.mud_dark)
 	k.box(Vector3(0, 1.45, 0), Vector3(w, 1.9, d), C.mud)
 	k.box(Vector3(0, 0.75, 0), Vector3(w + 0.02, 0.5, d + 0.02), C.lime)
-	_door(k, 0.0, d * 0.5 + 0.03, 0.85, 1.6, 0.5, C.door)
+	_door(k, -w * 0.15, d * 0.5 + 0.03, 0.85, 1.6, 0.5, C.door)
+	_window(k, w * 0.27, 1.55, d * 0.5 + 0.03, 0.55, 0.5)
 	k.gable(Vector3(0, 2.4, 0), w, d, 1.5, C.thatch if thatch else C.rust, 0.0, 0.55 if thatch else 0.35, C.mud)
 	return k
 
@@ -93,7 +112,7 @@ static func brick_house(rng: RandomNumberGenerator) -> MeshKit:
 	k.box(Vector3(0, 3.75, -d * 0.5 - 0.02), Vector3(w + 0.2, 0.5, 0.18), wall.darkened(0.08))
 	k.cyl(Vector3(w * 0.25, 3.5, -d * 0.2), 0.6, 0.6, 1.0, Color("2a2a2a"), 8)
 	_door(k, -w * 0.25, d * 0.5 + 0.03, 1.0, 2.1, 0.5, C.green_trim)
-	k.box(Vector3(w * 0.2, 1.9, d * 0.5 + 0.03), Vector3(1.2, 0.9, 0.06), C.window)
+	_window(k, w * 0.22, 1.9, d * 0.5 + 0.03, 1.1, 0.85)
 	return k
 
 
@@ -128,15 +147,21 @@ static func coconut(rng: RandomNumberGenerator, lod := false) -> MeshKit:
 	if lod:
 		k.blob(top, Vector3(2.6, 0.9, 2.6), C.leaf, 5, 2)
 		return k
-	var n := 8
+	var n := 11
 	for i in n:
 		var a := TAU * i / n + rng.randf() * 0.3
 		var dir := Vector3(cos(a), 0, sin(a))
-		var tip := top + dir * 3.2 + Vector3(0, -1.6, 0)
-		var midp := top + dir * 1.6 + Vector3(0, 0.35, 0)
-		var side := dir.cross(Vector3.UP) * 0.55
-		k.quad(top, midp + side, tip, midp - side, C.leaf if i % 2 == 0 else C.leaf_light)
-		k.quad(top, midp - side, tip, midp + side, C.leaf_dark)
+		var droop := rng.randf_range(1.2, 2.0)
+		var midp := top + dir * 1.5 + Vector3(0, 0.4, 0)
+		var far := top + dir * 2.7 + Vector3(0, -0.35 * droop, 0)
+		var tip := top + dir * 3.4 + Vector3(0, -1.2 * droop, 0)
+		var side := dir.cross(Vector3.UP) * 0.6
+		var c1: Color = C.leaf if i % 2 == 0 else C.leaf_light
+		k.quad(top, midp + side, far + side * 0.7, midp - side * 0.2, c1)
+		k.quad(top, midp - side * 0.2, far - side * 0.7, midp - side, c1.darkened(0.08))
+		k.tri(far + side * 0.7, tip, far - side * 0.7, c1.darkened(0.12))
+		k.quad(top, midp - side, far - side * 0.7, midp + side, C.leaf_dark)
+		k.tri(far - side * 0.7, tip, far + side * 0.7, C.leaf_dark)
 	k.blob(top + Vector3(0, -0.35, 0), Vector3(0.45, 0.35, 0.45), Color("7a5a2a"), 5, 2)
 	return k
 
@@ -185,11 +210,16 @@ static func mango(rng: RandomNumberGenerator, lod := false) -> MeshKit:
 	k.cyl(Vector3.ZERO, 0.38 * s, 0.26 * s, h, C.trunk, 5, false)
 	var col: Color = C.leaf_dark if rng.randf() < 0.6 else C.leaf
 	if lod:
-		k.blob(Vector3(0, h + 2.0 * s, 0), Vector3(3.4, 2.6, 3.4) * s, col, 5, 2)
+		k.blob(Vector3(0, h + 2.0 * s, 0), Vector3(3.4, 2.6, 3.4) * s, col, 6, 3, 0.15, rng.randi())
 		return k
-	k.blob(Vector3(0, h + 2.0 * s, 0), Vector3(3.2, 2.5, 3.2) * s, col, 7, 3, 0.15, rng.randi())
-	k.blob(Vector3(1.6 * s, h + 1.2 * s, 0.6 * s), Vector3(1.9, 1.6, 1.9) * s, col.lightened(0.06), 6, 3, 0.1, rng.randi())
-	k.blob(Vector3(-1.4 * s, h + 1.5 * s, -0.9 * s), Vector3(1.8, 1.5, 1.8) * s, col.darkened(0.05), 6, 3, 0.1, rng.randi())
+	for j in 2:
+		var a := rng.randf() * TAU
+		k.beam(Vector3(0, h * 0.8, 0), Vector3(cos(a) * 1.4 * s, h + 1.0 * s, sin(a) * 1.4 * s), 0.14 * s, C.trunk)
+	k.blob(Vector3(0, h + 2.1 * s, 0), Vector3(3.1, 2.5, 3.1) * s, col, 9, 4, 0.18, rng.randi())
+	k.blob(Vector3(1.7 * s, h + 1.3 * s, 0.6 * s), Vector3(1.9, 1.6, 1.9) * s, col.lightened(0.07), 8, 4, 0.15, rng.randi())
+	k.blob(Vector3(-1.5 * s, h + 1.6 * s, -0.9 * s), Vector3(1.8, 1.5, 1.8) * s, col.darkened(0.05), 8, 4, 0.15, rng.randi())
+	k.blob(Vector3(0.3 * s, h + 3.5 * s, -0.4 * s), Vector3(1.6, 1.2, 1.6) * s, col.lightened(0.12), 7, 3, 0.15, rng.randi())
+	k.blob(Vector3(-0.6 * s, h + 0.9 * s, 1.5 * s), Vector3(1.4, 1.1, 1.4) * s, col, 7, 3, 0.15, rng.randi())
 	return k
 
 

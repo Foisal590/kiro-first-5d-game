@@ -136,6 +136,13 @@ func live(hard: bool) -> Dictionary:
 		_choice_buttons(v, opts)
 		var a := await _wait_answer(6.0 if hard else 9.0, bar)
 		var ok := a >= 0 and ((a == 0) != flip)
+		if a >= 0:
+			_close()
+			var said_good := (a == 0) != flip
+			var line: Dictionary = {"bn": q.good[0] if said_good else q.bad[0], "en": q.good[1] if said_good else q.bad[1]}
+			var dur := Audio.voice(q.good_v if said_good else q.bad_v)
+			game.toast(line, maxf(1.5, dur))
+			await get_tree().create_timer(maxf(1.2, dur)).timeout
 		if ok:
 			good += 1
 			Audio.sfx("like", 0.7)

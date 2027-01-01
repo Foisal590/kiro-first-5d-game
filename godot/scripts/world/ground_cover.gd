@@ -4,8 +4,8 @@ extends Node3D
 ## laid on a grid that wraps with the camera, so the ground looks alive without placing
 ## hundreds of thousands of plants across the map.
 
-const CELL := 1.15
-const RADIUS_CELLS := 21
+var CELL := 0.9
+var RADIUS_CELLS := 24
 
 var grass: MultiMeshInstance3D
 var paddy: MultiMeshInstance3D
@@ -14,6 +14,9 @@ var _season := ""
 
 
 func _ready() -> void:
+	if GS.is_mobile or GS.settings.quality == "medium":
+		CELL = 1.05
+		RADIUS_CELLS = 19
 	grass = _make(_tuft_mesh(false), "Grass")
 	paddy = _make(_tuft_mesh(true), "Paddy")
 
@@ -41,7 +44,7 @@ func _make(mesh: Mesh, n: String) -> MultiMeshInstance3D:
 
 func _tuft_mesh(is_paddy: bool) -> ArrayMesh:
 	var k := MeshKit.new()
-	var blades := 7 if is_paddy else 5
+	var blades := 8 if is_paddy else 7
 	for i in blades:
 		var a := TAU * i / blades + 0.3
 		var lean := Vector3(cos(a), 0, sin(a)) * (0.16 if is_paddy else 0.12)
@@ -49,10 +52,12 @@ func _tuft_mesh(is_paddy: bool) -> ArrayMesh:
 		var base := Vector3(cos(a), 0, sin(a)) * 0.05
 		var side := Vector3(-sin(a), 0, cos(a)) * (0.035 if is_paddy else 0.045)
 		var tip := base + lean + Vector3(0, h, 0)
-		var dark := Color(0.55, 0.55, 0.55)
-		k.verts.append_array([base - side, base + side, tip])
-		k.norms.append_array([Vector3.UP, Vector3.UP, Vector3.UP])
-		k.cols.append_array([dark, dark, Color(1, 1, 1)])
+		var dark := Color(0.5, 0.52, 0.46)
+		var mid := base.lerp(tip, 0.5) + lean * 0.2
+		k.verts.append_array([base - side, base + side, mid, base - side, mid, mid - side * 0.6, mid - side * 0.6, mid, tip])
+		for q in 9:
+			k.norms.append(Vector3.UP)
+		k.cols.append_array([dark, dark, Color(0.8, 0.82, 0.76), dark, Color(0.8, 0.82, 0.76), Color(0.8, 0.82, 0.76), Color(0.8, 0.82, 0.76), Color(0.8, 0.82, 0.76), Color(1.08, 1.1, 1.0)])
 	return k.commit()
 
 

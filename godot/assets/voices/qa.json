@@ -275,6 +275,30 @@
   "long_pauses": [],
   "text": "হুম। এই কথা কালুও কইছিলো।"
  },
+ "c1_murobbi_ch0": {
+  "speaker": "rahim",
+  "voice": "bn-BD-PradeepNeural",
+  "rate": 12,
+  "pitch": 0,
+  "vol": 0,
+  "emotion": "neutral",
+  "dur": 2.66,
+  "chars_per_s": 12.4,
+  "long_pauses": [],
+  "text": "চাচা, আমি মানুষের পাহারাদার হবো, মালিক না।"
+ },
+ "c1_murobbi_ch1": {
+  "speaker": "rahim",
+  "voice": "bn-BD-PradeepNeural",
+  "rate": 12,
+  "pitch": 0,
+  "vol": 0,
+  "emotion": "neutral",
+  "dur": 1.99,
+  "chars_per_s": 11.0,
+  "long_pauses": [],
+  "text": "আগে জিতি চাচা, পরে দেখা যাবে।"
+ },
  "c1_sumon_0": {
   "speaker": "sumon",
   "voice": "bn-BD-PradeepNeural",
@@ -431,6 +455,30 @@
   "long_pauses": [],
   "text": "দাদা, সেতুটা যেকোনো দিন পইড়া যাইবো। আমার নৌকা এখন সেতুর চেয়ে বেশি নিরাপদ!"
  },
+ "c2_jele_ch0": {
+  "speaker": "rahim",
+  "voice": "bn-BD-PradeepNeural",
+  "rate": 12,
+  "pitch": 0,
+  "vol": 0,
+  "emotion": "neutral",
+  "dur": 2.66,
+  "chars_per_s": 10.1,
+  "long_pauses": [],
+  "text": "নতুন পাকা সেতু হবে, দাদা। কথা দিলাম।"
+ },
+ "c2_jele_ch1": {
+  "speaker": "rahim",
+  "voice": "bn-BD-PradeepNeural",
+  "rate": 12,
+  "pitch": 0,
+  "vol": 0,
+  "emotion": "neutral",
+  "dur": 3.6,
+  "chars_per_s": 10.8,
+  "long_pauses": [],
+  "text": "সেতু বড় খরচ, দাদা। পারলে করবো, না পারলে সত্যি বলবো।"
+ },
  "c2_krishok_0": {
   "speaker": "krishok",
   "voice": "bn-IN-BashkarNeural",
@@ -442,6 +490,30 @@
   "chars_per_s": 13.1,
   "long_pauses": [],
   "text": "রহিম মিয়া, আমার ক্ষেতে যাওয়ার রাস্তা বর্ষায় নদী হইয়া যায়। রাস্তা পাকা করবা?"
+ },
+ "c2_krishok_ch0": {
+  "speaker": "rahim",
+  "voice": "bn-BD-PradeepNeural",
+  "rate": 19,
+  "pitch": 4,
+  "vol": 5,
+  "emotion": "excited",
+  "dur": 2.88,
+  "chars_per_s": 11.8,
+  "long_pauses": [],
+  "text": "অবশ্যই! প্রথম বছরেই পাকা রাস্তা, কথা দিলাম।"
+ },
+ "c2_krishok_ch1": {
+  "speaker": "rahim",
+  "voice": "bn-BD-PradeepNeural",
+  "rate": 12,
+  "pitch": 0,
+  "vol": 0,
+  "emotion": "neutral",
+  "dur": 3.19,
+  "chars_per_s": 11.9,
+  "long_pauses": [],
+  "text": "চেষ্টা করবো চাচা, বাজেট দেখে। মিথ্যা কথা দিবো না।"
  },
  "c2_nani_0": {
   "speaker": "nani",
@@ -466,6 +538,30 @@
   "chars_per_s": 11.5,
   "long_pauses": [],
   "text": "ছাতা ধরে পড়া, এটা তো নতুন সিলেবাস!"
+ },
+ "c2_nani_ch0": {
+  "speaker": "rahim",
+  "voice": "bn-BD-PradeepNeural",
+  "rate": 12,
+  "pitch": 0,
+  "vol": 0,
+  "emotion": "neutral",
+  "dur": 2.62,
+  "chars_per_s": 13.8,
+  "long_pauses": [],
+  "text": "নানি, চেয়ারম্যান হলে স্কুলের নতুন চাল দিবো।"
+ },
+ "c2_nani_ch1": {
+  "speaker": "rahim",
+  "voice": "bn-BD-PradeepNeural",
+  "rate": 12,
+  "pitch": 0,
+  "vol": 0,
+  "emotion": "neutral",
+  "dur": 2.47,
+  "chars_per_s": 11.3,
+  "long_pauses": [],
+  "text": "নানি, আগে হিসাব দেখি, তারপর কথা দিবো।"
  },
  "c2_plan_0": {
   "speaker": "sumon",
@@ -526,6 +622,30 @@
   "chars_per_s": 11.7,
   "long_pauses": [],
   "text": "রহিম, আমাদের ওয়ার্ডে নলকূপের পানিতে আর্সেনিক। মানুষ পুকুরের পানি খায়।"
+ },
+ "c2_ward1_ch0": {
+  "speaker": "rahim",
+  "voice": "bn-BD-PradeepNeural",
+  "rate": 12,
+  "pitch": 0,
+  "vol": 0,
+  "emotion": "neutral",
+  "dur": 2.86,
+  "chars_per_s": 11.6,
+  "long_pauses": [],
+  "text": "স্যার, নিরাপদ গভীর নলকূপ বসাবো, কথা দিলাম।"
+ },
+ "c2_ward1_ch1": {
+  "speaker": "rahim",
+  "voice": "bn-BD-PradeepNeural",
+  "rate": 12,
+  "pitch": 0,
+  "vol": 0,
+  "emotion": "neutral",
+  "dur": 2.95,
+  "chars_per_s": 12.9,
+  "long_pauses": [],
+  "text": "স্যার, পানি পরীক্ষা করাবো আগে, তারপর পরিকল্পনা।"
  },
  "c2_ward3_0": {
   "speaker": "villager",
@@ -815,6 +935,42 @@
   "long_pauses": [],
   "text": "তাইলে তোমার আর কালুর মধ্যে পার্থক্য কী রইলো?"
  },
+ "c3_salish_ch0": {
+  "speaker": "rahim",
+  "voice": "bn-BD-PradeepNeural",
+  "rate": 12,
+  "pitch": 0,
+  "vol": 0,
+  "emotion": "neutral",
+  "dur": 3.5,
+  "chars_per_s": 13.4,
+  "long_pauses": [],
+  "text": "দুই পক্ষই ক্ষতিপূরণ দিবে। হাশেম মামার কেটলি আমি কিনে দিবো।"
+ },
+ "c3_salish_ch1": {
+  "speaker": "rahim",
+  "voice": "bn-BD-PradeepNeural",
+  "rate": 12,
+  "pitch": 0,
+  "vol": 0,
+  "emotion": "neutral",
+  "dur": 2.42,
+  "chars_per_s": 9.9,
+  "long_pauses": [],
+  "text": "সব দোষ কালুর। ওকে জরিমানা করেন।"
+ },
+ "c3_salish_ch2": {
+  "speaker": "rahim",
+  "voice": "bn-BD-PradeepNeural",
+  "rate": 12,
+  "pitch": 0,
+  "vol": 0,
+  "emotion": "neutral",
+  "dur": 2.45,
+  "chars_per_s": 11.4,
+  "long_pauses": [],
+  "text": "সালিশ লাগবে না, হাত-পা আছে, দেখে নিবো।"
+ },
  "c3_thana_0": {
   "speaker": "oc",
   "voice": "bn-IN-BashkarNeural",
@@ -886,6 +1042,30 @@
   "chars_per_s": 10.8,
   "long_pauses": [],
   "text": "বাহ! আপনার মতো নাগরিক থাকলে দেশ... মানে থানা এগিয়ে যাবে।"
+ },
+ "c3_thana_ch0": {
+  "speaker": "rahim",
+  "voice": "bn-BD-PradeepNeural",
+  "rate": 8,
+  "pitch": -1,
+  "vol": -3,
+  "emotion": "sad",
+  "dur": 3.34,
+  "chars_per_s": 10.2,
+  "long_pauses": [],
+  "text": "খরচাপাতি মানে ঘুষ? দুঃখিত, আইনের পথেই যাবো।"
+ },
+ "c3_thana_ch1": {
+  "speaker": "rahim",
+  "voice": "bn-BD-PradeepNeural",
+  "rate": 12,
+  "pitch": 0,
+  "vol": 0,
+  "emotion": "neutral",
+  "dur": 2.18,
+  "chars_per_s": 11.9,
+  "long_pauses": [],
+  "text": "নেন দশ হাজার। তাড়াতাড়ি ছাড়েন।"
  },
  "c4_after_0": {
   "speaker": "villager",
@@ -1175,6 +1355,42 @@
   "long_pauses": [],
   "text": "রেকর্ড? আমি তো খালি মিষ্টির কথা কইছিলাম! মিষ্টি... মিষ্টি খুব ভালো জিনিস!"
  },
+ "c6_contractor_ch0": {
+  "speaker": "rahim",
+  "voice": "bn-BD-PradeepNeural",
+  "rate": 12,
+  "pitch": 0,
+  "vol": 0,
+  "emotion": "neutral",
+  "dur": 2.42,
+  "chars_per_s": 12.4,
+  "long_pauses": [],
+  "text": "খামটা রাখেন... আচ্ছা দেন, কাউকে বলবেন না।"
+ },
+ "c6_contractor_ch1": {
+  "speaker": "rahim",
+  "voice": "bn-BD-PradeepNeural",
+  "rate": 12,
+  "pitch": 0,
+  "vol": 0,
+  "emotion": "neutral",
+  "dur": 2.98,
+  "chars_per_s": 11.8,
+  "long_pauses": [],
+  "text": "মিষ্টি ফেরত নেন, খামও। টেন্ডার হবে খোলাখুলি।"
+ },
+ "c6_contractor_ch2": {
+  "speaker": "rahim",
+  "voice": "bn-BD-PradeepNeural",
+  "rate": 12,
+  "pitch": 0,
+  "vol": 0,
+  "emotion": "neutral",
+  "dur": 3.31,
+  "chars_per_s": 12.7,
+  "long_pauses": [],
+  "text": "আপনার কথাগুলো মোবাইলে রেকর্ড হইছে। দুদকে পাঠাচ্ছি।"
+ },
  "c6_flood_0": {
   "speaker": "murobbi",
   "voice": "bn-BD-PradeepNeural",
@@ -1294,6 +1510,30 @@
   "chars_per_s": 11.2,
   "long_pauses": [],
   "text": "ভাই... আমি পাহারা দিবো না। আপনে একাই যান।"
+ },
+ "c7_conscience_ch0": {
+  "speaker": "rahim",
+  "voice": "bn-BD-PradeepNeural",
+  "rate": 12,
+  "pitch": 0,
+  "vol": 0,
+  "emotion": "neutral",
+  "dur": 2.74,
+  "chars_per_s": 12.8,
+  "long_pauses": [],
+  "text": "টাকা ফেরত দিবো, দুদকের কাছে সব স্বীকার করবো।"
+ },
+ "c7_conscience_ch1": {
+  "speaker": "rahim",
+  "voice": "bn-BD-PradeepNeural",
+  "rate": 12,
+  "pitch": 0,
+  "vol": 0,
+  "emotion": "neutral",
+  "dur": 2.38,
+  "chars_per_s": 13.9,
+  "long_pauses": [],
+  "text": "রাতে অফিসে গিয়ে কাগজগুলো সরিয়ে ফেলবো।"
  },
  "c7_dudok_0": {
   "speaker": "dudok",
@@ -1702,6 +1942,150 @@
   "chars_per_s": 11.6,
   "long_pauses": [],
   "text": "নিজামপুরের নয়নমণি, চায়ের কাপে ভোট দিন আপনি!"
+ },
+ "live_0_bad": {
+  "speaker": "mitu",
+  "voice": "bn-BD-NabanitaNeural",
+  "rate": 25,
+  "pitch": 10,
+  "vol": 5,
+  "emotion": "excited",
+  "dur": 1.46,
+  "chars_per_s": 10.9,
+  "long_pauses": [],
+  "text": "যে বলছে সে নিজেই চোর!"
+ },
+ "live_0_good": {
+  "speaker": "mitu",
+  "voice": "bn-BD-NabanitaNeural",
+  "rate": 18,
+  "pitch": 6,
+  "vol": 0,
+  "emotion": "neutral",
+  "dur": 2.9,
+  "chars_per_s": 10.3,
+  "long_pauses": [],
+  "text": "না, এটা এডিট করা ছবি। আসল কাগজ দেখাচ্ছি।"
+ },
+ "live_1_bad": {
+  "speaker": "mitu",
+  "voice": "bn-BD-NabanitaNeural",
+  "rate": 27,
+  "pitch": 10,
+  "vol": 5,
+  "emotion": "excited",
+  "dur": 1.85,
+  "chars_per_s": 10.8,
+  "long_pauses": [],
+  "text": "কালকেই! ইনশাআল্লাহ পরশু!"
+ },
+ "live_1_good": {
+  "speaker": "mitu",
+  "voice": "bn-BD-NabanitaNeural",
+  "rate": 18,
+  "pitch": 6,
+  "vol": 0,
+  "emotion": "neutral",
+  "dur": 2.4,
+  "chars_per_s": 12.5,
+  "long_pauses": [],
+  "text": "বাজেট পাশ হলে, হিসাব সবাই দেখতে পাবেন।"
+ },
+ "live_2_bad": {
+  "speaker": "mitu",
+  "voice": "bn-BD-NabanitaNeural",
+  "rate": 25,
+  "pitch": 10,
+  "vol": 5,
+  "emotion": "excited",
+  "dur": 1.54,
+  "chars_per_s": 12.4,
+  "long_pauses": [],
+  "text": "ভোট দিলে সারাজীবন ফ্রি!"
+ },
+ "live_2_good": {
+  "speaker": "mitu",
+  "voice": "bn-BD-NabanitaNeural",
+  "rate": 25,
+  "pitch": 10,
+  "vol": 5,
+  "emotion": "excited",
+  "dur": 2.09,
+  "chars_per_s": 13.9,
+  "long_pauses": [],
+  "text": "চা ফ্রি না, কিন্তু আড্ডা সবসময় ফ্রি!"
+ },
+ "live_3_bad": {
+  "speaker": "mitu",
+  "voice": "bn-BD-NabanitaNeural",
+  "rate": 25,
+  "pitch": 10,
+  "vol": 5,
+  "emotion": "excited",
+  "dur": 1.82,
+  "chars_per_s": 13.7,
+  "long_pauses": [],
+  "text": "আইফোন ৫০ প্রো ম্যাক্স আল্ট্রা!"
+ },
+ "live_3_good": {
+  "speaker": "mitu",
+  "voice": "bn-BD-NabanitaNeural",
+  "rate": 25,
+  "pitch": 10,
+  "vol": 5,
+  "emotion": "excited",
+  "dur": 2.18,
+  "chars_per_s": 14.7,
+  "long_pauses": [],
+  "text": "ফোন না, প্রশ্ন করেন ইউনিয়নের কাজ নিয়ে!"
+ },
+ "live_4_bad": {
+  "speaker": "mitu",
+  "voice": "bn-BD-NabanitaNeural",
+  "rate": 25,
+  "pitch": 10,
+  "vol": 5,
+  "emotion": "excited",
+  "dur": 1.44,
+  "chars_per_s": 12.5,
+  "long_pauses": [],
+  "text": "সবাইকে একটা করে শাড়ি!"
+ },
+ "live_4_good": {
+  "speaker": "mitu",
+  "voice": "bn-BD-NabanitaNeural",
+  "rate": 18,
+  "pitch": 6,
+  "vol": 0,
+  "emotion": "neutral",
+  "dur": 3.5,
+  "chars_per_s": 12.8,
+  "long_pauses": [],
+  "text": "নিরাপদ রাস্তা, আলো আর সংরক্ষিত আসনের সদস্যদের সাথে কাজ।"
+ },
+ "live_5_bad": {
+  "speaker": "mitu",
+  "voice": "bn-BD-NabanitaNeural",
+  "rate": 25,
+  "pitch": 10,
+  "vol": 5,
+  "emotion": "excited",
+  "dur": 1.39,
+  "chars_per_s": 11.5,
+  "long_pauses": [],
+  "text": "কালু তো ছাগল চেনে না!"
+ },
+ "live_5_good": {
+  "speaker": "mitu",
+  "voice": "bn-BD-NabanitaNeural",
+  "rate": 18,
+  "pitch": 6,
+  "vol": 0,
+  "emotion": "neutral",
+  "dur": 3.26,
+  "chars_per_s": 13.5,
+  "long_pauses": [],
+  "text": "আমি এই পুকুরে সাঁতার শিখেছি। চলুন পুকুরপাড়ে দেখা করি।"
  },
  "meme_cha": {
   "speaker": "hashem",

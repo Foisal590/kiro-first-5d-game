@@ -10,12 +10,14 @@ uniform vec3 top_tint : source_color = vec3(1.0);
 uniform vec3 bottom_tint : source_color = vec3(1.0);
 uniform vec3 hair_tint : source_color = vec3(1.0);
 uniform float wet = 0.0;
+global uniform float char_lift;
 void fragment() {
 	float z = COLOR.a;
 	vec3 t = z > 0.87 ? vec3(1.0) : (z > 0.62 ? top_tint : (z > 0.37 ? bottom_tint : (z > 0.12 ? hair_tint : vec3(1.0))));
 	ALBEDO = COLOR.rgb * t * (1.0 - wet * 0.22);
-	ROUGHNESS = mix(0.8, 0.38, wet);
-	SPECULAR = 0.3;
+	ROUGHNESS = mix(0.72, 0.38, wet);
+	SPECULAR = 0.32;
+	EMISSION = ALBEDO * char_lift;
 }
 """
 const USED := ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head", "clavicle_l", "clavicle_r",
@@ -24,6 +26,11 @@ const USED := ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head", 
 const FINGERS := ["index", "middle", "ring", "pinky"]
 
 static var _scenes: Dictionary = {}
+
+
+## Lifts character shading so faces and dark skin never read as black silhouettes.
+static func set_lift(v: float) -> void:
+	RenderingServer.global_shader_parameter_set("char_lift", v)
 static var _shader: Shader
 static var _shadow_mesh: QuadMesh
 
@@ -52,6 +59,12 @@ var _arm_down := 0.75
 var _finger_axes: Dictionary = {}
 var _acc := 0.0
 var _frame := 0
+## Limb targets in this model's local space (foot_l, foot_r, hand_l, hand_r), set by vehicles.
+var ik: Dictionary = {}
+var pedal_phase := 0.0
+var _rest_g: Dictionary = {}
+const IK_BONES := ["pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r", "thigh_l", "thigh_r", "calf_l", "calf_r",
+	"foot_l", "foot_r", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r"]
 
 
 static func create(kind_id: String, tints: Dictionary = {}, lod := false) -> Humanoid:
@@ -77,7 +90,7 @@ func _build(tints: Dictionary, lod: bool) -> void:
 	for k in tints:
 		mat.set_shader_parameter(k, tints[k])
 	body.material_override = mat
-	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if GS.settings.quality != "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.visibility_range_end = 70.0
 	for b in USED:
 		var i := skel.find_bone(b)
@@ -92,6 +105,8 @@ func _build(tints: Dictionary, lod: bool) -> void:
 				if i >= 0:
 					_bones[n] = i
 					_cur[n] = Vector3.ZERO
+	for b in IK_BONES:
+		_rest_g[b] = skel.get_bone_global_rest(_bones[b]).origin
 	var ua := skel.get_bone_global_rest(_bones.upperarm_l).origin
 	var hd := skel.get_bone_global_rest(_bones.hand_l).origin
 	_arm_down = maxf(0.0, (hd - ua).normalized().angle_to(Vector3.DOWN) - 0.13)
@@ -135,6 +150,65 @@ func _make_shadow() -> void:
 	shadow.position.y = 0.04
 	shadow.visibility_range_end = 45.0
 	add_child(shadow)
+
+
+## Rest position of the pelvis joint in model space (vehicles seat the rider by it).
+func pelvis_rest() -> Vector3:
+	return _rest_g.pelvis
+
+
+func _q(b: String) -> Quaternion:
+	return Quaternion.from_euler(_cur[b])
+
+
+## Two-bone IK: rotates upper and lower so the end joint reaches `target`, bending toward `pole`.
+func _limb(u: String, l: String, e: String, root: Vector3, rp: Quaternion, target: Vector3, pole: Vector3) -> Quaternion:
+	var a: float = (_rest_g[l] - _rest_g[u]).length()
+	var b: float = (_rest_g[e] - _rest_g[l]).length()
+	var to := target - root
+	var c := clampf(to.length(), 0.05, a + b - 0.003)
+	var dirv := to.normalized()
+	var ca := clampf((a * a + c * c - b * b) / (2.0 * a * c), -1.0, 1.0)
+	var perp := (pole - dirv * pole.dot(dirv)).normalized()
+	var mid := root + (dirv * ca + perp * sqrt(maxf(0.0, 1.0 - ca * ca))) * a
+	var endp := root + dirv * c
+	var du: Vector3 = (_rest_g[l] - _rest_g[u]).normalized()
+	var dl: Vector3 = (_rest_g[e] - _rest_g[l]).normalized()
+	var lu := Quaternion(du, (rp.inverse() * (mid - root)).normalized())
+	var ru := rp * lu
+	var ll := Quaternion(dl, (ru.inverse() * (endp - mid)).normalized())
+	skel.set_bone_pose_rotation(_bones[u], lu)
+	skel.set_bone_pose_rotation(_bones[l], ll)
+	return ru * ll
+
+
+func _apply_ik(bob: float) -> void:
+	if ik.is_empty():
+		return
+	var pel: Vector3 = _rest_g.pelvis + Vector3(0, bob, 0)
+	var r_pel := _q("pelvis")
+	for s: String in ["l", "r"]:
+		var key := "foot_" + s
+		if ik.has(key):
+			var hip: Vector3 = pel + r_pel * (_rest_g["thigh_" + s] - _rest_g.pelvis)
+			var side := 1.0 if s == "l" else -1.0
+			var rl := _limb("thigh_" + s, "calf_" + s, "foot_" + s, hip, r_pel, ik[key], Vector3(0.18 * side, 0.1, 1.0))
+			skel.set_bone_pose_rotation(_bones["foot_" + s], rl.inverse())
+	if ik.has("hand_l") or ik.has("hand_r"):
+		var r1 := r_pel * _q("spine_01")
+		var p1: Vector3 = pel + r_pel * (_rest_g.spine_01 - _rest_g.pelvis)
+		var r2 := r1 * _q("spine_02")
+		var p2: Vector3 = p1 + r1 * (_rest_g.spine_02 - _rest_g.spine_01)
+		var r3 := r2 * _q("spine_03")
+		var p3: Vector3 = p2 + r2 * (_rest_g.spine_03 - _rest_g.spine_02)
+		for s: String in ["l", "r"]:
+			var key := "hand_" + s
+			if not ik.has(key):
+				continue
+			var pc: Vector3 = p3 + r3 * (_rest_g["clavicle_" + s] - _rest_g.spine_03)
+			var sh: Vector3 = pc + r3 * (_rest_g["upperarm_" + s] - _rest_g["clavicle_" + s])
+			var side := 1.0 if s == "l" else -1.0
+			_limb("upperarm_" + s, "lowerarm_" + s, "hand_" + s, sh, r3, ik[key], Vector3(0.55 * side, -0.45, -0.7))
 
 
 func set_tints(tints: Dictionary) -> void:
@@ -264,7 +338,19 @@ func _pose(dt: float) -> void:
 				t.thigh_r = Vector3(-0.35 - 0.3 * s, 0, -0.25)
 				t.calf_l = Vector3(0.7 + 0.4 * s, 0, 0)
 				t.calf_r = Vector3(0.7 + 0.4 * s, 0, 0)
-		"pedal", "drive", "ride", "row", "sit", "carry":
+		"carry":
+			phase += dt * TAU * (0.55 + 0.45 * a) * 0.9 if spd > 0.05 else 0.0
+			var s := sin(phase)
+			var stride := 0.4 * a
+			t.thigh_l = Vector3(-s * stride - 0.15, 0, 0.02)
+			t.thigh_r = Vector3(s * stride - 0.15, 0, -0.02)
+			t.calf_l = Vector3(0.15 + 0.6 * maxf(0.0, cos(phase)) * a, 0, 0)
+			t.calf_r = Vector3(0.15 + 0.6 * maxf(0.0, -cos(phase)) * a, 0, 0)
+			t.spine_01 = Vector3(0.38, 0, 0)
+			t.neck_01 = Vector3(-0.3, 0, 0)
+			bob = -0.03 - 0.015 * absf(s) * a
+			grip = 1.0
+		"pedal", "drive", "ride", "row", "sit":
 			phase += dt * TAU * clampf(spd / 2.5, 0.0, 1.6)
 			var s := sin(phase)
 			var c := cos(phase)
@@ -278,11 +364,11 @@ func _pose(dt: float) -> void:
 			t.lowerarm_r = Vector3(-0.9, 0, 0)
 			match state:
 				"pedal":
-					t.thigh_l = Vector3(-1.15 + 0.4 * s, 0, 0.05)
-					t.thigh_r = Vector3(-1.15 - 0.4 * s, 0, -0.05)
-					t.calf_l = Vector3(1.15 - 0.45 * c, 0, 0)
-					t.calf_r = Vector3(1.15 + 0.45 * c, 0, 0)
-					t.spine_01 = Vector3(0.28, 0.04 * s, 0)
+					var pc := sin(pedal_phase)
+					t.pelvis = Vector3(0.12, 0.05 * pc, 0.035 * pc)
+					t.spine_01 = Vector3(0.22, -0.03 * pc, -0.02 * pc)
+					t.spine_02 = Vector3(0.1, 0, 0)
+					t.neck_01 = Vector3(-0.22, 0, 0)
 					t.upperarm_l = Vector3(-0.95, 0, -dn + 0.3)
 					t.upperarm_r = Vector3(-0.95, 0, dn - 0.3)
 					t.lowerarm_l = Vector3(-0.35, 0, 0)
@@ -301,6 +387,10 @@ func _pose(dt: float) -> void:
 						t.calf_r = Vector3(1.3, 0, 0)
 					grip = 1.0
 				"row":
+					t.thigh_l = Vector3(-0.25, 0, 0.12)
+					t.thigh_r = Vector3(-0.05, 0, -0.12)
+					t.calf_l = Vector3(0.4, 0, 0)
+					t.calf_r = Vector3(0.15, 0, 0)
 					t.spine_01 = Vector3(0.2 + 0.25 * s, 0, 0)
 					t.upperarm_l = Vector3(-0.8 - 0.45 * s, 0, -dn + 0.3)
 					t.upperarm_r = Vector3(-0.8 - 0.45 * s, 0, dn - 0.3)
@@ -333,6 +423,7 @@ func _pose(dt: float) -> void:
 		_cur[b] = cur
 		skel.set_bone_pose_rotation(_bones[b], Quaternion.from_euler(cur))
 	skel.set_bone_pose_position(_bones.pelvis, _rest_pos.pelvis + Vector3(0, bob, 0))
+	_apply_ik(bob)
 	_fingers(grip if action == "" else maxf(grip, _action_grip()))
 
 

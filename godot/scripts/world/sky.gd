@@ -5,15 +5,15 @@ extends Node3D
 
 # hour, zenith, horizon, light colour, light energy, ambient colour, ambient energy
 const KEYS := [
-	[0.0, "0b1026", "1c2340", "8fa3c8", 0.18, "2a3550", 0.38],
-	[5.0, "1c2145", "6b5a7a", "ff9c6b", 0.25, "4a4560", 0.45],
-	[6.5, "4a78b8", "f2b48a", "ffb070", 0.85, "9a8a8a", 0.6],
-	[9.0, "3f7fd0", "bcd6ea", "fff1d6", 1.25, "a8b8c8", 0.8],
-	[13.0, "3a78cf", "c8dcec", "fff6e6", 1.35, "b0c0d0", 0.85],
-	[16.5, "4a74c0", "f0c890", "ffc27a", 1.15, "c0a890", 0.75],
-	[18.0, "35406e", "e7895a", "ff8a50", 0.55, "8a6a70", 0.55],
-	[19.5, "121836", "3b3258", "8fa3c8", 0.18, "303656", 0.4],
-	[24.0, "0b1026", "1c2340", "8fa3c8", 0.18, "2a3550", 0.38],
+	[0.0, "1c2750", "3a4878", "b4c6ea", 0.5, "6a7aa6", 0.82],
+	[5.0, "2c3668", "8e7496", "ffb48c", 0.55, "8a80a0", 0.82],
+	[6.5, "5d8dd2", "f6c4a0", "ffca96", 1.0, "b4a6a4", 0.72],
+	[9.0, "4d91e2", "b4d0ea", "fff3de", 1.3, "b4c4d6", 0.74],
+	[13.0, "488de2", "bcd6ee", "fff8ec", 1.4, "bac8d8", 0.76],
+	[16.5, "5888d2", "f2d2a2", "ffd090", 1.3, "ccb8a2", 0.74],
+	[18.0, "4c558c", "f2a474", "ffa066", 0.9, "a88a94", 0.86],
+	[19.5, "25305c", "52507a", "b4c6ea", 0.5, "62709c", 0.82],
+	[24.0, "1c2750", "3a4878", "b4c6ea", 0.5, "6a7aa6", 0.82],
 ]
 const DOME_SHADER := """
 shader_type spatial;
@@ -66,13 +66,14 @@ func _ready() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_white = 6.0
+	env.tonemap_white = 3.4
+	env.tonemap_exposure = 1.0
 	env.fog_enabled = true
 	env.fog_density = 0.0026
 	env.fog_sky_affect = 0.0
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.08
-	env.adjustment_contrast = 1.04
+	env.adjustment_saturation = 1.12
+	env.adjustment_contrast = 1.06
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -104,8 +105,12 @@ func _ready() -> void:
 
 func apply_quality() -> void:
 	var q: String = GS.settings.quality
-	sun.shadow_enabled = q == "high"
+	sun.shadow_enabled = q != "low"
+	sun.directional_shadow_max_distance = 45.0 if q == "high" else 26.0
+	sun.shadow_blur = 1.5
 	env.glow_enabled = q == "high"
+	env.glow_intensity = 0.35
+	env.glow_bloom = 0.05
 	rain.amount = 520 if q == "high" else (360 if q == "medium" else 220)
 
 
@@ -201,7 +206,9 @@ func _process(delta: float) -> void:
 	env.ambient_light_energy = ae + flash * 1.5
 	env.background_color = hor
 	env.fog_light_color = hor
-	env.fog_density = 0.0024 + fog_level * 0.012 + wet * 0.004
+	env.fog_density = (0.0014 if day else 0.0022) + fog_level * 0.012 + wet * 0.004
+	MeshKit.set_lift(0.02 if day and wet < 0.5 else 0.11)
+	Humanoid.set_lift(0.09 if day else 0.24)
 	dome_mat.set_shader_parameter("zenith", zen)
 	dome_mat.set_shader_parameter("horizon", hor)
 	dome_mat.set_shader_parameter("sun_dir", sp)

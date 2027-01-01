@@ -168,12 +168,12 @@ func commit(mesh: ArrayMesh = null) -> ArrayMesh:
 	return m
 
 
-static var _mat: StandardMaterial3D
-static var _mat_vertex: StandardMaterial3D
+static var _mat: ShaderMaterial
+static var _mat_vertex: ShaderMaterial
 
 
-## Shared vertex-colour material (one material for the whole static world).
-static func material(per_vertex := false) -> StandardMaterial3D:
+## Shared world material: vertex colour + detail texture array (one material for the world).
+static func material(per_vertex := false) -> ShaderMaterial:
 	if per_vertex:
 		if _mat_vertex == null:
 			_mat_vertex = _make(true)
@@ -183,12 +183,20 @@ static func material(per_vertex := false) -> StandardMaterial3D:
 	return _mat
 
 
-static func _make(per_vertex: bool) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.roughness = 0.92
-	m.metallic_specular = 0.2
+static func _make(per_vertex: bool) -> ShaderMaterial:
+	var sh := Shader.new()
+	var code: String = load("res://shaders/world.gdshader").code
 	if per_vertex:
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+		code = code.replace("shader_type spatial;", "shader_type spatial;\nrender_mode vertex_lighting;")
+	sh.code = code
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("detail", load("res://assets/textures/world_detail.png"))
 	return m
+
+
+## Night and shade lift for the world (keeps dark corners readable on phones).
+static func set_lift(v: float) -> void:
+	for m in [_mat, _mat_vertex]:
+		if m:
+			m.set_shader_parameter("lift", v)

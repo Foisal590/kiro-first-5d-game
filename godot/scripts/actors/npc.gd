@@ -85,10 +85,14 @@ func take_hit(dmg: float, from: Vector3, knock: bool, push := false) -> void:
 
 func hop_off(v: Node3D) -> void:
 	var m := model
-	if m.get_parent() != self:
+	if v.get("rider_model") == m:
+		v.unseat_model()
+	elif m.get_parent() and m.get_parent() != self:
 		m.get_parent().remove_child(m)
+	if m.get_parent() != self:
 		add_child(m)
 	m.transform = Transform3D.IDENTITY
+	m.ik = {}
 	m.state = "move"
 	var side := Basis(Vector3.UP, v.rotation.y) * Vector3(1.6, 0, 0)
 	place_at(Vector2(v.position.x + side.x, v.position.z + side.z), v.rotation.y + PI * 0.5)
