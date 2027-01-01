@@ -1,0 +1,20 @@
+# Attaches APKs pushed to this branch to the GitHub release named in the file (UPChairman-v<version>.apk -> tag v<version>).
+name: Attach APK to release
+on:
+  push:
+    branches: [apk-builds]
+permissions:
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for f in UPChairman-v*.apk; do
+            v="${f#UPChairman-v}"; v="${v%.apk}"
+            gh release upload "v$v" "$f" --clobber -R "$GITHUB_REPOSITORY"
+          done
