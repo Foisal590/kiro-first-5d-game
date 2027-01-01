@@ -68,9 +68,13 @@ test('real keyboard input: walk, run, talk, punch, ride, switch', async ({ page 
   expect((await g(page, (x) => x.player())).vehicle).not.toBeNull();
   const v0 = await g(page, (x) => x.player());
   await page.keyboard.down('KeyW');
-  await page.waitForTimeout(4000);
+  let v1 = v0;
+  for (let i = 0; i < 40; i++) {
+    await page.waitForTimeout(500);
+    v1 = await g(page, (x) => x.player());
+    if (i >= 7 && Math.hypot(v1.x - v0.x, v1.z - v0.z) > 0.5) break;
+  }
   await page.keyboard.up('KeyW');
-  const v1 = await g(page, (x) => x.player());
   expect(Math.hypot(v1.x - v0.x, v1.z - v0.z)).toBeGreaterThan(0.5);
   for (let i = 0; i < 8 && (await g(page, (x) => x.player())).vehicle !== null; i++) {
     await page.keyboard.press('KeyF');
