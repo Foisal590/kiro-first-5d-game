@@ -108,6 +108,8 @@ export class Game implements StoryAPI, MG.Host {
   endingId: EndingId | null = null;
   private reactT = 5;
   private helpPending = false;
+  /** phone (not tablet): lower pixel-ratio caps, see resize() */
+  private phone = false;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     this.settings = loadSettings();
@@ -115,6 +117,7 @@ export class Game implements StoryAPI, MG.Host {
     const ua = navigator.userAgent;
     const mobile = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad/i.test(ua);
     const tablet = /iPad|Tablet/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1) || (/Android/i.test(ua) && !/Mobile/i.test(ua));
+    this.phone = mobile && !tablet;
     const qParam = new URLSearchParams(location.search).get('quality');
     this.urlQuality = isQualityName(qParam) ? qParam : null;
     // MSAA lives on the composer target, so the canvas itself needs no antialias.
@@ -135,7 +138,7 @@ export class Game implements StoryAPI, MG.Host {
     this.detected = this.urlQuality || isQualityName(this.settings.quality)
       ? pickInitialQuality({ isMobile: mobile && !tablet, isTablet: tablet, dpr: devicePixelRatio, cores: navigator.hardwareConcurrency, deviceMemory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory, gpuRenderer: this.gpuName(), maxTextureSize: this.maxTex })
       : qName;
-    this.quality = QUALITY[qName];
+    this.quality = this.profile(qName);
     this.adaptive = isAdaptive(this.urlQuality, this.settings.quality);
     this.scaler = newScaler(qName, this.detected);
     setTextureRes(Math.min(this.quality.textureRes, this.maxTex >= 4096 ? 4 : 2));
@@ -144,7 +147,7 @@ export class Game implements StoryAPI, MG.Host {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = this.quality.name === 'low' ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     this.renderer.info.autoReset = false;
     this.cam = new CameraRig(innerWidth / innerHeight);
     this.cam.calm = this.settings.calmCamera;
@@ -271,6 +274,7 @@ export class Game implements StoryAPI, MG.Host {
       player: () => this.player(),
       mud: (x, z) => this.mudAt(x, z),
     }, this.quality.crowd);
+    this.pop.detail = this.quality.drawScale;
     this.parkVehicles();
     await step(0.8, L('চরিত্রদের ছবি তোলা হচ্ছে…', 'Taking character portraits…'));
     this.ui.portraits = renderPortraits(this.renderer);
@@ -299,10 +303,51 @@ export class Game implements StoryAPI, MG.Host {
     };
     if (this.input.isTouch) this.ui.buildTouch((a) => this.input.press(a));
     this.ui.setHud(false);
+    await step(0.96, L('ছবি আর আলো প্রস্তুত হচ্ছে…', 'Preparing light and colour…'));
+    await this.warmUp();
     load.done();
     this.exposeDebug();
     this.renderer.setAnimationLoop(() => this.loop());
     void this.title();
+  }
+
+  /**
+   * Compiles every shader and uploads every texture during the loading screen. Without this, three.js
+   * compiles a program the first time an object comes into view, which shows as a freeze of
+   * 50–500 ms on phones each time you walk somewhere new.
+   */
+  private async warmUp(): Promise<void> {
+    const r = this.renderer;
+    const keys = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'aoMap', 'bumpMap'] as const;
+    const texs = new Set<THREE.Texture>();
+    this.scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+      if (!m) return;
+      for (const mm of Array.isArray(m) ? m : [m]) {
+        for (const k of keys) {
+          const t = (mm as unknown as Record<string, unknown>)[k];
+          if (t instanceof THREE.Texture) texs.add(t);
+        }
+      }
+    });
+    texs.forEach((t) => r.initTexture(t));
+    // hidden story props (concrete bridge, paved roads, new roof) share materials, but show them for the compile anyway
+    const hidden: THREE.Object3D[] = [];
+    this.world.root.traverse((o) => {
+      if (!o.visible) {
+        hidden.push(o);
+        o.visible = true;
+      }
+    });
+    try {
+      await r.compileAsync(this.scene, this.cam.cam);
+    } catch {
+      r.compile(this.scene, this.cam.cam);
+    }
+    hidden.forEach((o) => (o.visible = false));
+    // one real frame builds the shadow-depth and post-processing programs
+    if (this.composer) this.composer.render();
+    else r.render(this.scene, this.cam.cam);
   }
 
   private parkVehicles(): void {
@@ -523,10 +568,24 @@ export class Game implements StoryAPI, MG.Host {
     }
   }
 
+  /**
+   * The preset, tuned for phones: their screens are small with dense pixels, so past about 1.25x the
+   * extra pixels cost frame time without being visible, and a coarser terrain mesh looks the same.
+   */
+  private profile(name: QualityName): QualityProfile {
+    const q = QUALITY[name];
+    if (!this.phone) return q;
+    return { ...q, pixelRatio: Math.min(q.pixelRatio, name === 'high' ? 1.5 : name === 'medium' ? 1.25 : 1), terrainSegs: Math.min(q.terrainSegs, 180) };
+  }
+
   /** Switches preset at runtime: shadows, post chain (MSAA, bloom, shafts), contact shadows and resolution. */
   private applyQuality(name: QualityName): void {
-    this.quality = QUALITY[name];
+    this.quality = this.profile(name);
+    this.renderer.shadowMap.type = name === 'low' ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     this.world.env.setProfile(this.quality, this.maxTex);
+    this.world.trees.cullRange = this.quality.treeRange;
+    this.pop.detail = this.quality.drawScale;
+    this.world.trees.cull(this.cam.cam.position.x, this.cam.cam.position.z, 0, 1, true);
     this.contact?.setEnabled(this.quality.contactShadows);
     this.setupPost();
     this.resize();
@@ -822,12 +881,15 @@ export class Game implements StoryAPI, MG.Host {
   private nearestVehicle(p: Actor): Vehicle | null {
     let best: Vehicle | null = null;
     let bd = Infinity;
-    for (const v of [...this.pop.parked, ...this.pop.traffic]) {
-      if (!v.spec.drivable) continue;
-      const d = Math.hypot(v.x - p.x, v.z - p.z);
-      if (d < (v.spec.reach ?? 3.4) && d < bd) {
-        bd = d;
-        best = v;
+    // two loops instead of a spread copy: this runs every frame
+    for (const list of [this.pop.parked, this.pop.traffic]) {
+      for (const v of list) {
+        if (!v.spec.drivable) continue;
+        const d = Math.hypot(v.x - p.x, v.z - p.z);
+        if (d < (v.spec.reach ?? 3.4) && d < bd) {
+          bd = d;
+          best = v;
+        }
       }
     }
     return best;
@@ -1077,12 +1139,14 @@ export class Game implements StoryAPI, MG.Host {
   private greetTarget(p: Actor): { actor: Actor; kind: GreetKind | 'salam' } | null {
     let best: Actor | null = null;
     let bd = 1.9;
-    for (const a of [...this.pop.ambient, ...this.pop.story.values()]) {
-      if (a === p || !a.root.visible || a.state !== 'normal' || this.greeted.has(a.id) || a.variant === 'greet') continue;
-      const d = a.distTo(p);
-      if (d < bd) {
-        bd = d;
-        best = a;
+    for (const list of [this.pop.ambient, this.pop.story.values()]) {
+      for (const a of list) {
+        if (a === p || !a.root.visible || a.state !== 'normal' || this.greeted.has(a.id) || a.variant === 'greet') continue;
+        const d = a.distTo(p);
+        if (d < bd) {
+          bd = d;
+          best = a;
+        }
       }
     }
     return best ? { actor: best, kind: this.greetKindFor(best) } : null;

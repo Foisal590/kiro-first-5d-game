@@ -54,3 +54,11 @@ npm run build && node scripts/shots.mjs   # screenshots
 
 ## Known issues
 - (fixed in step 8) icon bar overlapped the meters panel; phone landscape controls covered the minimap and icon bar.
+
+## Mobile smoothness (branch perf/mobile-smooth)
+
+| Step | What | Status |
+|---|---|---|
+| 12 | Phone stutter fix: shaders and textures warmed up on the loading screen (no freeze the first time something comes into view); trees culled by distance and view cone; village batches split into 200 m cells so off-screen and out-of-shadow parts are skipped; people and vehicles have a shorter draw distance on Low/Medium and vehicles cast shadows only within 45 m; phones start on Medium at most (Low on weak or unknown GPUs) with a 1.25x pixel cap and coarser terrain; the adaptive scaler stops stepping up once a step up had to be undone (no repeated resize hitches); PCF shadows on Low; separate shadow-depth materials for instanced and skinned meshes; pooled pose objects (less garbage per frame) | done (`node scripts/perf-phone.mjs`: phone Low 4.6-4.8 -> 5.3-5.9 fps and 810-840k -> 270-376k triangles; phone Medium 1.0-1.3 -> 1.4-1.9 fps and 1.17-1.31M -> 0.50-0.62M triangles, SwiftShader; unit 51/51, e2e input, playthrough x2, PWA pass; feature shots on phone pass) |
+
+Skills used: threejs-debug-profiler approach (measure draw calls, triangles, allocation profile before changing anything), game-feel (smooth frame pacing over effects on phones), no-ai-slop for the notes.

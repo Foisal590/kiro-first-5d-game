@@ -1,5 +1,6 @@
 // Terrain, water, paddy and trees.
 import * as THREE from 'three';
+import { DEPTH_INSTANCED } from './depth';
 import { POND, RIVER_HALF_WIDTH, WORLD_HALF, distToRoad, inRiver, isPaddy, nearSettlement, riverX } from '../data/map';
 import type { Season } from '../game/state';
 import { RNG, fbm, hash2 } from '../core/rng';
@@ -507,6 +508,11 @@ interface TreeType {
 export class Trees {
   types: Record<'palm' | 'betel' | 'banana' | 'mango' | 'bamboo', TreeType>;
   windU = { value: 0 };
+  /** every instanced tree part with its full instance list, for view culling */
+  private parts: { im: THREE.InstancedMesh; xz: Float32Array; mats: Float32Array; cols: Float32Array | null }[] = [];
+  private lastCull = { x: 1e9, z: 1e9, yaw: 1e9 };
+  /** metres; Infinity disables culling */
+  cullRange = Infinity;
   constructor(parent: THREE.Object3D, col: CollisionWorld, density: number) {
     const rng = new RNG(77);
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.95, map: Tex.wood(), normalMap: Tex.woodNormal(), normalScale: new THREE.Vector2(0.8, 0.8) });
@@ -618,7 +624,15 @@ export class Trees {
         if (tint > 0) im.setColorAt(i, c.setRGB(1 - tint * h2 * 0.5 + tint * 0.1, 1 + tint * (h1 - 0.5) * 0.4, 1 - tint * h1 * 0.6));
       });
       im.count = list.length;
+      this.parts.push({
+        im,
+        xz: new Float32Array(list.flatMap(([x, z]) => [x, z])),
+        mats: (im.instanceMatrix.array as Float32Array).slice(),
+        cols: im.instanceColor ? (im.instanceColor.array as Float32Array).slice() : null,
+      });
       im.castShadow = shadow;
+      const mm = mat as THREE.MeshStandardMaterial;
+      if (!(mm.map && mm.alphaTest > 0)) im.customDepthMaterial = DEPTH_INSTANCED;
       im.receiveShadow = true;
       parent.add(im);
       return im;
@@ -637,6 +651,52 @@ export class Trees {
     void mangoLeaf;
     for (const k of ['palm', 'betel', 'mango'] as const) for (const [x, z, s] of spots[k]) col.addCircle(x, z, k === 'mango' ? 0.45 * s : 0.25 * s);
     for (const [x, z, s] of spots.bamboo) col.addCircle(x, z, 1.1 * s);
+  }
+
+  /**
+   * Keeps only trees near the camera or inside a wide cone in front of it. Trees within 32 m stay in
+   * every direction so their shadows still fall into view. Re-runs only after the camera has moved
+   * or turned, so the per-frame cost is one distance check.
+   */
+  cull(camX: number, camZ: number, dirX: number, dirZ: number, force = false): void {
+    if (!isFinite(this.cullRange)) return;
+    const yaw = Math.atan2(dirX, dirZ);
+    const L = this.lastCull;
+    let dy = Math.abs(yaw - L.yaw) % (Math.PI * 2);
+    if (dy > Math.PI) dy = Math.PI * 2 - dy;
+    if (!force && (camX - L.x) ** 2 + (camZ - L.z) ** 2 < 16 && dy < 0.09) return;
+    L.x = camX;
+    L.z = camZ;
+    L.yaw = yaw;
+    const dl = Math.hypot(dirX, dirZ) || 1;
+    const fx = dirX / dl;
+    const fz = dirZ / dl;
+    const r2 = this.cullRange * this.cullRange;
+    const cosCone = Math.cos(1.25); // about 72 degrees each side: covers a wide phone FOV plus turning margin
+    for (const p of this.parts) {
+      const src = p.mats;
+      const dst = p.im.instanceMatrix.array as Float32Array;
+      const cdst = p.im.instanceColor?.array as Float32Array | undefined;
+      let n = 0;
+      for (let i = 0; i < p.xz.length / 2; i++) {
+        const dx = p.xz[i * 2] - camX;
+        const dz = p.xz[i * 2 + 1] - camZ;
+        const d2 = dx * dx + dz * dz;
+        if (d2 > r2) continue;
+        if (d2 > 32 * 32) {
+          const d = Math.sqrt(d2);
+          // widen the cone for close trees (their crowns span more of the screen)
+          if ((dx * fx + dz * fz) / d < cosCone - 6 / d) continue;
+        }
+        dst.set(src.subarray(i * 16, i * 16 + 16), n * 16);
+        if (cdst && p.cols) cdst.set(p.cols.subarray(i * 3, i * 3 + 3), n * 3);
+        n++;
+      }
+      p.im.count = n;
+      p.im.instanceMatrix.needsUpdate = true;
+      if (p.im.instanceColor) p.im.instanceColor.needsUpdate = true;
+      p.im.computeBoundingSphere();
+    }
   }
 
   get count(): number {

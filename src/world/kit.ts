@@ -62,8 +62,12 @@ const _p = new THREE.Vector3();
 const _c = new THREE.Color();
 
 export class Batch {
-  private buckets = new Map<MatKey, THREE.BufferGeometry[]>();
+  /** geometry per material and map cell, so distant or off-screen parts of the village can be culled */
+  private buckets = new Map<string, { key: MatKey; list: THREE.BufferGeometry[] }>();
   tris = 0;
+
+  /** @param cell edge of a culling cell in metres; one merged mesh per material per cell */
+  constructor(private cell = 200) {}
 
   add(
     geo: THREE.BufferGeometry, key: MatKey, x: number, y: number, z: number,
@@ -90,9 +94,11 @@ export class Batch {
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     // keep only the attributes all buckets share
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) g.deleteAttribute(k);
-    let arr = this.buckets.get(key);
-    if (!arr) this.buckets.set(key, (arr = []));
-    arr.push(g);
+    const c = this.cell;
+    const bk = `${key}|${Math.floor((x + c / 2) / c)},${Math.floor((z + c / 2) / c)}`;
+    let b = this.buckets.get(bk);
+    if (!b) this.buckets.set(bk, (b = { key, list: [] }));
+    b.list.push(g);
     this.tris += n / 3;
     if (g !== geo && geo.index === null) {
       /* cloned non-indexed */
@@ -102,7 +108,7 @@ export class Batch {
   build(parent: THREE.Object3D, shadows = true): THREE.Mesh[] {
     const out: THREE.Mesh[] = [];
     const M = materials();
-    for (const [key, list] of this.buckets) {
+    for (const { key, list } of this.buckets.values()) {
       // merge in chunks to keep individual buffers reasonable
       for (let i = 0; i < list.length; i += 1500) {
         const merged = mergeGeometries(list.slice(i, i + 1500), false);

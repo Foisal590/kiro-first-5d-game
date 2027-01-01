@@ -43,6 +43,10 @@ export interface QualityProfile {
   waterReflections: boolean;
   fogLayers: number;
   rainSplash: boolean;
+  /** trees farther than this (metres) or well outside the view are not drawn */
+  treeRange: number;
+  /** draw-distance scale for people and vehicles */
+  drawScale: number;
   /** multiplier on character/vehicle curved-geometry segments */
   charSegScale: number;
   name: 'low' | 'medium' | 'high';
@@ -52,17 +56,17 @@ export const QUALITY: Record<'low' | 'medium' | 'high', QualityProfile> = {
   low: {
     name: 'low', terrainSegs: 160, shadow: 1024, shadowRange: 56, paddy: 7000, trees: 0.45, rain: 900, crowd: 0.5, pixelRatio: 1,
     msaaSamples: 0, anisotropy: 2, textureRes: 1, bloom: false, bloomStrength: 0, bloomRadius: 0.4, contactShadows: false, sunShafts: false,
-    vignette: 0.6, grade: 0.6, grassDensity: 0.4, waterReflections: false, fogLayers: 1, rainSplash: false, charSegScale: 0.75,
+    vignette: 0.6, grade: 0.6, grassDensity: 0.4, waterReflections: false, fogLayers: 1, rainSplash: false, charSegScale: 0.75, treeRange: 170, drawScale: 0.65,
   },
   medium: {
     name: 'medium', terrainSegs: 240, shadow: 2048, shadowRange: 48, paddy: 16000, trees: 0.75, rain: 1800, crowd: 0.8, pixelRatio: 1.5,
     msaaSamples: 2, anisotropy: 4, textureRes: 2, bloom: true, bloomStrength: 0.6, bloomRadius: 0.5, contactShadows: false, sunShafts: false,
-    vignette: 0.85, grade: 0.85, grassDensity: 0.7, waterReflections: false, fogLayers: 1, rainSplash: true, charSegScale: 1,
+    vignette: 0.85, grade: 0.85, grassDensity: 0.7, waterReflections: false, fogLayers: 1, rainSplash: true, charSegScale: 1, treeRange: 240, drawScale: 0.85,
   },
   high: {
     name: 'high', terrainSegs: 320, shadow: 4096, shadowRange: 40, paddy: 30000, trees: 1, rain: 3000, crowd: 1, pixelRatio: 2,
     msaaSamples: 4, anisotropy: 8, textureRes: 4, bloom: true, bloomStrength: 1, bloomRadius: 0.6, contactShadows: true, sunShafts: true,
-    vignette: 1, grade: 1, grassDensity: 1, waterReflections: true, fogLayers: 2, rainSplash: true, charSegScale: 1.25,
+    vignette: 1, grade: 1, grassDensity: 1, waterReflections: true, fogLayers: 2, rainSplash: true, charSegScale: 1.25, treeRange: 360, drawScale: 1,
   },
 };
 
@@ -181,6 +185,7 @@ export class World {
     });
 
     this.trees = new Trees(this.root, this.col, q.trees);
+    this.trees.cullRange = q.treeRange;
     this.stats.trees = this.trees.count;
     this.paddy = new Paddy(this.root, q.paddy);
     this.grass = new Grass(this.root, Math.round(7000 * q.grassDensity));
@@ -695,6 +700,8 @@ export class World {
     this.paddy.update(focus.x, focus.z, time, this.water.floodY());
     this.grass.update(focus.x, focus.z, time, this.water.floodY());
     this.trees.windU.value = time * (1 + this.env.rain);
+    if (camDir) this.trees.cull(camPos.x, camPos.z, camDir.x, camDir.z);
+    else this.trees.cull(camPos.x, camPos.z, 0, 1, true);
     const night = this.env.night;
     const M = materials();
     M.glow.emissiveIntensity = night * 1.6;

@@ -1,5 +1,6 @@
 // Procedural villagers: rigid-skinned parts merged into one SkinnedMesh (one draw call each).
 import * as THREE from 'three';
+import { DEPTH_SKINNED } from '../world/depth';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { atlasRect, characterAtlas } from '../world/textures';
 import { LOCO_TAU, Spring, StateBlender, attackCurve, clamp, easeOutCubic, locomotionTarget, strideRate } from './animblend';
@@ -377,6 +378,7 @@ export function buildCharacter(spec: CharSpec): Rig {
   mesh.updateMatrixWorld(true);
   mesh.bind(new THREE.Skeleton(bones));
   mesh.castShadow = true;
+  mesh.customDepthMaterial = DEPTH_SKINNED;
   mesh.receiveShadow = false;
   mesh.frustumCulled = false;
 
@@ -482,19 +484,34 @@ const KEYS = [
 ] as const;
 type BP = Record<(typeof KEYS)[number], number>;
 
+// Pose params are built and applied within one animate() call, so a small ring of reused objects
+// replaces several fresh 28-field objects per character per frame (less garbage, fewer GC pauses).
+const POOL: BP[] = [];
+let poolI = 0;
 function zero(): BP {
-  const o = {} as BP;
-  for (const k of KEYS) o[k] = 0;
+  let o = POOL[poolI];
+  if (!o) POOL[poolI] = o = {} as BP;
+  poolI = (poolI + 1) % 32;
+  for (let i = 0; i < KEYS.length; i++) {
+    const k = KEYS[i];
+    o[k] = 0;
+  }
   o.lShZ = 0.08;
   o.rShZ = -0.08;
   return o;
 }
 function addW(dst: BP, src: BP, w: number): void {
-  for (const k of KEYS) dst[k] += src[k] * w;
+  for (let i = 0; i < KEYS.length; i++) {
+    const k = KEYS[i];
+    dst[k] += src[k] * w;
+  }
 }
 function blendInto(src: BP, w: number): BP {
   const o = zero();
-  for (const k of KEYS) o[k] = src[k] * w;
+  for (let i = 0; i < KEYS.length; i++) {
+    const k = KEYS[i];
+    o[k] = src[k] * w;
+  }
   return o;
 }
 
@@ -866,7 +883,10 @@ export function animate(rig: Rig, a: AnimState, dt: number, time: number): void 
   let P: BP;
   if (LOCO_POSES.has(p)) {
     P = idleParams(time, seed, p === 'winded' ? 1 : tired * (1 - amp));
-    for (const k of KEYS) P[k] *= wIdle;
+    for (let i = 0; i < KEYS.length; i++) {
+      const k = KEYS[i];
+      P[k] *= wIdle;
+    }
     addW(P, gaitParams(ph, 0, amp), wWalk);
     addW(P, gaitParams(ph, 1, amp), wRun);
     P.lShZ += 0.08 * (1 - wIdle - wWalk - wRun);
