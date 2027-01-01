@@ -103,7 +103,8 @@ The story has 63 objectives across seven chapters (some branch on your choices),
 
 - ACES tone mapping, sun/moon shadow map that follows the player, hemisphere fill, custom sky shader with clouds and stars, fog, colour grade with vignette and grain, bloom on the high preset.
 - Static village geometry is merged per material (a few dozen draw calls for every building in the village); trees, paddy and rain are instanced; every character is a single skinned mesh; vehicles merge their static parts. Measured with SwiftShader at 960×540: roughly 150–550 draw calls including the shadow pass, about 0.4–0.8 M triangles.
-- Quality presets low / medium / high, with **auto** mode that lowers the pixel ratio first and then the preset when frame rate drops below 48 fps, and raises it again above 58 fps. Mobile starts on low.
+- Quality presets low / medium / high, with **auto** mode that lowers the pixel ratio first and then the preset when frame rate drops below 46 fps, and raises it again above 58 fps. If a step up has to be undone soon after, it stops stepping up so the game does not keep resizing. Phones start on Medium at most (Low on weak or unknown GPUs), with the pixel ratio capped at 1.25x on Medium and a coarser terrain mesh.
+- Smooth-frame work: every shader and texture is prepared on the loading screen, so nothing freezes the first time it comes into view. Trees outside the view or past the draw distance are skipped, the village geometry is split into 200 m cells so off-screen parts are culled, people and vehicles have a shorter draw distance on Low and Medium, and vehicles only cast shadows near the camera. `node scripts/perf-phone.mjs` measures frame times and triangles in a phone-sized window.
 - Real-GPU frame rates have not been measured in this environment (tests run on software GL at 3–9 fps). The 60 fps target relies on the adaptive scaler.
 
 ## Saving
