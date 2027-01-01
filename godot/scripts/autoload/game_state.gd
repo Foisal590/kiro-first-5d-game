@@ -22,6 +22,8 @@ var settings := {
 var is_mobile := false
 ## Smoke-test mode: dialogs, cards and notes return at once.
 var auto := false
+## Adaptive performance level for "auto" quality: 2 full, 1 reduced, 0 minimum.
+var perf_level := 2
 
 
 func _ready() -> void:

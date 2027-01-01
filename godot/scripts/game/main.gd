@@ -36,6 +36,10 @@ var _title_rahim: Humanoid
 var _title_light: OmniLight3D
 var _interact_cb: Callable
 var _auto_q := 0.0
+var _fps_t := 0.0
+var _fps_n := 0
+var _up_block := 10.0
+var _drops := 0
 
 
 func _ready() -> void:
@@ -417,6 +421,7 @@ func _process(delta: float) -> void:
 			_update_village(delta)
 			_update_prompts()
 			Audio.set_campaign(GS.campaign_on() and not busy)
+			_adapt(delta)
 			_auto_q -= delta
 			if _auto_q <= 0.0:
 				_auto_q = 30.0
@@ -456,6 +461,34 @@ func _update_prompts() -> void:
 	hud.ride_prompt(ride)
 	if _interact_cb.is_valid() and controls.consume("interact"):
 		_interact_cb.call()
+
+
+## Auto quality: drop render scale and crowd size when frames fall under 42 fps, climb back
+## above 57 fps, and stop climbing after two drops so the game does not keep flapping.
+func _adapt(delta: float) -> void:
+	if GS.settings.quality != "auto" or Engine.time_scale < 1.0:
+		return
+	_fps_t += delta
+	_fps_n += 1
+	_up_block -= delta
+	if _fps_t < 3.0:
+		return
+	var fps := _fps_n / _fps_t
+	_fps_t = 0.0
+	_fps_n = 0
+	if fps < 42.0 and GS.perf_level > 0:
+		GS.perf_level -= 1
+		_drops += 1
+		_up_block = 25.0
+		_apply_perf()
+	elif fps > 57.0 and GS.perf_level < 2 and _up_block <= 0.0 and _drops < 2:
+		GS.perf_level += 1
+		_up_block = 30.0
+		_apply_perf()
+
+
+func _apply_perf() -> void:
+	get_viewport().scaling_3d_scale = [0.7, 0.85, 1.0][GS.perf_level]
 
 
 func hitstop(s: float) -> void:

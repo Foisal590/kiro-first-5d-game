@@ -12,7 +12,9 @@ tint zone (1 skin, .75 top, .5 bottom, .25 hair, 0 accessory) so Godot can recol
 villagers with one material per character. Rest rotations are identity, so animation code
 rotates bones about character axes (+x left, +y up, +z forward).
 
-Usage:  UV_CACHE_DIR=/tmp/uvc uv run --with numpy python scripts/godot/make-characters.py
+Villager kinds also get a *_lod.glb (about 30 % of the triangles, pyfqmr) for crowds.
+
+Usage:  UV_CACHE_DIR=/tmp/uvc uv run --with numpy --with pyfqmr python scripts/godot/make-characters.py
 """
 import gzip
 import json
@@ -434,6 +436,7 @@ def build(name, spec, base, groups, rig, Jinf, Winf):
     used, bt2 = compact(V, bt)
     out.add(V[used], N[used], C[used], Jinf[used], Winf[used], bt2)
     # eyes
+    eye_start = out.n
     for grp, e in (("helper-l-eye", eyeL), ("helper-r-eye", eyeR)):
         eq = groups[grp]
         et = quads_to_tris(eq)
@@ -451,6 +454,7 @@ def build(name, spec, base, groups, rig, Jinf, Winf):
         ew = np.zeros((len(P), 4))
         ew[:, 0] = 1
         out.add(P, en, col, ej, ew, et2)
+    out.eye_range = (eye_start, out.n)
     # shells (cloth copies of covered skin, pushed out along the normal)
     rng = np.random.default_rng(7)
     for mask, off, zone, col, fold in shells:
@@ -469,11 +473,14 @@ def build(name, spec, base, groups, rig, Jinf, Winf):
             P += n * (rng.random(len(P)) * 0.003)[:, None]
         out.add(P, normals(P, t2), cc, Jinf[used], Winf[used], t2)
     # tubes (lungi, panjabi skirt, sari)
+    out.keep_ranges = [out.eye_range]
     for y_top, y_bot, margin, flare, zone, col, pat, bones in tubes:
+        t0 = out.n
         ref = (B("pelvis", "thigh_l", "thigh_r", "calf_l", "calf_r", "spine_01")) & (y < y_top + 0.05)
         P, CC, H, T = tube(y_top, y_bot, V, ref, margin, flare, zone=zone, pattern=pat, base_col=col)
         tj, tw = tube_weights(P, H, rig, "pelvis", bones)
         out.add(P, normals(P, T), CC, tj, tw, T)
+        out.keep_ranges.append((t0, out.n))
     # accessories
     if spec.get("sunglasses"):
         for e in (eyeL, eyeR):
@@ -669,6 +676,35 @@ CAST = {
 }
 
 
+LOD_KINDS = ("man", "farmer", "elder", "woman", "boy")
+
+
+def decimate(arrays, keep_mask, ratio=0.3):
+    """Simplify everything except keep_mask vertices (eyes); transfer attributes by nearest vertex."""
+    import pyfqmr
+    P, N, C, J, W, T = arrays
+    keep_tri = np.all(keep_mask[T], axis=1)
+    rest = T[~keep_tri]
+    used, rest2 = compact(P, rest)
+    s = pyfqmr.Simplify()
+    s.setMesh(P[used].astype(np.float64), rest2.astype(np.int32))
+    s.simplify_mesh(target_count=int(len(rest2) * ratio), aggressiveness=6, preserve_border=True, verbose=0)
+    V2, F2, _ = s.getMesh()
+    src = P[used]
+    idx = np.empty(len(V2), dtype=np.int64)
+    for a in range(0, len(V2), 400):
+        d = ((V2[a:a + 400, None, :] - src[None, :, :]) ** 2).sum(-1)
+        idx[a:a + 400] = d.argmin(1)
+    orig = used[idx]
+    out = Builder()
+    out.add(V2, normals(V2, F2), C[orig], J[orig], W[orig], F2)
+    kt = T[keep_tri]
+    if len(kt):
+        ku, kt2 = compact(P, kt)
+        out.add(P[ku], N[ku], C[ku], J[ku], W[ku], kt2)
+    return out.arrays()
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     base, groups = load_obj()
@@ -682,6 +718,13 @@ def main():
         out, heads = build(name, spec, base, groups, rig, Jinf, Winf)
         arrays = out.arrays()
         write_glb(os.path.join(OUT, name + ".glb"), name, arrays, rig, heads)
+        if name in LOD_KINDS:
+            eye_mask = np.zeros(len(arrays[0]), dtype=bool)
+            for a, b in out.keep_ranges:
+                eye_mask[a:b] = True
+            low = decimate(arrays, eye_mask)
+            write_glb(os.path.join(OUT, name + "_lod.glb"), name, low, rig, heads)
+            print("  lod", name, len(low[0]), "verts", len(low[5]), "tris", flush=True)
         report[name] = {"verts": int(len(arrays[0])), "tris": int(len(arrays[5])), "height_m": round(float(arrays[0][:, 1].max()), 3), "left_x_sign": out.side}
         print(name, report[name], flush=True)
     with open(os.path.join(OUT, "cast.json"), "w") as f:

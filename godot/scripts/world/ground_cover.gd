@@ -58,7 +58,7 @@ func _tuft_mesh(is_paddy: bool) -> ArrayMesh:
 
 func _process(_delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
-	if cam == null or GS.settings.quality == "low":
+	if cam == null or GS.settings.quality == "low" or GS.perf_level == 0:
 		grass.visible = false
 		paddy.visible = false
 		return

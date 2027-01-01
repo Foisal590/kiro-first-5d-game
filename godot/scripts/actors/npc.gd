@@ -35,7 +35,7 @@ static func create(g: Node, kind_id: String, tints: Dictionary, spk := "villager
 	n.game = g
 	n.kind = kind_id
 	n.speaker = spk
-	n.model = Humanoid.create(kind_id, tints)
+	n.model = Humanoid.create(kind_id, tints, kind_id in ["man", "farmer", "elder", "woman", "boy"])
 	n.add_child(n.model)
 	return n
 

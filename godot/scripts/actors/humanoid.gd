@@ -54,17 +54,18 @@ var _acc := 0.0
 var _frame := 0
 
 
-static func create(kind_id: String, tints: Dictionary = {}) -> Humanoid:
+static func create(kind_id: String, tints: Dictionary = {}, lod := false) -> Humanoid:
 	var h := Humanoid.new()
 	h.kind = kind_id
-	h._build(tints)
+	h._build(tints, lod)
 	return h
 
 
-func _build(tints: Dictionary) -> void:
-	if not _scenes.has(kind):
-		_scenes[kind] = load("res://assets/characters/%s.glb" % kind)
-	var inst: Node3D = _scenes[kind].instantiate()
+func _build(tints: Dictionary, lod: bool) -> void:
+	var file := kind + ("_lod" if lod and ResourceLoader.exists("res://assets/characters/%s_lod.glb" % kind) else "")
+	if not _scenes.has(file):
+		_scenes[file] = load("res://assets/characters/%s.glb" % file)
+	var inst: Node3D = _scenes[file].instantiate()
 	add_child(inst)
 	skel = _find(inst, "Skeleton3D")
 	body = _find(inst, "MeshInstance3D")

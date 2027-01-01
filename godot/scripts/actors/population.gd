@@ -156,6 +156,7 @@ func nearest_vehicle(p: Vector2, r: float, swimming: bool) -> Vehicle:
 func _traffic_tick() -> void:
 	var me: Vector2 = game.player_pos()
 	var want := 0 if GS.settings.quality == "low" else (4 if GS.settings.quality == "medium" or GS.is_mobile else 6)
+	want = mini(want, [1, 3, 6][GS.perf_level])
 	for v in traffic.duplicate():
 		if Vector2(v.position.x, v.position.z).distance_to(me) > 170.0 and v.rider == null:
 			traffic.erase(v)
@@ -195,6 +196,7 @@ func _traffic_tick() -> void:
 func _ambient_tick() -> void:
 	var me: Vector2 = game.player_pos()
 	var cap := 4 if GS.settings.quality == "low" else (8 if GS.is_mobile or GS.settings.quality == "medium" else 12)
+	cap = mini(cap, [4, 7, 12][GS.perf_level])
 	for n in ambient.duplicate():
 		if n.ground_pos().distance_to(me) > 95.0:
 			ambient.erase(n)

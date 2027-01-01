@@ -42,7 +42,7 @@ $G --headless --path godot --export-release Web ../build/web/index.html
 - [x] 7. Story director, dialogue, chapter cards, notes, endings, save/load.
 - [x] 8. Mini-games and side missions, lanterns.
 - [x] 9. Voices regenerated with emotion + QA; campaign song and music.
-- [ ] 10. Performance pass, web export screenshots, README, PR.
+- [x] 10. Performance pass (villager LOD meshes, adaptive auto quality), web export screenshots in `artifacts/godot/`, README, CI job, PR.
 
 ## Skills used
 
@@ -58,6 +58,11 @@ $G --headless --path godot --export-release Web ../build/web/index.html
 - `scripts/actors/humanoid.gd` animates the rig in code: walk/run/sprint gait with knee and foot roll, arm swing with elbow bend, winded pose, crouch, swim crawl/tread, pedal/drive/ride/row/carry seats, punches (jab, cross, hook), kick, push, lathi swing, stagger, knock-down, hug (kolakuli), handshake, give/receive, wave, cheer, phone, talk gestures, finger curl. Distance-based update rate.
 - Preview: `node scripts/godot/shot.mjs "/scripts/godot/preview-glb.html?c=rahim,mitu&view=face" out.png` (needs PLAYWRIGHT_BROWSERS_PATH=/projects/sandbox/.tools/pw, playwright in /projects/sandbox/.tools/pwnode).
 - Game screenshots: export Web to /build/web, then `node scripts/godot/shot.mjs "/build/web/index.html?shot=ghat" out.png` (views: ghat, village, bazar, office, home, dev).
+
+## Status for the next session
+
+- Done: every step above. Open PR from `feat/godot-mobile` into `main` (do not merge without the owner's approval).
+- Not done / ideas: real-phone profiling; an actual signed APK (needs Android templates + SDK + keystore on the build machine; the preset validates up to "no Android template installed"); the owner's attached song file (never reached the sandbox); more polish on close-up faces (texture-based skin would beat vertex colours).
 
 ## Smoke test
 
