@@ -12,7 +12,9 @@
    "bad": [
     "যে বলছে সে নিজেই চোর!",
     "Whoever says it is a thief!"
-   ]
+   ],
+   "good_v": "live_0_good",
+   "bad_v": "live_0_bad"
   },
   {
    "q": [
@@ -26,7 +28,9 @@
    "bad": [
     "কালকেই! ইনশাআল্লাহ পরশু!",
     "Tomorrow! God willing, the day after!"
-   ]
+   ],
+   "good_v": "live_1_good",
+   "bad_v": "live_1_bad"
   },
   {
    "q": [
@@ -40,7 +44,9 @@
    "bad": [
     "ভোট দিলে সারাজীবন ফ্রি!",
     "Vote and it's free for life!"
-   ]
+   ],
+   "good_v": "live_2_good",
+   "bad_v": "live_2_bad"
   },
   {
    "q": [
@@ -54,7 +60,9 @@
    "bad": [
     "আইফোন ৫০ প্রো ম্যাক্স আল্ট্রা!",
     "iPhone 50 Pro Max Ultra!"
-   ]
+   ],
+   "good_v": "live_3_good",
+   "bad_v": "live_3_bad"
   },
   {
    "q": [
@@ -68,7 +76,9 @@
    "bad": [
     "সবাইকে একটা করে শাড়ি!",
     "A sari for everyone!"
-   ]
+   ],
+   "good_v": "live_4_good",
+   "bad_v": "live_4_bad"
   },
   {
    "q": [
@@ -82,7 +92,9 @@
    "bad": [
     "কালু তো ছাগল চেনে না!",
     "Kalu can't even tell a goat apart!"
-   ]
+   ],
+   "good_v": "live_5_good",
+   "bad_v": "live_5_bad"
   }
  ],
  "live_chatter": [

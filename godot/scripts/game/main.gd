@@ -34,12 +34,14 @@ var _mission_beacon: MeshInstance3D
 var _arrow3d: MeshInstance3D
 var _title_rahim: Humanoid
 var _title_light: OmniLight3D
+var _lantern: OmniLight3D
 var _interact_cb: Callable
 var _auto_q := 0.0
 var _fps_t := 0.0
 var _fps_n := 0
 var _up_block := 10.0
 var _drops := 0
+var _scale_base := 1.0
 
 
 func _ready() -> void:
@@ -80,6 +82,12 @@ func _ready() -> void:
 	add_child(mini)
 	mini.setup(self)
 	_make_markers()
+	_lantern = OmniLight3D.new()
+	_lantern.light_color = Color("ffd9a0")
+	_lantern.omni_range = 16.0
+	_lantern.omni_attenuation = 1.4
+	_lantern.light_energy = 0.0
+	add_child(_lantern)
 	apply_quality()
 	menus.set_loading(1.0)
 	ready_done = true
@@ -235,7 +243,13 @@ func apply_quality() -> void:
 	if q == "auto":
 		q = "medium" if GS.is_mobile else "high"
 	var vp := get_viewport()
-	vp.scaling_3d_scale = 0.75 if (q == "low" and GS.is_mobile) else 1.0
+	# Phones (native or browser) render 3D near 1400 px wide; the HUD stays sharp at full DPI.
+	var base := 1.0
+	if GS.is_mobile:
+		var w := float(DisplayServer.window_get_size().x)
+		base = clampf(1400.0 / maxf(w, 1.0), 0.5, 1.0) * (0.85 if q == "low" else 1.0)
+	_scale_base = base
+	vp.scaling_3d_scale = base * [0.7, 0.85, 1.0][GS.perf_level]
 	vp.msaa_3d = Viewport.MSAA_2X if q == "high" else Viewport.MSAA_DISABLED
 	sky.apply_quality()
 	Engine.max_fps = 60 if GS.is_mobile else 0
@@ -419,6 +433,11 @@ func _process(delta: float) -> void:
 			sky.set_hour(GS.s.time_of_day)
 			GS.s.play_seconds += delta
 		sky.rain_level = move_toward(sky.rain_level, GS.s.rain, delta * 0.2)
+		var night := 1.0 if sky.is_night() else 0.0
+		_lantern.light_energy = move_toward(_lantern.light_energy, 1.5 * night, delta)
+		_lantern.visible = _lantern.light_energy > 0.02
+		var lp := player.global_position if player else Vector3.ZERO
+		_lantern.global_position = lp + Vector3(0.4, 2.6, 0.6)
 		if playing:
 			_update_gps(delta)
 			_update_village(delta)
@@ -491,7 +510,7 @@ func _adapt(delta: float) -> void:
 
 
 func _apply_perf() -> void:
-	get_viewport().scaling_3d_scale = [0.7, 0.85, 1.0][GS.perf_level]
+	get_viewport().scaling_3d_scale = _scale_base * [0.7, 0.85, 1.0][GS.perf_level]
 
 
 func hitstop(s: float) -> void:
@@ -526,7 +545,13 @@ func lines(ls: Array, at: Variant = null) -> void:
 	for l in ls:
 		var spk: String = l.get("s", "narrator")
 		_frame_speaker(spk, at)
+		var who: Node3D = pop.speaker_node(spk) if spk != "narrator" else null
+		var hm: Humanoid = who.get("model") if who else null
+		if hm and not hm.busy():
+			hm.play("talk", 99.0)
 		await dialog.say(spk, GS.t(l), l.get("v", ""))
+		if hm and is_instance_valid(hm) and hm.action == "talk":
+			hm.stop_action()
 	dialog.close()
 	hud.letterbox(false)
 	Audio.duck(false)
@@ -600,6 +625,9 @@ func dialog_ui(d: Dictionary, at: Variant = null) -> int:
 	dialog.close()
 	hud.letterbox(false)
 	busy = false
+	var c: Dictionary = d.choices[i]
+	if c.has("v"):
+		await lines([{"s": c.get("s", GS.s.active), "bn": c.bn, "en": c.en, "v": c.v}], at)
 	return i
 
 
@@ -810,6 +838,41 @@ func _shot_setup() -> void:
 	rig.set_heading(player.heading)
 	rig.snap()
 	hud.set_objective(1, GS.t(DB.story.chapters[0].objectives[1].text))
+	if shot == "night":
+		GS.s.time_of_day = 21.0
+		sky.set_hour(21.0)
+	if shot in ["cycle", "rickshaw", "bike", "nouka", "thela", "cng"]:
+		var at: Vector2 = DB.loc.ghat + Vector2(8, 0) if shot == "nouka" else DB.loc.rickshawStand + Vector2(-14, -6)
+		if shot == "nouka":
+			at = Vector2(DB.river_x(30.0), 30.0)
+		var veh: Vehicle = pop.spawn_vehicle(shot, at)
+		veh.position = Vector3(at.x, DB.ground_at(at.x, at.y) if shot != "nouka" else DB.WATER_LEVEL - 0.1, at.y)
+		veh.rotation.y = PI * 0.5 if shot != "nouka" else 0.0
+		veh.enter_player(player)
+		controls.touch_move = Vector2(0.15, 0.22 if shot == "bike" else 0.5)
+		for i in 70:
+			await get_tree().process_frame
+			var side := Basis(Vector3.UP, veh.rotation.y) * Vector3(1, 0, 0)
+			var c := veh.position + Vector3(0, 1.0, 0)
+			var dist := 3.1 if shot in ["cycle", "bike"] else 5.2
+			rig.cine(c + side * dist + Vector3(0, 0.6, 0) + Basis(Vector3.UP, veh.rotation.y) * Vector3(0, 0, 1.4), c)
+		controls.touch_move = Vector2.ZERO
+		_signal_ready()
+		return
+	if shot == "choice":
+		var n: NPC = pop.story_npc("murobbi", player.ground_pos() + Vector2(1.4, 1.4))
+		var d: Dictionary = DB.story.chapters[0].objectives[3].dialog
+		var dd := {"id": d.id, "lines": [], "choices": d.get("choices", [])}
+		hud.letterbox(true)
+		var opts: Array = []
+		for c in dd.choices:
+			opts.append(GS.t(c))
+		dialog.say("murobbi", GS.t(d.lines[d.lines.size() - 1]), "")
+		dialog.ask(opts)
+		for i in 20:
+			await get_tree().process_frame
+		_signal_ready()
+		return
 	if shot == "dialog":
 		var n: NPC = pop.story_npc("sumon", player.ground_pos() + Vector2(1.6, 1.2))
 		n.model.play("talk", 99.0)

@@ -165,7 +165,7 @@ func _icon_btn(kind: String, cb: Callable) -> Button:
 	b.custom_minimum_size = Vector2(64, 64)
 	b.focus_mode = Control.FOCUS_NONE
 	b.tooltip_text = {"pause": GS.tt("বিরতি", "Pause"), "memes": GS.tt("মিম সাউন্ডবোর্ড", "Meme soundboard"), "switch": GS.tt("চরিত্র বদল", "Switch character")}[kind]
-	for st in ["normal", "hover", "pressed"]:
+	for st: String in ["normal", "hover", "pressed"]:
 		var sb := UITheme.chip_box(Color(UITheme.INK, 0.78 if st != "pressed" else 0.95), 4)
 		sb.set_corner_radius_all(32)
 		b.add_theme_stylebox_override(st, sb)

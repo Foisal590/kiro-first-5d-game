@@ -26,7 +26,7 @@ static func build() -> Theme:
 	theme = Theme.new()
 	theme.default_font = font
 	theme.default_font_size = 26
-	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
 		theme.set_stylebox(state, "Button", button_box(state, PAPER))
 	theme.set_color("font_color", "Button", INK)
 	theme.set_color("font_hover_color", "Button", INK)
@@ -141,10 +141,10 @@ static func button(text: String, cb: Callable, face: Color = PAPER, size := 28, 
 	b.focus_mode = Control.FOCUS_ALL
 	b.add_theme_font_size_override("font_size", size)
 	if face != PAPER:
-		for state in ["normal", "hover", "pressed", "disabled"]:
+		for state: String in ["normal", "hover", "pressed", "disabled"]:
 			b.add_theme_stylebox_override(state, button_box(state, face))
 		var fc := PAPER if face.get_luminance() < 0.5 else INK
-		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		for k: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 			b.add_theme_color_override(k, fc)
 	b.custom_minimum_size = Vector2(min_w, 72)
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND

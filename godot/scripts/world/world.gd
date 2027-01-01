@@ -152,7 +152,7 @@ func _ground_color(x: float, z: float, h: float) -> Color:
 		DB.G.ROAD:
 			c = Color("8f8d57")
 		DB.G.YARD:
-			c = Color("a89a74").lerp(Color("8f8a5c"), n)
+			c = Color("8f8a62").lerp(Color("7a7c4e"), n)
 		DB.G.PADDY:
 			var pn := hash2(floorf(x / 14.0) * 3.1, floorf(z / 10.0) * 7.7)
 			c = PADDY[season]
@@ -179,20 +179,10 @@ func _build_terrain() -> void:
 	mat.metallic_specular = 0.15
 	if GS.settings.quality == "low":
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
-	var nt := NoiseTexture2D.new()
-	nt.width = 256
-	nt.height = 256
-	nt.seamless = true
-	var fn := FastNoiseLite.new()
-	fn.frequency = 0.02
-	fn.fractal_octaves = 4
-	nt.noise = fn
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(0.8, 0.79, 0.76))
-	ramp.set_color(1, Color(1.04, 1.03, 1.0))
-	nt.color_ramp = ramp
-	mat.albedo_texture = nt
+	mat.albedo_texture = load("res://assets/textures/terrain_detail.png")
+	mat.albedo_color = Color(1.32, 1.34, 1.28)
 	mat.texture_repeat = true
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	for cz in CELLS:
 		for cx in CELLS:
 			var x0 := ORIGIN + cx * CELL_SIZE
@@ -363,7 +353,8 @@ func _build_roads() -> void:
 			var n1 := Vector2(-t1.y, t1.x) * hw
 			var col: Color = tar if (paved and main_road) else (mud if muddy else dry)
 			col = col.lerp(col.darkened(0.12), hash2(p0.x, p0.y))
-			var edge := col.darkened(0.1) if not paved else Color("8a8a80")
+			col.a = 0.9
+			var edge := col.darkened(0.1) if not paved else Color(Color("8a8a80"), 0.9)
 			var q := func(p: Vector2) -> Vector3: return Vector3(p.x, DB.ground_at(p.x, p.y) + lift, p.y)
 			var a0: Vector3 = q.call(p0 - n0)
 			var a1: Vector3 = q.call(p0 - n0 * 0.6)
@@ -387,7 +378,7 @@ func _build_roads() -> void:
 					pk.cols.append_array([Color("4a5a62"), Color("5a6a6a"), Color("5a6a6a")])
 	if _roads_node:
 		_roads_node.queue_free()
-	_roads_node = _add_mesh(k.commit(), _terrain[0].material_override, "Roads")
+	_roads_node = _add_mesh(k.commit(), MeshKit.material(GS.settings.quality == "low"), "Roads")
 	if _puddles_node:
 		_puddles_node.queue_free()
 		_puddles_node = null
@@ -727,7 +718,7 @@ func _commit_cells() -> void:
 			var mi := _add_mesh(_near[i].commit(), mat, "CellNear%d" % i)
 			mi.visibility_range_end = NEAR_RANGE
 			mi.visibility_range_end_margin = 8.0
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if GS.settings.quality == "high" or (GS.settings.quality == "auto" and not GS.is_mobile) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if not _far[i].is_empty():
 			var mf := _add_mesh(_far[i].commit(), mat, "CellFar%d" % i)
 			mf.visibility_range_begin = NEAR_RANGE

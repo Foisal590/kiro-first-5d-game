@@ -28,6 +28,8 @@ var perf_level := 2
 
 func _ready() -> void:
 	is_mobile = OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
+	if OS.has_feature("web") and is_mobile:
+		perf_level = 1
 	_setup_input()
 	load_settings()
 	new_game()

@@ -229,11 +229,7 @@ func _animate(_delta: float) -> void:
 ## Vehicles call these; the rider sits on the vehicle's seat node.
 func mount(v: Node3D, seat: Node3D, pose: String) -> void:
 	vehicle = v
-	model.state = pose
-	remove_child(model)
-	seat.add_child(model)
-	var sit := pose in ["pedal", "drive", "ride", "sit"]
-	model.transform = Transform3D(Basis.IDENTITY, Vector3(0, -0.92 if sit else 0.0, -0.12 if sit else 0.0))
+	v.seat_model(model)
 	game.rig.want_distance = 5.6 if pose != "row" else 7.0
 	Audio.set_vehicle_song(v.kind != "nouka")
 
@@ -241,11 +237,11 @@ func mount(v: Node3D, seat: Node3D, pose: String) -> void:
 func dismount(at: Vector2) -> void:
 	if vehicle == null:
 		return
-	var parent := model.get_parent()
-	parent.remove_child(model)
+	vehicle.unseat_model()
 	add_child(model)
 	model.transform = Transform3D.IDENTITY
 	model.state = "move"
+	model.ik = {}
 	heading = vehicle.rotation.y
 	vehicle = null
 	Audio.set_vehicle_song(false)

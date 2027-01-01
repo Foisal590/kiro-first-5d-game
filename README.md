@@ -6,14 +6,23 @@ Rahim comes home to **Islampur, Ward 9** of **No. 4 Nijampur Union Parishad, Nac
 
 ![Title](artifacts/godot/title.png)
 
+| v2.1 | |
+|---|---|
+| ![Day in Islampur](artifacts/godot/v2.1/village.png) | ![Night at the ghat](artifacts/godot/v2.1/night.png) |
+| ![Cycling with pedal and handlebar IK](artifacts/godot/v2.1/cycle.png) | ![Rickshaw](artifacts/godot/v2.1/rickshaw.png) |
+
 | | |
 |---|---|
 | ![HUD on a phone](artifacts/godot/touch-hud.png) | ![Full map with GPS](artifacts/godot/map.png) |
 | ![Dialogue](artifacts/godot/dialog.png) | ![Islampur](artifacts/godot/village.png) |
 
+## Play in the browser
+
+**https://foisal590.github.io/kiro-first-5d-game/**: the Godot web build, deployed from `main` by `.github/workflows/pages.yml`. Works in Chrome, Edge, Firefox and Safari with WebGL 2, on desktop and phones (hold the phone in landscape; touch controls appear on touch screens). First load is about 25 MB; later visits load from the browser cache.
+
 ## Download (Android)
 
-**[UPChairman-v2.0.0.apk](https://github.com/Foisal590/kiro-first-5d-game/releases/download/v2.0.0/UPChairman-v2.0.0.apk)** from the [v2.0.0 release](https://github.com/Foisal590/kiro-first-5d-game/releases/tag/v2.0.0). Android 7.0 or newer, arm64 or armv7, OpenGL ES 3.0. Allow "install unknown apps" for your browser or file manager, then open the file.
+**[UPChairman-v2.1.0.apk](https://github.com/Foisal590/kiro-first-5d-game/releases/download/v2.1.0/UPChairman-v2.1.0.apk)** from the [v2.1.0 release](https://github.com/Foisal590/kiro-first-5d-game/releases/tag/v2.1.0). Android 7.0 or newer, arm64 or armv7, OpenGL ES 3.0. Allow "install unknown apps" for your browser or file manager, then open the file.
 
 ## Run it
 
@@ -54,6 +63,8 @@ godot --headless --path godot --export-release Android ../build/android/UPChairm
 - **Story:** the seven chapters and 63 objectives of the web version (campaign, brawl, rally, election day with recount, chairman budget, flood relief, ACC investigation) and three endings. Side missions (tea stall, fishing, football, rickshaw race, ten levels each), 27 story lanterns, educational notes.
 - **Map and GPS:** rotating radar with roads and the route, full map with pan and zoom, select any village or place, route along the road graph with distance, destination beacon, mission markers and a GPS arrow.
 - **Characters:** realistic skinned humans generated from MakeHuman CC0 anatomy with a 53-bone rig including fingers, lungi, panjabi, genji, salwar kameez, sari with ghomta, police uniform, tupi, beards and mustaches; animation is computed in code (gait, running, sprinting, swimming, riding, fighting, greetings).
+
+**v2.1:** world detail textures (brick, corrugated tin, mud, thatch, wood, leaves, bark) through one texture-array shader, brighter days and moonlit nights with a lantern light around the player, sun shadows for people and vehicles on Medium, lighter skin shading so faces never go black, fuller trees and grass, window and door frames. Riders now use IK: feet follow pedals that turn at a real cadence, hands hold the handlebar that steers, wheels spin, cycles and motorbikes lean into turns, the boat's oar strokes and push carts are pushed at walking pace. After you pick a dialogue answer your character says it aloud (20 choices and 12 live-stream answers are voiced).
 
 ## Audio
 
@@ -178,6 +189,8 @@ After the ending you keep free-roaming; any unlocked chapter can be replayed fro
 ### Long-form play
 
 The story has 63 objectives across seven chapters (some branch on your choices), many of them trips across the village on foot or by rickshaw. The 40 side-mission levels, 27 lanterns, nine wards to cover by rickshaw, chapter replays and three endings are there for players who want to stay much longer. The "24 hours" figure in the original brief is a content-design target; nobody has timed a full 100% run yet.
+
+**v2.1:** world detail textures (brick, corrugated tin, mud, thatch, wood, leaves, bark) through one texture-array shader, brighter days and moonlit nights with a lantern light around the player, sun shadows for people and vehicles on Medium, lighter skin shading so faces never go black, fuller trees and grass, window and door frames. Riders now use IK: feet follow pedals that turn at a real cadence, hands hold the handlebar that steers, wheels spin, cycles and motorbikes lean into turns, the boat's oar strokes and push carts are pushed at walking pace. After you pick a dialogue answer your character says it aloud (20 choices and 12 live-stream answers are voiced).
 
 ## Audio
 

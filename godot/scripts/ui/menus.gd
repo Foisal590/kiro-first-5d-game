@@ -373,7 +373,7 @@ func _choice_row(v: VBoxContainer, title_text: String, ids: Array, labels: Array
 		b.custom_minimum_size = Vector2(0, 56)
 		b.pressed.connect(func() -> void:
 			for o in btns:
-				for st in ["normal", "hover", "pressed", "disabled"]:
+				for st: String in ["normal", "hover", "pressed", "disabled"]:
 					o.add_theme_stylebox_override(st, UITheme.button_box(st, UITheme.MARIGOLD if o == b else UITheme.PAPER))
 			cb.call(id))
 		btns.append(b)

@@ -182,11 +182,7 @@ func _traffic_tick() -> void:
 	v.ai_i = mini(route.size() - 1, i + 1)
 	var drv := make_npc("man", "villager", p)
 	drv.role = "driver"
-	drv.remove_child(drv.model)
-	v.seat.add_child(drv.model)
-	var sit: bool = v.spec.pose in ["pedal", "drive", "ride", "sit"]
-	drv.model.transform = Transform3D(Basis.IDENTITY, Vector3(0, -0.92 if sit else 0.0, -0.12 if sit else 0.0))
-	drv.model.state = v.spec.pose
+	v.seat_model(drv.model)
 	v.driver_npc = drv
 	traffic.append(v)
 
@@ -235,7 +231,7 @@ func _greeter_tick() -> void:
 		if near and not greeters.has(id):
 			var spots: Dictionary = game.world.greet_spots.get(id, {})
 			var group: Array[NPC] = []
-			for kind in ["hug", "handshake", "chocolate"]:
+			for kind: String in ["hug", "handshake", "chocolate"]:
 				if GS.flag("visit_%s_%s" % [id, kind]) or not spots.has(kind):
 					continue
 				var p: Vector2 = spots[kind]
@@ -402,7 +398,7 @@ func greet(kind: String, a: NPC, partners: Array = []) -> void:
 	if a.role == "greet":
 		GS.set_flag("visit_%s_%s" % [v.id, kind])
 		var all_done := true
-		for k in ["hug", "handshake", "chocolate"]:
+		for k: String in ["hug", "handshake", "chocolate"]:
 			if not GS.flag("visit_%s_%s" % [v.id, k]):
 				all_done = false
 		if all_done and not GS.s.visited.has(v.id):
@@ -438,8 +434,8 @@ func story_npc(id: String, at: Vector2, variant := "") -> NPC:
 		var k := MeshKit.new()
 		k.box(Vector3(0, 0.45, 0), Vector3(0.35, 0.35, 0.8), Color("f1ece2"))
 		k.box(Vector3(0, 0.7, 0.45), Vector3(0.22, 0.25, 0.3), Color("ece6da"))
-		for lx in [-0.12, 0.12]:
-			for lz in [-0.3, 0.3]:
+		for lx: float in [-0.12, 0.12]:
+			for lz: float in [-0.3, 0.3]:
 				k.box(Vector3(lx, 0.15, lz), Vector3(0.06, 0.3, 0.06), Color("d9d2c4"))
 		var g := MeshInstance3D.new()
 		g.mesh = k.commit()

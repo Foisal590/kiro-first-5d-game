@@ -307,6 +307,9 @@ def collect_lines():
     for i, talk in enumerate(mini["rumor_talk"]):
         for j, l in enumerate(talk):
             out[f"rumor_{i}_{j}"] = (l["s"], l["bn"], "story")
+    for i, q in enumerate(mini["live_q"]):
+        out[f"live_{i}_good"] = ("mitu", q["good"][0], "story")
+        out[f"live_{i}_bad"] = ("mitu", q["bad"][0], "story")
     for vid, bn, _en in JINGLE:
         out[vid] = ("sumon" if vid in ("jingle_1", "jingle_5") else "villager", bn, "jingle")
     return out

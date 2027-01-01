@@ -163,7 +163,9 @@
           "en": "Mashallah. Remember those words, the test will come.",
           "v": "c1_murobbi_c0_0"
          }
-        ]
+        ],
+        "v": "c1_murobbi_ch0",
+        "s": "rahim"
        },
        {
         "bn": "আগে জিতি চাচা, পরে দেখা যাবে।",
@@ -179,7 +181,9 @@
           "en": "Hmm. Kalu said the same thing once.",
           "v": "c1_murobbi_c1_0"
          }
-        ]
+        ],
+        "v": "c1_murobbi_ch1",
+        "s": "rahim"
        }
       ],
       "after": [
@@ -654,7 +658,9 @@
         "fx": {
          "astha": 6,
          "sotota": -1
-        }
+        },
+        "v": "c2_krishok_ch0",
+        "s": "rahim"
        },
        {
         "bn": "চেষ্টা করবো চাচা, বাজেট দেখে। মিথ্যা কথা দিবো না।",
@@ -662,7 +668,9 @@
         "fx": {
          "astha": 2,
          "sotota": 4
-        }
+        },
+        "v": "c2_krishok_ch1",
+        "s": "rahim"
        }
       ]
      }
@@ -702,7 +710,9 @@
         "promise": "school",
         "fx": {
          "astha": 6
-        }
+        },
+        "v": "c2_nani_ch0",
+        "s": "rahim"
        },
        {
         "bn": "নানি, আগে হিসাব দেখি, তারপর কথা দিবো।",
@@ -710,7 +720,9 @@
         "fx": {
          "astha": 1,
          "sotota": 4
-        }
+        },
+        "v": "c2_nani_ch1",
+        "s": "rahim"
        }
       ]
      }
@@ -745,7 +757,9 @@
         "fx": {
          "astha": 6,
          "sotota": -1
-        }
+        },
+        "v": "c2_jele_ch0",
+        "s": "rahim"
        },
        {
         "bn": "সেতু বড় খরচ, দাদা। পারলে করবো, না পারলে সত্যি বলবো।",
@@ -753,7 +767,9 @@
         "fx": {
          "astha": 2,
          "sotota": 5
-        }
+        },
+        "v": "c2_jele_ch1",
+        "s": "rahim"
        }
       ]
      },
@@ -790,7 +806,9 @@
         "promise": "tubewell",
         "fx": {
          "astha": 5
-        }
+        },
+        "v": "c2_ward1_ch0",
+        "s": "rahim"
        },
        {
         "bn": "স্যার, পানি পরীক্ষা করাবো আগে, তারপর পরিকল্পনা।",
@@ -798,7 +816,9 @@
         "fx": {
          "astha": 2,
          "sotota": 4
-        }
+        },
+        "v": "c2_ward1_ch1",
+        "s": "rahim"
        }
       ]
      },
@@ -1184,7 +1204,9 @@
           "en": "With Murobbi as guarantor, the papers are ready. I'm honest anyway, I just forget sometimes.",
           "v": "c3_thana_c0_1"
          }
-        ]
+        ],
+        "v": "c3_thana_ch0",
+        "s": "rahim"
        },
        {
         "bn": "নেন দশ হাজার। তাড়াতাড়ি ছাড়েন।",
@@ -1203,7 +1225,9 @@
           "en": "Wonderful! With citizens like you the country... I mean the station will progress.",
           "v": "c3_thana_c1_0"
          }
-        ]
+        ],
+        "v": "c3_thana_ch1",
+        "s": "rahim"
        }
       ]
      },
@@ -1278,7 +1302,9 @@
           "en": "A new kettle! Now the tea will cool everyone's heads.",
           "v": "c3_salish_c0_0"
          }
-        ]
+        ],
+        "v": "c3_salish_ch0",
+        "s": "rahim"
        },
        {
         "bn": "সব দোষ কালুর। ওকে জরিমানা করেন।",
@@ -1294,7 +1320,9 @@
           "en": "One hand can't clap, Rahim.",
           "v": "c3_salish_c1_0"
          }
-        ]
+        ],
+        "v": "c3_salish_ch1",
+        "s": "rahim"
        },
        {
         "bn": "সালিশ লাগবে না, হাত-পা আছে, দেখে নিবো।",
@@ -1311,7 +1339,9 @@
           "en": "Then what is the difference between you and Kalu?",
           "v": "c3_salish_c2_0"
          }
-        ]
+        ],
+        "v": "c3_salish_ch2",
+        "s": "rahim"
        }
       ]
      },
@@ -2042,7 +2072,9 @@
           "en": "You're a smart man! The bridge will happen, it will dance a little, but it will happen!",
           "v": "c6_contractor_c0_0"
          }
-        ]
+        ],
+        "v": "c6_contractor_ch0",
+        "s": "rahim"
        },
        {
         "bn": "মিষ্টি ফেরত নেন, খামও। টেন্ডার হবে খোলাখুলি।",
@@ -2061,7 +2093,9 @@
           "en": "Even the sweets? You're not a chairman, you're an exam hall invigilator!",
           "v": "c6_contractor_c1_0"
          }
-        ]
+        ],
+        "v": "c6_contractor_ch1",
+        "s": "rahim"
        },
        {
         "bn": "আপনার কথাগুলো মোবাইলে রেকর্ড হইছে। দুদকে পাঠাচ্ছি।",
@@ -2082,7 +2116,9 @@
           "en": "Recorded? I was only talking about sweets! Sweets... sweets are lovely things!",
           "v": "c6_contractor_c2_0"
          }
-        ]
+        ],
+        "v": "c6_contractor_ch2",
+        "s": "rahim"
        }
       ]
      },
@@ -2361,7 +2397,9 @@
           "en": "That's my Rahim bhai!",
           "v": "c7_conscience_c0_0"
          }
-        ]
+        ],
+        "v": "c7_conscience_ch0",
+        "s": "rahim"
        },
        {
         "bn": "রাতে অফিসে গিয়ে কাগজগুলো সরিয়ে ফেলবো।",
@@ -2379,7 +2417,9 @@
           "en": "Bhai... I won't stand guard. You go alone.",
           "v": "c7_conscience_c1_0"
          }
-        ]
+        ],
+        "v": "c7_conscience_ch1",
+        "s": "rahim"
        }
       ]
      }

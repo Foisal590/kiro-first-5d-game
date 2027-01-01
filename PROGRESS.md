@@ -68,6 +68,23 @@ $G --headless --path godot --export-release Web ../build/web/index.html
 
 Built a signed debug APK in the sandbox (`build/android/UPChairman.apk`, 69 MB, not committed): Godot 4.8 Android templates in `$T/editor_data/export_templates/4.8.stable/`, Android SDK in `$T/android-sdk` (cmdline-tools, `platform-tools`, `build-tools;36.1.0`, `platforms;android-36`), JDK from `java -XshowSettings:properties` java.home, debug keystore `$T/debug.keystore` (androiddebugkey / android), paths set in `$T/editor_data/editor_settings-4.8.tres`. `aapt dump badging`: com.foisal590.upchairman 2.0.0, minSdk 24, targetSdk 36, arm64-v8a + armeabi-v7a, VIBRATE only, landscape, GLES 3.
 
+## Web build on GitHub Pages
+
+- `.github/workflows/pages.yml` now exports the Godot project (Godot 4.8 + web no-threads template) and deploys it to https://foisal590.github.io/kiro-first-5d-game/ on every push to `main`; pull requests only build.
+- The `github-pages` environment only allows deployments from `main`, so changes go live after the PR is merged.
+- `scripts/godot/sw-retire.js` is published as `/sw.js` to retire the old Three.js site's service worker; the page head also unregisters it. Portrait phones get a rotate hint. Phones render 3D at about 1400 px wide and web phones start at perf level 1.
+- Web export: index.wasm 32 MB (9.6 MB gzip), index.pck 16.6 MB. Full villager meshes are excluded (crowds use the LOD meshes).
+
+## v2.1.0 (branch `feat/graphics-v2.1`)
+
+- Graphics: `scripts/godot/gen-textures.py` makes `assets/textures/world_detail.png` (8-layer Texture2DArray: plaster, brick, tin, mud, thatch, wood, leaves, bark) and `terrain_detail.png`; `shaders/world.gdshader` multiplies vertex colour by the layer picked from vertex alpha (material ids in `Builders.C`), planar world UVs, one fetch per pixel.
+- Lighting: new day/night keys (moonlit nights, softer days), Filmic white 3.4, fog lighter by day, world and character lift (global shader uniform `char_lift`), player lantern OmniLight at night, sun shadows on Medium and High for characters and vehicles (static cells cast only on High).
+- Skin tones lightened in `make-characters.py`; characters regenerated.
+- Trees, coconut fronds, window/door frames, denser grass.
+- Vehicles: wheels, crank, fork/steering wheel and oar are separate animated nodes; `Humanoid._limb` two-bone IK places feet on pedals/pegs/floor and hands on grips/oar/handles; lean and pedal sway for two-wheelers.
+- Voiced choices: each dialogue choice has `v` + `s` (`<dialog>_ch<i>`), spoken after picking; live-stream answers `live_<i>_good|bad`.
+- Shots: `?shot=night|cycle|bike|rickshaw|nouka|thela|cng|choice` added; screenshots in `artifacts/godot/v2.1/`.
+
 ## Release v2.0.0 (Android)
 
 - `feat/release-apk` (PR into `main`): owner's `campaign_song.mp3` wired in with a -9 dB gain (file measured -7.9 LUFS, +2.4 dBFS peak, 252 s, 128 kbps stereo), fade tweens fixed so a stale fade-out cannot stop the next track, `--songcheck` mode (rides a vehicle and prints the music state).
