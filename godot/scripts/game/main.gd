@@ -86,6 +86,9 @@ func _ready() -> void:
 	if "--smoke" in OS.get_cmdline_user_args():
 		await _smoke()
 		return
+	if "--songcheck" in OS.get_cmdline_user_args():
+		await _songcheck()
+		return
 	if shot != "":
 		await _shot_setup()
 		return
@@ -740,6 +743,30 @@ func _smoke() -> void:
 			break
 	var v: Variant = GS.s.votes
 	print("SMOKE DONE frames=%d chapter=%d ending=%s votes=%s meters=%s built=%s" % [frames, GS.s.chapter, str(GS.s.ending), str(v), str(GS.s.meters), str(GS.s.built)])
+	get_tree().quit()
+
+
+## Rides a parked cycle and checks that the election song starts, loops and stops.
+func _songcheck() -> void:
+	GS.auto = true
+	GS.new_game()
+	menus.hide_loading()
+	start_game(true)
+	for i in 10:
+		await get_tree().process_frame
+	var v: Vehicle = pop.nearest_vehicle(player.ground_pos(), 60.0, false)
+	for c in pop.vehicles:
+		if c.kind == "cycle" and (v == null or c.position.distance_to(player.position) < v.position.distance_to(player.position)):
+			v = c
+	print("SONGCHECK before: ", Audio.music_state())
+	v.enter_player(player)
+	for i in 30:
+		await get_tree().process_frame
+	print("SONGCHECK riding %s: %s" % [v.kind, Audio.music_state()])
+	v.exit_player()
+	for i in 90:
+		await get_tree().process_frame
+	print("SONGCHECK after: ", Audio.music_state())
 	get_tree().quit()
 
 
