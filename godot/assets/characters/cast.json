@@ -56,70 +56,81 @@
  ],
  "characters": {
   "rahim": {
-   "verts": 14783,
-   "tris": 28970,
-   "height_m": 1.689,
-   "left_x_sign": 1.0
+   "verts": 23092,
+   "tris": 41338,
+   "height_m": 1.696,
+   "left_x_sign": 1.0,
+   "ao_mean": 0.753
   },
   "sumon": {
-   "verts": 13734,
-   "tris": 26918,
+   "verts": 19412,
+   "tris": 33738,
    "height_m": 1.731,
-   "left_x_sign": 1.0
+   "left_x_sign": 1.0,
+   "ao_mean": 0.781
   },
   "mitu": {
-   "verts": 15140,
-   "tris": 29534,
+   "verts": 27823,
+   "tris": 44250,
    "height_m": 1.486,
-   "left_x_sign": 1.0
+   "left_x_sign": 1.0,
+   "ao_mean": 0.718
   },
   "kalu": {
-   "verts": 14455,
-   "tris": 28286,
-   "height_m": 1.7,
-   "left_x_sign": 1.0
+   "verts": 24695,
+   "tris": 40682,
+   "height_m": 1.709,
+   "left_x_sign": 1.0,
+   "ao_mean": 0.753
   },
   "oc": {
-   "verts": 14849,
-   "tris": 29118,
+   "verts": 17684,
+   "tris": 32238,
    "height_m": 1.723,
-   "left_x_sign": 1.0
+   "left_x_sign": 1.0,
+   "ao_mean": 0.795
   },
   "murobbi": {
-   "verts": 14664,
-   "tris": 28758,
+   "verts": 18811,
+   "tris": 34358,
    "height_m": 1.653,
-   "left_x_sign": 1.0
+   "left_x_sign": 1.0,
+   "ao_mean": 0.771
   },
   "man": {
-   "verts": 14171,
-   "tris": 27754,
-   "height_m": 1.667,
-   "left_x_sign": 1.0
+   "verts": 22178,
+   "tris": 39482,
+   "height_m": 1.674,
+   "left_x_sign": 1.0,
+   "ao_mean": 0.762
   },
   "farmer": {
-   "verts": 13693,
-   "tris": 26842,
+   "verts": 19331,
+   "tris": 33582,
    "height_m": 1.624,
-   "left_x_sign": 1.0
+   "left_x_sign": 1.0,
+   "ao_mean": 0.785
   },
   "elder": {
-   "verts": 14625,
-   "tris": 28674,
+   "verts": 18731,
+   "tris": 34194,
    "height_m": 1.631,
-   "left_x_sign": 1.0
+   "left_x_sign": 1.0,
+   "ao_mean": 0.771
   },
   "woman": {
-   "verts": 15277,
-   "tris": 29572,
+   "verts": 18811,
+   "tris": 34052,
    "height_m": 1.447,
-   "left_x_sign": 1.0
+   "left_x_sign": 1.0,
+   "ao_mean": 0.795
   },
   "boy": {
-   "verts": 14255,
-   "tris": 28050,
+   "verts": 19123,
+   "tris": 34774,
    "height_m": 1.446,
-   "left_x_sign": 1.0
+   "left_x_sign": 1.0,
+   "ao_mean": 0.792
   }
  },
  "source": "MakeHuman/MPFB2 CC0 base mesh, targets, game_engine rig and weights"

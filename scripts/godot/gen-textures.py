@@ -5,6 +5,7 @@ world_detail.png: 8 tiles of 256x256 in one row, imported as a Texture2DArray an
 per vertex by the world shader (vertex colour alpha = material id):
   0 plaster  1 brick  2 corrugated tin  3 mud / dry earth  4 thatch  5 wood  6 leaves  7 bark
 terrain_detail.png: 512x512 grass and soil micro detail for the ground.
+fabric.png: 256x256 tileable cotton weave for character clothes.
 Values are brightness multipliers centred near 0.62 (the shader scales by 1.6).
 
 Usage: UV_CACHE_DIR=/tmp/uvc uv run --with numpy python scripts/godot/gen-textures.py
@@ -132,12 +133,28 @@ def terrain():
     return rgb(v)
 
 
+def fabric():
+    """Cotton plain weave with slub noise for lungi, panjabi and sari (characters, UV1)."""
+    n = 256
+    y2, x2 = np.mgrid[0:n, 0:n] / n
+    k = 48
+    wx = np.sin(x2 * k * 2 * np.pi)
+    wy = np.sin(y2 * k * 2 * np.pi)
+    over = np.sign(np.sin(x2 * k * np.pi) * np.sin(y2 * k * np.pi))
+    weave = 0.5 + 0.5 * np.where(over > 0, np.abs(wy), np.abs(wx))
+    slub = tile_noise(n, 16, 3, 31)
+    fine = tile_noise(n, 64, 2, 32)
+    v = 0.62 * (0.86 + 0.14 * weave) * (0.93 + 0.1 * slub) * (0.97 + 0.06 * fine)
+    return rgb(v)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     tiles = [plaster(), brick(), tin(), mud(), thatch(), wood(), leaves(), bark()]
     strip = np.concatenate(tiles, axis=1)
     png(os.path.join(OUT, "world_detail.png"), strip)
     png(os.path.join(OUT, "terrain_detail.png"), terrain())
+    png(os.path.join(OUT, "fabric.png"), fabric())
     imp = os.path.join(OUT, "world_detail.png.import")
     if not os.path.exists(imp):
         open(imp, "w").write('[remap]\n\nimporter="2d_array_texture"\ntype="CompressedTexture2DArray"\n\n[deps]\n\nsource_file="res://assets/textures/world_detail.png"\n\n[params]\n\ncompress/mode=0\nmipmaps/generate=true\nslices/horizontal=8\nslices/vertical=1\n')

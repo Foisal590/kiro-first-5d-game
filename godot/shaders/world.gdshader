@@ -4,6 +4,8 @@
 shader_type spatial;
 uniform sampler2DArray detail : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float lift = 0.04;
+global uniform vec3 amb_sky;
+global uniform vec3 amb_ground;
 varying vec3 wpos;
 varying vec3 wnrm;
 const float SCALE[8] = float[8](0.55, 1.35, 1.2, 0.45, 0.9, 1.1, 0.7, 1.4);
@@ -23,5 +25,7 @@ void fragment() {
 	ALBEDO = base;
 	ROUGHNESS = mix(0.9, ROUGH[li], use);
 	SPECULAR = 0.35;
-	EMISSION = base * lift;
+	// hemispheric ambient: sky light from above, warm ground bounce from below
+	vec3 hemi = mix(amb_ground, amb_sky, clamp(wnrm.y * 0.5 + 0.5, 0.0, 1.0));
+	EMISSION = base * (lift + hemi);
 }

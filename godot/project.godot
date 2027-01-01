@@ -34,6 +34,15 @@ window/vsync/vsync_mode=1
 
 [shader_globals]
 
+amb_sky={
+"type": "vec3",
+"value": Vector3(0.3, 0.34, 0.4)
+}
+amb_ground={
+"type": "vec3",
+"value": Vector3(0.2, 0.17, 0.12)
+}
+
 char_lift={
 "type": "float",
 "value": 0.12
@@ -61,7 +70,7 @@ renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 lights_and_shadows/directional_shadow/size=2048
 lights_and_shadows/directional_shadow/size.mobile=1024
-lights_and_shadows/directional_shadow/soft_shadow_filter_quality=0
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=0
 lights_and_shadows/positional_shadow/atlas_size=0
 anti_aliasing/quality/msaa_3d=0

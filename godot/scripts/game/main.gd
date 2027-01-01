@@ -830,6 +830,32 @@ func _shot_setup() -> void:
 			await get_tree().process_frame
 		_signal_ready()
 		return
+	if shot in ["cast", "face", "faceside"]:
+		hud.root.visible = false
+		GS.s.time_of_day = 9.5
+		sky.set_hour(9.5)
+		var base: Vector2 = DB.loc.rahimHouse + Vector2(6, 10)
+		player.teleport(base + Vector2(0, -25), 0.0)
+		player.visible = false
+		var kinds: Array = ["rahim", "sumon", "mitu", "kalu", "oc", "murobbi", "man", "woman", "boy"] if shot == "cast" else ["rahim"]
+		var g := DB.ground_at(base.x, base.y)
+		for i in kinds.size():
+			var h := Humanoid.create(kinds[i], {}, kinds[i] in ["man", "farmer", "elder", "woman", "boy"])
+			add_child(h)
+			var q := base + Vector2((i - (kinds.size() - 1) * 0.5) * 0.85, 0)
+			h.position = Vector3(q.x, DB.ground_at(q.x, q.y), q.y)
+		var c := Vector3(base.x, g, base.y)
+		for i in 90:
+			await get_tree().process_frame
+			match shot:
+				"cast":
+					rig.cine(c + Vector3(0, 1.3, 6.2), c + Vector3(0, 0.95, 0))
+				"face":
+					rig.cine(c + Vector3(0.15, 1.58, 0.85), c + Vector3(0, 1.52, 0))
+				_:
+					rig.cine(c + Vector3(1.6, 1.3, 1.9), c + Vector3(0, 1.0, 0))
+		_signal_ready()
+		return
 	var v: Array = views.get(shot, views.ghat)
 	var p: Vector2 = v[0] if v[0] is Vector2 else Vector2(v[0][0], v[0][1])
 	player.teleport(p, v[1])
