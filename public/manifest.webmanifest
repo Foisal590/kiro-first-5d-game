@@ -1,0 +1,21 @@
+{
+  "name": "Village GTA · ভোট চুরি",
+  "short_name": "Village GTA",
+  "description": "গ্রামের চেয়ারম্যান হওয়ার 5D গল্প। নিজামপুর ইউনিয়নের ওপেন-ওয়ার্ল্ড রাজনৈতিক ব্যঙ্গ গেম।",
+  "lang": "bn",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#0b1210",
+  "theme_color": "#0e1a16",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

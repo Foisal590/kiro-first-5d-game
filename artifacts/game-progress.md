@@ -18,9 +18,11 @@ Subtitle: Vote Churi — গ্রামের চেয়ারম্যান
 Player travels and acts in the village to complete chapter objectives while rivals, police heat and temptation create risk; success raises astha/sotota, unlocks the next story beat and visibly changes the village; failure costs meters or time and retries immediately.
 
 ## Level plan
-- 480 m x 480 m village split into 9 wards (3x3). River runs north-south on the east side with one bridge (bamboo -> concrete in Ch6).
-- Landmarks: UP office (center-west), cha dokan (crossroads), hat-bazar (river bank), school + football field (NW, also vote centre and flood shelter), mosque (SW), pond (W), rickshaw stand, thana (SE), Boro Math rally ground (east bank), Kalu Bhai's house (east bank), Rahim's house (ward 7).
+- Nijampur Union: 480 m x 480 m split into 9 wards (3x3) with 11 villages: Islampur 1, Dogachi 2, Hatbakoil 3 (+ hamlet Kendua), Amritapur 4, Durgapur 5, Boro Bakoil 6, Gosaipur 7, Jagdoil 8, Nijampur 9 (+ hamlet Laksmipur). River runs north-south on the east side with one bridge (bamboo -> concrete in Ch6).
+- Landmarks: UP office (center-west), cha dokan (crossroads), hat-bazar (river bank), school + football field (NW, also vote centre and flood shelter), mosque (SW), pond (W), rickshaw stand, thana (SE), Boro Math rally ground (east bank), Kalu Bhai's house (east bank), Rahim's house (Ward 9, Nijampur village).
 - Chapter pressure escalates: Ch1 tutorial scuffle (2), Ch2 poster defence (3), Ch3 bazar clash (6) + police chase, Ch4 rain procession ambush, Ch5 ballot guard waves, Ch6 timed flood relief, Ch7 stealth/boss brawl.
 
 ## Status
+Graphics upgrade branch adds: weighted animation blends and new poses, sprint with stamina, swimming, motorbike and nouka, the 11-village map with signs, gate, banner and full map, the chairman's home visit in Ward 9 (kolakuli, handshake, chocolate), a cinematic camera and lens layer, an SVG-icon HUD pass with a phone-landscape layout, and an installable offline PWA. Step log: PROGRESS.md. Evidence: artifacts/final-evidence.md.
+
 See README for the feature list. Tests: `npm test` (story walk-through of all 7 chapters, endings, votes, save, i18n coverage). E2E: `npm run test:e2e`.

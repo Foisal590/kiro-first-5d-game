@@ -4,6 +4,15 @@ import { RNG } from '../core/rng';
 
 export const FONT = '"Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif';
 
+let res = 1;
+/**
+ * Texture resolution multiplier from the quality profile (1 = 256px base, 2 = 512, 4 = 1024).
+ * Only the surface textures that fill the screen (ground, road, tin, brick, mud, wood) use the full factor.
+ */
+export function setTextureRes(n: number): void {
+  res = Math.max(1, Math.round(n));
+}
+
 function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
   c.width = w;
@@ -11,12 +20,31 @@ function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContex
   return [c, c.getContext('2d')!];
 }
 
+/** Canvas at logical size w x h that is physically w*k x h*k; draw code keeps logical coordinates. */
+function mk(w: number, h: number, k = res): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const [c, g] = canvas(w * k, h * k);
+  g.scale(k, k);
+  return [c, g];
+}
+
+let aniso = 4;
+const made = new Set<THREE.Texture>();
+/** Applies to textures made later and to every texture already created (some modules build theirs at import time). */
+export function setTextureAnisotropy(n: number): void {
+  aniso = Math.max(1, n);
+  for (const t of made) if (t.anisotropy !== 1) t.anisotropy = aniso;
+}
+
 function tex(c: HTMLCanvasElement, repeat = true, srgb = true): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c);
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.anisotropy = aniso;
   t.needsUpdate = true;
+  made.add(t);
   return t;
 }
 
@@ -26,6 +54,135 @@ function noise(ctx: CanvasRenderingContext2D, w: number, h: number, amt: number,
     ctx.fillStyle = v > 0.5 ? `rgba(255,255,255,${amt * rng.next()})` : `rgba(0,0,0,${amt * rng.next()})`;
     ctx.fillRect(rng.next() * w, rng.next() * h, size, size);
   }
+}
+
+/** Tileable multi-octave value noise in 0..1, w x h samples. fx, fy are the lattice cells of the first octave. */
+function fbmField(w: number, h: number, seed: number, oct = 4, fx = 4, fy = fx): Float32Array {
+  const out = new Float32Array(w * h);
+  const rng = new RNG(seed);
+  let amp = 0.5;
+  let total = 0;
+  const xi0 = new Int32Array(w);
+  const xi1 = new Int32Array(w);
+  const xf = new Float32Array(w);
+  for (let o = 0; o < oct; o++) {
+    const cx = fx << o;
+    const cy = fy << o;
+    const lat = new Float32Array(cx * cy);
+    for (let i = 0; i < lat.length; i++) lat[i] = rng.next();
+    for (let x = 0; x < w; x++) {
+      const u = (x / w) * cx;
+      const i0 = Math.floor(u);
+      const f = u - i0;
+      xi0[x] = i0 % cx;
+      xi1[x] = (i0 + 1) % cx;
+      xf[x] = f * f * (3 - 2 * f);
+    }
+    for (let y = 0; y < h; y++) {
+      const v = (y / h) * cy;
+      const j0 = Math.floor(v);
+      const f = v - j0;
+      const fv = f * f * (3 - 2 * f);
+      const r0 = (j0 % cy) * cx;
+      const r1 = ((j0 + 1) % cy) * cx;
+      const row = y * w;
+      for (let x = 0; x < w; x++) {
+        const a = lat[r0 + xi0[x]];
+        const b = lat[r0 + xi1[x]];
+        const c = lat[r1 + xi0[x]];
+        const d = lat[r1 + xi1[x]];
+        const t = xf[x];
+        out[row + x] += amp * (a + (b - a) * t + (c - a) * fv + (a - b - c + d) * t * fv);
+      }
+    }
+    total += amp;
+    amp *= 0.5;
+  }
+  for (let i = 0; i < out.length; i++) out[i] /= total;
+  return out;
+}
+
+/** Multiplies the canvas by tileable fbm grain: colour * (1 + amt * (n - 0.5) * 2). Optional per-channel tint of the dark parts. */
+function grain(c: HTMLCanvasElement, g: CanvasRenderingContext2D, amt: number, seed: number, oct = 4, fx = 4, fy = fx): void {
+  const img = g.getImageData(0, 0, c.width, c.height);
+  const f = fbmField(c.width, c.height, seed, oct, fx, fy);
+  const d = img.data;
+  for (let i = 0, p = 0; i < f.length; i++, p += 4) {
+    const m = 1 + amt * (f[i] - 0.5) * 2;
+    d[p] = d[p] * m;
+    d[p + 1] = d[p + 1] * m;
+    d[p + 2] = d[p + 2] * m;
+  }
+  g.putImageData(img, 0, 0);
+}
+
+/** Fine per-pixel grit (physical pixels) so close-ups never look smooth. */
+function grit(c: HTMLCanvasElement, g: CanvasRenderingContext2D, amt: number, seed: number): void {
+  const img = g.getImageData(0, 0, c.width, c.height);
+  const rng = new RNG(seed);
+  const d = img.data;
+  for (let p = 0; p < d.length; p += 4) {
+    const m = 1 + (rng.next() - 0.5) * 2 * amt;
+    d[p] *= m;
+    d[p + 1] *= m;
+    d[p + 2] *= m;
+  }
+  g.putImageData(img, 0, 0);
+}
+
+/** Linear-space data texture helpers derived from a colour canvas: luminance acts as the height. */
+function heightOf(src: HTMLCanvasElement, size: number): { h: Float32Array; w: number } {
+  const [, g] = canvas(size, size);
+  g.drawImage(src, 0, 0, size, size);
+  const d = g.getImageData(0, 0, size, size).data;
+  const h = new Float32Array(size * size);
+  for (let i = 0, p = 0; i < h.length; i++, p += 4) h[i] = (d[p] * 0.3 + d[p + 1] * 0.59 + d[p + 2] * 0.11) / 255;
+  return { h, w: size };
+}
+
+function normalFrom(src: HTMLCanvasElement, strength: number, maxSize = 512): THREE.CanvasTexture {
+  const size = Math.min(maxSize, Math.max(src.width, src.height));
+  const { h, w } = heightOf(src, size);
+  const [c, g] = canvas(w, w);
+  const img = g.createImageData(w, w);
+  const o = img.data;
+  for (let y = 0; y < w; y++) {
+    const ym = ((y + w - 1) % w) * w;
+    const yp = ((y + 1) % w) * w;
+    const yc = y * w;
+    for (let x = 0; x < w; x++) {
+      const xm = (x + w - 1) % w;
+      const xp = (x + 1) % w;
+      const dx = (h[yc + xp] - h[yc + xm]) * strength;
+      const dy = (h[yp + x] - h[ym + x]) * strength;
+      const il = 1 / Math.hypot(dx, dy, 1);
+      const p = (yc + x) * 4;
+      o[p] = (-dx * il * 0.5 + 0.5) * 255;
+      o[p + 1] = (dy * il * 0.5 + 0.5) * 255;
+      o[p + 2] = (il * 0.5 + 0.5) * 255;
+      o[p + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return tex(c, true, false);
+}
+
+/** Roughness in the green channel (three.js reads G): base + (0.5 - luminance) * contrast, so dark/dirty areas are rougher. */
+function roughFrom(src: HTMLCanvasElement, base: number, contrast: number, maxSize = 512): THREE.CanvasTexture {
+  const size = Math.min(maxSize, Math.max(src.width, src.height));
+  const { h, w } = heightOf(src, size);
+  const [c, g] = canvas(w, w);
+  const img = g.createImageData(w, w);
+  const o = img.data;
+  for (let i = 0, p = 0; i < h.length; i++, p += 4) {
+    const r = Math.min(1, Math.max(0.05, base + (0.5 - h[i]) * contrast));
+    o[p] = 255;
+    o[p + 1] = r * 255;
+    o[p + 2] = 0;
+    o[p + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  return tex(c, true, false);
 }
 
 const cache = new Map<string, THREE.Texture>();
@@ -38,85 +195,180 @@ function memo(key: string, f: () => THREE.Texture): THREE.Texture {
   return t;
 }
 
+/** Colour canvases kept so normal and roughness maps can be derived once. */
+const sources = new Map<string, HTMLCanvasElement>();
+function colour(key: string, c: HTMLCanvasElement): THREE.CanvasTexture {
+  sources.set(key, c);
+  return tex(c);
+}
+function derived(key: string, color: () => THREE.Texture, kind: 'n' | 'r', a: number, b = 0, maxSize = 512): THREE.Texture {
+  return memo(`${key}:${kind}`, () => {
+    color();
+    const src = sources.get(key)!;
+    return kind === 'n' ? normalFrom(src, a, maxSize) : roughFrom(src, a, b, maxSize);
+  });
+}
+
 export const Tex = {
   tin: () =>
     memo('tin', () => {
-      const [c, g] = canvas(256, 256);
+      const [c, g] = mk(256, 256);
       const rng = new RNG(11);
+      // corrugation: sinusoidal profile gives a lit crest and a shaded trough
       for (let x = 0; x < 256; x++) {
         const v = 0.5 + 0.5 * Math.sin((x / 256) * Math.PI * 2 * 16);
-        const l = 150 + v * 80;
-        g.fillStyle = `rgb(${l},${l},${l + 6})`;
+        const l = 132 + v * 98;
+        g.fillStyle = `rgb(${l},${l + 2},${l + 8})`;
         g.fillRect(x, 0, 1, 256);
       }
-      // rust streaks
-      for (let i = 0; i < 40; i++) {
-        const x = rng.range(0, 256);
-        const y = rng.range(0, 200);
-        const grd = g.createLinearGradient(x, y, x, y + rng.range(20, 90));
-        grd.addColorStop(0, 'rgba(140,70,30,0.55)');
-        grd.addColorStop(1, 'rgba(140,70,30,0)');
-        g.fillStyle = grd;
-        g.fillRect(x, y, rng.range(2, 9), 90);
+      grain(c, g, 0.22, 111, 5, 3, 3);
+      // rust: blotches concentrated near seams, nail heads and lower edges, with run-off streaks
+      const rust = fbmField(c.width, c.height, 112, 5, 3, 3);
+      const img = g.getImageData(0, 0, c.width, c.height);
+      const d = img.data;
+      const w = c.width;
+      for (let i = 0, p = 0; i < rust.length; i++, p += 4) {
+        const y = Math.floor(i / w) / c.height;
+        const k = Math.max(0, rust[i] - 0.52) * 4.2 * (0.55 + y * 0.9);
+        const a = Math.min(0.85, k);
+        d[p] = d[p] * (1 - a) + 142 * a * (0.8 + rust[i] * 0.4);
+        d[p + 1] = d[p + 1] * (1 - a) + 74 * a * (0.8 + rust[i] * 0.4);
+        d[p + 2] = d[p + 2] * (1 - a) + 34 * a;
       }
-      noise(g, 256, 256, 0.18, rng);
-      // overlap seams
-      g.fillStyle = 'rgba(0,0,0,0.35)';
-      g.fillRect(0, 0, 256, 3);
-      return tex(c);
+      g.putImageData(img, 0, 0);
+      for (let i = 0; i < 70; i++) {
+        const x = rng.range(0, 256);
+        const y = rng.range(0, 190);
+        const grd = g.createLinearGradient(x, y, x, y + rng.range(20, 110));
+        grd.addColorStop(0, 'rgba(120,58,26,0.5)');
+        grd.addColorStop(1, 'rgba(120,58,26,0)');
+        g.fillStyle = grd;
+        g.fillRect(x, y, rng.range(1, 6), 110);
+      }
+      // overlap seams and fasteners on the ridges
+      g.fillStyle = 'rgba(0,0,0,0.4)';
+      g.fillRect(0, 0, 256, 2.5);
+      g.fillStyle = 'rgba(255,255,255,0.18)';
+      g.fillRect(0, 2.5, 256, 1.5);
+      for (let x = 8; x < 256; x += 32) {
+        for (const y of [20, 130, 236]) {
+          g.fillStyle = 'rgba(60,40,30,0.7)';
+          g.beginPath();
+          g.arc(x, y, 1.9, 0, 7);
+          g.fill();
+          g.fillStyle = 'rgba(255,255,255,0.45)';
+          g.fillRect(x - 0.9, y - 1.1, 1.2, 0.8);
+          const rg = g.createLinearGradient(x, y, x, y + 26);
+          rg.addColorStop(0, 'rgba(110,50,20,0.55)');
+          rg.addColorStop(1, 'rgba(110,50,20,0)');
+          g.fillStyle = rg;
+          g.fillRect(x - 0.9, y, 1.8, 26);
+        }
+      }
+      grit(c, g, 0.06, 113);
+      return colour('tin', c);
     }),
+  tinNormal: () => derived('tin', Tex.tin, 'n', 5, 0, 1024),
+  tinRough: () => derived('tin', Tex.tin, 'r', 0.5, 0.75, 512),
   mud: () =>
     memo('mud', () => {
-      const [c, g] = canvas(256, 256);
+      const [c, g] = mk(256, 256);
       const rng = new RNG(12);
       g.fillStyle = '#d9c3a0';
       g.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 300; i++) {
+      for (let i = 0; i < 380; i++) {
         g.fillStyle = `rgba(${120 + rng.int(0, 60)},${90 + rng.int(0, 40)},${60 + rng.int(0, 30)},${rng.range(0.05, 0.2)})`;
         g.beginPath();
         g.ellipse(rng.range(0, 256), rng.range(0, 256), rng.range(4, 30), rng.range(3, 14), rng.range(0, 3), 0, 7);
         g.fill();
       }
-      g.strokeStyle = 'rgba(70,45,25,0.35)';
-      for (let i = 0; i < 12; i++) {
+      grain(c, g, 0.26, 121, 5, 3, 3);
+      // trowel strokes and straw flecks
+      for (let i = 0; i < 260; i++) {
+        g.strokeStyle = `rgba(${rng.chance(0.5) ? '255,240,210' : '90,60,35'},${rng.range(0.08, 0.22)})`;
+        g.lineWidth = rng.range(0.4, 1.2);
+        const x = rng.range(0, 256);
+        const y = rng.range(0, 256);
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x + rng.range(4, 18), y + rng.range(-3, 3));
+        g.stroke();
+      }
+      g.strokeStyle = 'rgba(70,45,25,0.4)';
+      g.lineWidth = 0.9;
+      for (let i = 0; i < 16; i++) {
         g.beginPath();
         let x = rng.range(0, 256);
         let y = rng.range(0, 256);
         g.moveTo(x, y);
-        for (let k = 0; k < 6; k++) {
+        for (let k = 0; k < 7; k++) {
           x += rng.range(-14, 14);
           y += rng.range(4, 16);
           g.lineTo(x, y);
+          if (rng.chance(0.25)) {
+            g.moveTo(x, y);
+            g.lineTo(x + rng.range(-10, 10), y + rng.range(2, 9));
+            g.moveTo(x, y);
+          }
         }
         g.stroke();
       }
-      // dado band at the bottom (common painted base)
+      // dado band at the bottom (painted base) with splash-back darkening above it
+      const sp = g.createLinearGradient(0, 196, 0, 226);
+      sp.addColorStop(0, 'rgba(90,60,35,0)');
+      sp.addColorStop(1, 'rgba(90,60,35,0.35)');
+      g.fillStyle = sp;
+      g.fillRect(0, 196, 256, 30);
       g.fillStyle = 'rgba(90,60,35,0.55)';
       g.fillRect(0, 226, 256, 30);
-      noise(g, 256, 256, 0.15, rng);
-      return tex(c);
+      grit(c, g, 0.1, 122);
+      return colour('mud', c);
     }),
+  mudNormal: () => derived('mud', Tex.mud, 'n', 3.2),
+  mudRough: () => derived('mud', Tex.mud, 'r', 0.92, 0.2),
   brick: () =>
     memo('brick', () => {
-      const [c, g] = canvas(256, 256);
+      const [c, g] = mk(256, 256);
       const rng = new RNG(13);
-      g.fillStyle = '#9b8c80';
+      g.fillStyle = '#8c8074';
       g.fillRect(0, 0, 256, 256);
       const bh = 16;
       const bw = 42;
       for (let r = 0; r < 256 / bh; r++)
         for (let k = -1; k < 256 / bw + 1; k++) {
           const x = k * bw + (r % 2 ? bw / 2 : 0);
-          const l = rng.range(0.75, 1.05);
-          g.fillStyle = `rgb(${Math.round(168 * l)},${Math.round(72 * l)},${Math.round(52 * l)})`;
+          const l = rng.range(0.7, 1.08);
+          const warm = rng.range(-12, 12);
+          g.fillStyle = `rgb(${Math.round(168 * l + warm)},${Math.round(72 * l)},${Math.round(52 * l - warm * 0.4)})`;
           g.fillRect(x + 1.5, r * bh + 1.5, bw - 3, bh - 3);
+          // lit top edge and shaded bottom edge give each brick a face
+          g.fillStyle = 'rgba(255,230,200,0.16)';
+          g.fillRect(x + 1.5, r * bh + 1.5, bw - 3, 1.2);
+          g.fillStyle = 'rgba(0,0,0,0.2)';
+          g.fillRect(x + 1.5, r * bh + bh - 2.7, bw - 3, 1.2);
+          if (rng.chance(0.2)) {
+            g.fillStyle = 'rgba(30,15,10,0.25)';
+            g.fillRect(x + rng.range(3, bw - 10), r * bh + rng.range(3, bh - 7), rng.range(3, 9), rng.range(2, 4));
+          }
         }
-      noise(g, 256, 256, 0.18, rng);
-      return tex(c);
+      grain(c, g, 0.28, 131, 5, 4, 4);
+      // soot and efflorescence streaks
+      for (let i = 0; i < 30; i++) {
+        const x = rng.range(0, 256);
+        const grd = g.createLinearGradient(x, 0, x, 120);
+        grd.addColorStop(0, rng.chance(0.5) ? 'rgba(30,25,20,0.3)' : 'rgba(235,235,225,0.22)');
+        grd.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = grd;
+        g.fillRect(x, rng.range(0, 140), rng.range(1, 5), 120);
+      }
+      grit(c, g, 0.09, 132);
+      return colour('brick', c);
     }),
+  brickNormal: () => derived('brick', Tex.brick, 'n', 5.5, 0, 1024),
+  brickRough: () => derived('brick', Tex.brick, 'r', 0.88, 0.25),
   plaster: () =>
     memo('plaster', () => {
-      const [c, g] = canvas(256, 256);
+      const [c, g] = mk(256, 256, Math.min(res, 2));
       const rng = new RNG(14);
       g.fillStyle = '#f2efe6';
       g.fillRect(0, 0, 256, 256);
@@ -129,12 +381,13 @@ export const Tex = {
         g.fillStyle = grd;
         g.fillRect(x, rng.range(0, 120), rng.range(1, 6), 256);
       }
-      noise(g, 256, 256, 0.12, rng);
+      grain(c, g, 0.07, 141, 4, 3, 3);
+      noise(g, 256, 256, 0.1, rng);
       return tex(c);
     }),
   bamboo: () =>
     memo('bamboo', () => {
-      const [c, g] = canvas(256, 256);
+      const [c, g] = mk(256, 256, Math.min(res, 2));
       const rng = new RNG(15);
       g.fillStyle = '#b89a5c';
       g.fillRect(0, 0, 256, 256);
@@ -146,16 +399,20 @@ export const Tex = {
           g.fillStyle = `rgb(${Math.round(196 * l)},${Math.round(165 * l)},${Math.round(104 * l)})`;
           if (horiz) g.fillRect(x, y + 2, s, s - 4);
           else g.fillRect(x + 2, y, s - 4, s);
+          g.fillStyle = 'rgba(255,240,200,0.18)';
+          if (horiz) g.fillRect(x, y + 2, s, 1.2);
+          else g.fillRect(x + 2, y, 1.2, s);
           g.fillStyle = 'rgba(60,40,15,0.35)';
           if (horiz) g.fillRect(x, y + s - 3, s, 1);
           else g.fillRect(x + s - 3, y, 1, s);
         }
-      noise(g, 256, 256, 0.12, rng);
+      grain(c, g, 0.12, 151, 4, 4, 4);
+      noise(g, 256, 256, 0.1, rng);
       return tex(c);
     }),
   wood: () =>
     memo('wood', () => {
-      const [c, g] = canvas(128, 256);
+      const [c, g] = mk(128, 256);
       const rng = new RNG(16);
       g.fillStyle = '#7a5434';
       g.fillRect(0, 0, 128, 256);
@@ -163,39 +420,59 @@ export const Tex = {
         g.fillStyle = `rgba(${rng.int(90, 130)},${rng.int(60, 80)},${rng.int(30, 50)},0.6)`;
         g.fillRect(x + 1, 0, 30, 256);
         g.strokeStyle = 'rgba(40,25,10,0.4)';
-        for (let k = 0; k < 8; k++) {
+        g.lineWidth = 0.8;
+        for (let k = 0; k < 12; k++) {
           g.beginPath();
           const ox = x + rng.range(3, 28);
           g.moveTo(ox, 0);
           g.bezierCurveTo(ox + rng.range(-5, 5), 80, ox + rng.range(-5, 5), 170, ox, 256);
           g.stroke();
         }
-        g.fillStyle = 'rgba(20,10,5,0.7)';
+        if (rng.chance(0.6)) {
+          const kx = x + rng.range(8, 24);
+          const ky = rng.range(20, 236);
+          g.fillStyle = 'rgba(35,20,8,0.7)';
+          g.beginPath();
+          g.ellipse(kx, ky, 3, 5, 0, 0, 7);
+          g.fill();
+          g.strokeStyle = 'rgba(35,20,8,0.3)';
+          g.beginPath();
+          g.ellipse(kx, ky, 5.5, 9, 0, 0, 7);
+          g.stroke();
+        }
+        g.fillStyle = 'rgba(20,10,5,0.75)';
         g.fillRect(x, 0, 1.5, 256);
+        g.fillStyle = 'rgba(255,230,190,0.1)';
+        g.fillRect(x + 1.5, 0, 1, 256);
       }
-      noise(g, 128, 256, 0.15, rng);
-      return tex(c);
+      grain(c, g, 0.2, 161, 5, 2, 8);
+      grit(c, g, 0.08, 162);
+      return colour('wood', c);
     }),
+  woodNormal: () => derived('wood', Tex.wood, 'n', 3.5),
   thatch: () =>
     memo('thatch', () => {
-      const [c, g] = canvas(256, 256);
+      const [c, g] = mk(256, 256, Math.min(res, 2));
       const rng = new RNG(17);
       g.fillStyle = '#8f7442';
       g.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 2200; i++) {
+      for (let i = 0; i < 3200; i++) {
         const x = rng.range(0, 256);
         const y = rng.range(0, 256);
         g.strokeStyle = `rgba(${rng.int(150, 220)},${rng.int(120, 180)},${rng.int(60, 100)},${rng.range(0.3, 0.8)})`;
+        g.lineWidth = 0.8;
         g.beginPath();
         g.moveTo(x, y);
         g.lineTo(x + rng.range(-3, 3), y + rng.range(10, 26));
         g.stroke();
       }
+      grain(c, g, 0.14, 171, 4, 3, 3);
       return tex(c);
     }),
+  /** Grayscale detail map for terrain; the shader remaps it around 1.0. Also read at a 1/11 scale as a macro layer. */
   ground: () =>
     memo('ground', () => {
-      const [c, g] = canvas(512, 512);
+      const [c, g] = mk(512, 512, Math.max(1, res / 2));
       const rng = new RNG(18);
       g.fillStyle = '#808080';
       g.fillRect(0, 0, 512, 512);
@@ -205,8 +482,24 @@ export const Tex = {
         const s = rng.range(1, 4);
         g.fillRect(rng.range(0, 512), rng.range(0, 512), s, s);
       }
-      for (let i = 0; i < 1400; i++) {
+      // pebbles with a lit edge and a contact shadow
+      for (let i = 0; i < 420; i++) {
+        const x = rng.range(0, 512);
+        const y = rng.range(0, 512);
+        const r = rng.range(1, 3.2);
+        g.fillStyle = 'rgba(40,40,40,0.35)';
+        g.beginPath();
+        g.ellipse(x + 0.8, y + 0.9, r * 1.1, r * 0.9, 0, 0, 7);
+        g.fill();
+        const v = rng.int(130, 200);
+        g.fillStyle = `rgb(${v},${v},${v})`;
+        g.beginPath();
+        g.ellipse(x, y, r, r * 0.85, 0, 0, 7);
+        g.fill();
+      }
+      for (let i = 0; i < 2400; i++) {
         g.strokeStyle = `rgba(${rng.int(40, 90)},${rng.int(40, 90)},${rng.int(40, 90)},0.35)`;
+        g.lineWidth = 0.8;
         const x = rng.range(0, 512);
         const y = rng.range(0, 512);
         g.beginPath();
@@ -214,39 +507,56 @@ export const Tex = {
         g.lineTo(x + rng.range(-2, 2), y - rng.range(3, 8));
         g.stroke();
       }
-      const t = tex(c, true, false);
-      return t;
+      grain(c, g, 0.38, 181, 6, 3, 3);
+      return colour('ground', c);
     }),
+  groundNormal: () => derived('ground', Tex.ground, 'n', 4.5, 0, 1024),
   road: () =>
     memo('road', () => {
-      const [c, g] = canvas(128, 512);
+      const [c, g] = mk(128, 512);
       const rng = new RNG(19);
       g.fillStyle = '#a88a64';
       g.fillRect(0, 0, 128, 512);
-      for (let i = 0; i < 3000; i++) {
+      for (let i = 0; i < 4200; i++) {
         const v = rng.range(0.7, 1.2);
         g.fillStyle = `rgba(${Math.round(130 * v)},${Math.round(100 * v)},${Math.round(70 * v)},0.5)`;
         g.fillRect(rng.range(0, 128), rng.range(0, 512), rng.range(1, 3), rng.range(1, 3));
       }
-      // wheel ruts
-      g.fillStyle = 'rgba(70,50,30,0.25)';
+      grain(c, g, 0.22, 191, 5, 2, 8);
+      // wheel ruts, packed edges and loose gravel
+      g.fillStyle = 'rgba(70,50,30,0.28)';
       g.fillRect(34, 0, 10, 512);
       g.fillRect(84, 0, 10, 512);
+      g.fillStyle = 'rgba(255,235,200,0.1)';
+      g.fillRect(44, 0, 3, 512);
+      g.fillRect(94, 0, 3, 512);
+      for (let i = 0; i < 520; i++) {
+        const v = rng.int(110, 190);
+        g.fillStyle = `rgba(${v},${v - 10},${v - 30},0.85)`;
+        const r = rng.range(0.5, 1.5);
+        g.beginPath();
+        g.ellipse(rng.range(8, 120), rng.range(0, 512), r, r * 0.8, 0, 0, 7);
+        g.fill();
+      }
       // grass edges
-      for (let i = 0; i < 400; i++) {
+      for (let i = 0; i < 700; i++) {
         g.fillStyle = `rgba(${rng.int(60, 100)},${rng.int(110, 150)},${rng.int(40, 70)},0.8)`;
         const side = rng.chance(0.5) ? rng.range(0, 12) : rng.range(116, 128);
-        g.fillRect(side, rng.range(0, 512), 2, rng.range(3, 8));
+        g.fillRect(side, rng.range(0, 512), 1.6, rng.range(3, 9));
       }
-      return tex(c);
+      grit(c, g, 0.08, 192);
+      return colour('road', c);
     }),
+  roadNormal: () => derived('road', Tex.road, 'n', 3.5, 0, 1024),
+  roadRough: () => derived('road', Tex.road, 'r', 0.9, 0.25),
   asphalt: () =>
     memo('asphalt', () => {
-      const [c, g] = canvas(128, 512);
+      const [c, g] = mk(128, 512, Math.min(res, 2));
       const rng = new RNG(20);
       g.fillStyle = '#3d3d40';
       g.fillRect(0, 0, 128, 512);
       noise(g, 128, 512, 0.35, rng, 2);
+      grain(c, g, 0.18, 201, 4, 2, 8);
       g.fillStyle = '#d8d2c0';
       g.fillRect(3, 0, 3, 512);
       g.fillRect(122, 0, 3, 512);
@@ -254,17 +564,21 @@ export const Tex = {
       for (let y = 0; y < 512; y += 64) g.fillRect(62, y, 4, 34);
       return tex(c);
     }),
+  /** Tileable ripple normals; the water shader samples this twice at different scales and speeds. */
   waterNormal: () =>
     memo('waterNormal', () => {
-      const [c, g] = canvas(256, 256);
-      const img = g.createImageData(256, 256);
-      for (let y = 0; y < 256; y++)
-        for (let x = 0; x < 256; x++) {
-          const a = (x / 256) * Math.PI * 2;
-          const b = (y / 256) * Math.PI * 2;
-          const nx = Math.sin(a * 3 + Math.sin(b * 2) * 1.5) * 0.5 + Math.sin(a * 7 + b * 5) * 0.25;
-          const ny = Math.cos(b * 4 + Math.sin(a * 3) * 1.2) * 0.5 + Math.cos(b * 9 - a * 4) * 0.2;
-          const i = (y * 256 + x) * 4;
+      const S = 128 * Math.min(res, 4);
+      const [c, g] = canvas(S, S);
+      const img = g.createImageData(S, S);
+      for (let y = 0; y < S; y++)
+        for (let x = 0; x < S; x++) {
+          const a = (x / S) * Math.PI * 2;
+          const b = (y / S) * Math.PI * 2;
+          const nx =
+            Math.sin(a * 3 + Math.sin(b * 2) * 1.5) * 0.5 + Math.sin(a * 7 + b * 5) * 0.25 + Math.sin(a * 13 - b * 9 + Math.sin(b * 3)) * 0.12 + Math.sin(a * 23 + b * 17) * 0.05;
+          const ny =
+            Math.cos(b * 4 + Math.sin(a * 3) * 1.2) * 0.5 + Math.cos(b * 9 - a * 4) * 0.2 + Math.cos(b * 15 + a * 11) * 0.1 + Math.cos(b * 27 - a * 21) * 0.04;
+          const i = (y * S + x) * 4;
           img.data[i] = 128 + nx * 90;
           img.data[i + 1] = 128 + ny * 90;
           img.data[i + 2] = 255;
@@ -562,4 +876,25 @@ export function starSprite(): THREE.Texture {
     g.stroke();
     return tex(c, false);
   });
+}
+
+/** Builds the large surface textures up front so the loading screen can name this step (they dominate texture time on High). */
+export function warmTextures(): void {
+  Tex.ground();
+  Tex.groundNormal();
+  Tex.tin();
+  Tex.tinNormal();
+  Tex.tinRough();
+  Tex.brick();
+  Tex.brickNormal();
+  Tex.brickRough();
+  Tex.mud();
+  Tex.mudNormal();
+  Tex.mudRough();
+  Tex.road();
+  Tex.roadNormal();
+  Tex.roadRough();
+  Tex.wood();
+  Tex.woodNormal();
+  Tex.waterNormal();
 }

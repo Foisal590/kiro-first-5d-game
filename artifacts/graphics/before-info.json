@@ -1,0 +1,426 @@
+{
+  "desktop": {
+    "high": {
+      "bootMs": 3992,
+      "spots": {
+        "title": {
+          "calls": 489,
+          "tris": 893995,
+          "quality": "high",
+          "actors": 55,
+          "particles": 0,
+          "colliders": 719,
+          "trees": 610,
+          "fps": 2
+        },
+        "ghat": {
+          "calls": 310,
+          "tris": 942827,
+          "quality": "high",
+          "actors": 55,
+          "particles": 6,
+          "colliders": 719,
+          "trees": 610,
+          "fps": 1.9
+        },
+        "bazar": {
+          "calls": 298,
+          "tris": 923627,
+          "quality": "high",
+          "actors": 55,
+          "particles": 10,
+          "colliders": 719,
+          "trees": 610,
+          "fps": 1.8
+        },
+        "closeup": {
+          "calls": 444,
+          "tris": 953505,
+          "quality": "high",
+          "actors": 55,
+          "particles": 12,
+          "colliders": 719,
+          "trees": 610,
+          "fps": 1.6
+        },
+        "dotola": {
+          "calls": 304,
+          "tris": 1412961,
+          "quality": "high",
+          "actors": 55,
+          "particles": 10,
+          "colliders": 719,
+          "trees": 610,
+          "fps": 0.7
+        },
+        "devhouse": {
+          "calls": 295,
+          "tris": 1179355,
+          "quality": "high",
+          "actors": 55,
+          "particles": 4,
+          "colliders": 719,
+          "trees": 610,
+          "fps": 1.6
+        },
+        "river": {
+          "calls": 311,
+          "tris": 944129,
+          "quality": "high",
+          "actors": 55,
+          "particles": 6,
+          "colliders": 719,
+          "trees": 610,
+          "fps": 2
+        },
+        "rain": {
+          "calls": 408,
+          "tris": 963165,
+          "quality": "high",
+          "actors": 55,
+          "particles": 11,
+          "colliders": 719,
+          "trees": 610,
+          "fps": 2.5
+        },
+        "night": {
+          "calls": 360,
+          "tris": 928995,
+          "quality": "high",
+          "actors": 55,
+          "particles": 15,
+          "colliders": 719,
+          "trees": 610,
+          "fps": 1.9
+        },
+        "golden": {
+          "calls": 488,
+          "tris": 953779,
+          "quality": "high",
+          "actors": 55,
+          "particles": 20,
+          "colliders": 719,
+          "trees": 610,
+          "fps": 2
+        }
+      }
+    },
+    "medium": {
+      "bootMs": 3968,
+      "spots": {
+        "title": {
+          "calls": 454,
+          "tris": 595210,
+          "quality": "medium",
+          "actors": 44,
+          "particles": 0,
+          "colliders": 608,
+          "trees": 469,
+          "fps": 2.4
+        },
+        "ghat": {
+          "calls": 287,
+          "tris": 622804,
+          "quality": "medium",
+          "actors": 44,
+          "particles": 7,
+          "colliders": 608,
+          "trees": 469,
+          "fps": 3.8
+        },
+        "bazar": {
+          "calls": 259,
+          "tris": 583690,
+          "quality": "medium",
+          "actors": 44,
+          "particles": 10,
+          "colliders": 608,
+          "trees": 469,
+          "fps": 2.8
+        },
+        "closeup": {
+          "calls": 421,
+          "tris": 624934,
+          "quality": "medium",
+          "actors": 44,
+          "particles": 13,
+          "colliders": 608,
+          "trees": 469,
+          "fps": 3.5
+        },
+        "dotola": {
+          "calls": 270,
+          "tris": 891814,
+          "quality": "medium",
+          "actors": 44,
+          "particles": 10,
+          "colliders": 608,
+          "trees": 469,
+          "fps": 3.1
+        },
+        "devhouse": {
+          "calls": 257,
+          "tris": 730008,
+          "quality": "medium",
+          "actors": 44,
+          "particles": 5,
+          "colliders": 608,
+          "trees": 469,
+          "fps": 2.7
+        },
+        "river": {
+          "calls": 294,
+          "tris": 619648,
+          "quality": "medium",
+          "actors": 44,
+          "particles": 7,
+          "colliders": 608,
+          "trees": 469,
+          "fps": 3.2
+        },
+        "rain": {
+          "calls": 398,
+          "tris": 643878,
+          "quality": "medium",
+          "actors": 44,
+          "particles": 17,
+          "colliders": 608,
+          "trees": 469,
+          "fps": 2.6
+        },
+        "night": {
+          "calls": 352,
+          "tris": 593244,
+          "quality": "medium",
+          "actors": 44,
+          "particles": 12,
+          "colliders": 608,
+          "trees": 469,
+          "fps": 3.5
+        },
+        "golden": {
+          "calls": 442,
+          "tris": 633738,
+          "quality": "medium",
+          "actors": 44,
+          "particles": 14,
+          "colliders": 608,
+          "trees": 469,
+          "fps": 2.9
+        }
+      }
+    },
+    "low": {
+      "bootMs": 3865,
+      "spots": {
+        "title": {
+          "calls": 412,
+          "tris": 365432,
+          "quality": "low",
+          "actors": 30,
+          "particles": 0,
+          "colliders": 459,
+          "trees": 287,
+          "fps": 3.9
+        },
+        "ghat": {
+          "calls": 224,
+          "tris": 364216,
+          "quality": "low",
+          "actors": 30,
+          "particles": 11,
+          "colliders": 459,
+          "trees": 287,
+          "fps": 4.7
+        },
+        "bazar": {
+          "calls": 216,
+          "tris": 372024,
+          "quality": "low",
+          "actors": 30,
+          "particles": 12,
+          "colliders": 459,
+          "trees": 287,
+          "fps": 3.4
+        },
+        "closeup": {
+          "calls": 394,
+          "tris": 374970,
+          "quality": "low",
+          "actors": 30,
+          "particles": 13,
+          "colliders": 459,
+          "trees": 287,
+          "fps": 5.9
+        },
+        "dotola": {
+          "calls": 278,
+          "tris": 452154,
+          "quality": "low",
+          "actors": 30,
+          "particles": 10,
+          "colliders": 459,
+          "trees": 287,
+          "fps": 4.8
+        },
+        "devhouse": {
+          "calls": 212,
+          "tris": 411382,
+          "quality": "low",
+          "actors": 30,
+          "particles": 8,
+          "colliders": 459,
+          "trees": 287,
+          "fps": 4.4
+        },
+        "river": {
+          "calls": 246,
+          "tris": 364354,
+          "quality": "low",
+          "actors": 30,
+          "particles": 7,
+          "colliders": 459,
+          "trees": 287,
+          "fps": 5
+        },
+        "rain": {
+          "calls": 381,
+          "tris": 378392,
+          "quality": "low",
+          "actors": 30,
+          "particles": 13,
+          "colliders": 459,
+          "trees": 287,
+          "fps": 2.9
+        },
+        "night": {
+          "calls": 284,
+          "tris": 375574,
+          "quality": "low",
+          "actors": 30,
+          "particles": 14,
+          "colliders": 459,
+          "trees": 287,
+          "fps": 2.9
+        },
+        "golden": {
+          "calls": 408,
+          "tris": 375548,
+          "quality": "low",
+          "actors": 30,
+          "particles": 17,
+          "colliders": 459,
+          "trees": 287,
+          "fps": 3.7
+        }
+      }
+    }
+  },
+  "mobile": {
+    "high": {
+      "bootMs": 3981,
+      "spots": {
+        "title": {
+          "calls": 493,
+          "tris": 894337,
+          "quality": "high",
+          "actors": 55,
+          "particles": 0,
+          "colliders": 719,
+          "trees": 610,
+          "fps": 1.7
+        },
+        "ghat": {
+          "calls": 320,
+          "tris": 941855,
+          "quality": "high",
+          "actors": 55,
+          "particles": 5,
+          "colliders": 719,
+          "trees": 610,
+          "fps": 1.6
+        },
+        "bazar": {
+          "calls": 314,
+          "tris": 925197,
+          "quality": "high",
+          "actors": 55,
+          "particles": 9,
+          "colliders": 719,
+          "trees": 610,
+          "fps": 1
+        },
+        "closeup": {
+          "calls": 452,
+          "tris": 952479,
+          "quality": "high",
+          "actors": 55,
+          "particles": 13,
+          "colliders": 719,
+          "trees": 610,
+          "fps": 2.8
+        },
+        "dotola": {
+          "calls": 311,
+          "tris": 1413301,
+          "quality": "high",
+          "actors": 55,
+          "particles": 10,
+          "colliders": 719,
+          "trees": 610,
+          "fps": 2
+        },
+        "devhouse": {
+          "calls": 302,
+          "tris": 1181581,
+          "quality": "high",
+          "actors": 55,
+          "particles": 3,
+          "colliders": 719,
+          "trees": 610,
+          "fps": 1.3
+        },
+        "river": {
+          "calls": 311,
+          "tris": 944185,
+          "quality": "high",
+          "actors": 55,
+          "particles": 5,
+          "colliders": 719,
+          "trees": 610,
+          "fps": 1.1
+        },
+        "rain": {
+          "calls": 415,
+          "tris": 957453,
+          "quality": "high",
+          "actors": 55,
+          "particles": 12,
+          "colliders": 719,
+          "trees": 610,
+          "fps": 1.3
+        },
+        "night": {
+          "calls": 370,
+          "tris": 931093,
+          "quality": "high",
+          "actors": 55,
+          "particles": 14,
+          "colliders": 719,
+          "trees": 610,
+          "fps": 0.7
+        },
+        "golden": {
+          "calls": 497,
+          "tris": 958929,
+          "quality": "high",
+          "actors": 55,
+          "particles": 19,
+          "colliders": 719,
+          "trees": 610,
+          "fps": 1.6
+        }
+      }
+    }
+  }
+}

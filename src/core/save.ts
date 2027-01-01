@@ -18,6 +18,10 @@ export interface Settings {
   sensitivity: number;
   invertY: boolean;
   subtitles: boolean;
+  /** phone vibration on hits, thunder, greetings */
+  haptics: boolean;
+  /** reduced camera motion: no dolly drift, crane shots or strong shake */
+  calmCamera: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -29,6 +33,8 @@ export const DEFAULT_SETTINGS: Settings = {
   sensitivity: 1,
   invertY: false,
   subtitles: true,
+  haptics: true,
+  calmCamera: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
 };
 
 function storage(): Storage | null {

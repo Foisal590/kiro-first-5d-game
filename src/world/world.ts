@@ -1,33 +1,69 @@
 // Assembles the village: terrain, water, roads, buildings, nature, dynamic story props.
 import * as THREE from 'three';
-import { BRIDGE, LOC, ROADS, WARD_HUBS, kissaSpots, posterSpot, riverX, type V2 } from '../data/map';
+import { BRIDGE, HAMLETS, LOC, ROADS, VILLAGES, WARD_HUBS, kissaSpots, posterSpot, riverX, type V2, type Village } from '../data/map';
 import { RNG } from '../core/rng';
 import { CollisionWorld } from './collide';
 import { Batch, box, materials } from './kit';
 import * as Bd from './buildings';
 import { mergeStatic } from '../entities/vehicle';
 import { Environment } from './sky';
-import { Paddy, Terrain, Trees, Water } from './nature';
+import { Grass, Paddy, Terrain, Trees } from './nature';
+import { Water, injectWetSky } from './water';
+import { GroundMist } from './mist';
 import { BRIDGE_DECK, heightAt } from './height';
 import { Tex, buntingTexture, glowSprite, posterTexture } from './textures';
 import type { Season } from '../game/state';
 
 export interface QualityProfile {
   terrainSegs: number;
+  /** shadow map edge in texels (0 = off) */
   shadow: number;
+  /** half extent in metres of the camera-following shadow frustum */
+  shadowRange: number;
   paddy: number;
   trees: number;
   rain: number;
   crowd: number;
+  /** upper bound for min(devicePixelRatio, pixelRatio) */
   pixelRatio: number;
+  /** MSAA samples for the composer target (clamped to renderer.capabilities.maxSamples) */
+  msaaSamples: number;
+  anisotropy: number;
+  /** procedural canvas texture size multiplier: 1 = 256px base, 2 = 512, 4 = 1024 for the key surfaces */
+  textureRes: number;
   bloom: boolean;
+  bloomStrength: number;
+  bloomRadius: number;
+  contactShadows: boolean;
+  sunShafts: boolean;
+  /** 0..1 strength of vignette and grade split-toning */
+  vignette: number;
+  grade: number;
+  grassDensity: number;
+  waterReflections: boolean;
+  fogLayers: number;
+  rainSplash: boolean;
+  /** multiplier on character/vehicle curved-geometry segments */
+  charSegScale: number;
   name: 'low' | 'medium' | 'high';
 }
 
 export const QUALITY: Record<'low' | 'medium' | 'high', QualityProfile> = {
-  low: { name: 'low', terrainSegs: 160, shadow: 1024, paddy: 7000, trees: 0.45, rain: 900, crowd: 0.5, pixelRatio: 0.85, bloom: false },
-  medium: { name: 'medium', terrainSegs: 240, shadow: 2048, paddy: 16000, trees: 0.75, rain: 1800, crowd: 0.8, pixelRatio: 1.25, bloom: false },
-  high: { name: 'high', terrainSegs: 320, shadow: 2048, paddy: 30000, trees: 1, rain: 3000, crowd: 1, pixelRatio: 2, bloom: true },
+  low: {
+    name: 'low', terrainSegs: 160, shadow: 1024, shadowRange: 56, paddy: 7000, trees: 0.45, rain: 900, crowd: 0.5, pixelRatio: 1,
+    msaaSamples: 0, anisotropy: 2, textureRes: 1, bloom: false, bloomStrength: 0, bloomRadius: 0.4, contactShadows: false, sunShafts: false,
+    vignette: 0.6, grade: 0.6, grassDensity: 0.4, waterReflections: false, fogLayers: 1, rainSplash: false, charSegScale: 0.75,
+  },
+  medium: {
+    name: 'medium', terrainSegs: 240, shadow: 2048, shadowRange: 48, paddy: 16000, trees: 0.75, rain: 1800, crowd: 0.8, pixelRatio: 1.5,
+    msaaSamples: 2, anisotropy: 4, textureRes: 2, bloom: true, bloomStrength: 0.6, bloomRadius: 0.5, contactShadows: false, sunShafts: false,
+    vignette: 0.85, grade: 0.85, grassDensity: 0.7, waterReflections: false, fogLayers: 1, rainSplash: true, charSegScale: 1,
+  },
+  high: {
+    name: 'high', terrainSegs: 320, shadow: 4096, shadowRange: 40, paddy: 30000, trees: 1, rain: 3000, crowd: 1, pixelRatio: 2,
+    msaaSamples: 4, anisotropy: 8, textureRes: 4, bloom: true, bloomStrength: 1, bloomRadius: 0.6, contactShadows: true, sunShafts: true,
+    vignette: 1, grade: 1, grassDensity: 1, waterReflections: true, fogLayers: 2, rainSplash: true, charSegScale: 1.25,
+  },
 };
 
 export class World {
@@ -36,6 +72,8 @@ export class World {
   water: Water;
   terrain: Terrain;
   paddy: Paddy;
+  grass: Grass;
+  mist: GroundMist;
   trees: Trees;
   root = new THREE.Group();
   flags: THREE.Mesh[] = [];
@@ -60,11 +98,12 @@ export class World {
   devVisit!: THREE.Vector3;
   stats = { batchedTris: 0, colliders: 0, trees: 0 };
 
-  constructor(public scene: THREE.Scene, q: QualityProfile) {
+  constructor(public scene: THREE.Scene, q: QualityProfile, maxTex = 4096) {
     scene.add(this.root);
-    this.env = new Environment(scene, q.shadow, q.rain);
-    this.terrain = new Terrain(this.root, q.terrainSegs);
-    this.water = new Water(this.root);
+    this.env = new Environment(scene, q, maxTex);
+    this.terrain = new Terrain(this.root, q.terrainSegs, this.env);
+    this.water = new Water(this.root, this.env, q);
+    this.mist = new GroundMist(this.root, this.env, this.water.riverGeo, q.fogLayers);
     const rng = new RNG(2024);
     const batch = new Batch();
     const ctx: Bd.Ctx = { batch, col: this.col, scene: this.root, rng, lights: this.lightSpots, smoke: this.smoke };
@@ -127,7 +166,11 @@ export class World {
         prev = top;
       }
     }
-    Bd.wardSign(ctx, LOC.chaDokan[0] - 8, LOC.chaDokan[1] + 10, 5);
+    Bd.wardSign(ctx, LOC.chaDokan[0] - 8, LOC.chaDokan[1] + 10, 5, VILLAGES[4].bn);
+    // outlying hamlets: Laksmipur and Kendua
+    HAMLETS.forEach((h, i) => this.hamlet(ctx, h, VILLAGES[9 + i]));
+    // welcome gate on the road into Rahim's village
+    Bd.welcomeGate(ctx, -108, 116.4, Math.atan2(50, -40), VILLAGES[8].bn);
     this.buildBridges();
     this.buildProjectsHidden();
     this.bunting(ctx);
@@ -140,6 +183,7 @@ export class World {
     this.trees = new Trees(this.root, this.col, q.trees);
     this.stats.trees = this.trees.count;
     this.paddy = new Paddy(this.root, q.paddy);
+    this.grass = new Grass(this.root, Math.round(7000 * q.grassDensity));
 
     // night glow cards for windows / lamps
     const gp = new THREE.BufferGeometry().setFromPoints(this.lightSpots);
@@ -213,6 +257,17 @@ export class World {
   private puddles = new THREE.Group();
   private puddleMat = new THREE.MeshStandardMaterial({ color: 0x3a3226, roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0 });
   mudLevel = 0;
+  /** wet-sky reflection strength on roads and puddles */
+  private roadSky = { value: 0 };
+  private puddleSky = { value: 1 };
+  private wetNow = 0;
+  private renderer: THREE.WebGLRenderer | null = null;
+
+  /** Lets the river render its sky reflection cube (high quality only). */
+  attachRenderer(r: THREE.WebGLRenderer): void {
+    this.renderer = r;
+    this.water.initReflection(r, this.env.sky);
+  }
 
   /** Borsha kada: wet dark roads with standing puddles. */
   setMud(level: number): void {
@@ -224,11 +279,15 @@ export class World {
     this.roadMat.roughness = 0.95 - level * 0.55;
     this.puddleMat.opacity = Math.min(0.92, level * 1.1);
     this.puddles.visible = level > 0.05;
+    this.roadSky.value = level * 0.7;
+    this.terrain.skyU.value = level * 0.5;
   }
 
   private buildRoads(): void {
-    const mat = new THREE.MeshStandardMaterial({ map: Tex.road(), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2 });
+    const mat = new THREE.MeshStandardMaterial({ map: Tex.road(), normalMap: Tex.roadNormal(), normalScale: new THREE.Vector2(0.7, 0.7), roughnessMap: Tex.roadRough(), roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 });
     this.roadMat = mat;
+    mat.onBeforeCompile = (s) => injectWetSky(s, this.env, this.roadSky, 0.05);
+    this.puddleMat.onBeforeCompile = (s) => injectWetSky(s, this.env, this.puddleSky, 0.3);
     const prng = new RNG(99);
     for (const r of ROADS)
       for (let i = 0; i < r.length - 1; i++) {
@@ -428,9 +487,24 @@ export class World {
     Bd.haystack(ctx, h[0] - 8, h[1] + 6);
     if (rng.chance(0.6)) Bd.haystack(ctx, h[0] + 7, h[1] - 8);
     Bd.tubewell(ctx, h[0] - 3, h[1] - 6, false);
-    Bd.wardSign(ctx, h[0] + 4, h[1] + 9, n);
+    Bd.wardSign(ctx, h[0] + 4, h[1] + 9, n, VILLAGES[n - 1].bn);
     // clay stove and drying paddy on the courtyard
     ctx.batch.add(box(5, 0.03, 3), 'cloth', h[0] - 2, heightAt(h[0] - 2, h[1] + 2) + 0.03, h[1] + 2, 0.3, 0xd8b84a);
+  }
+
+  private hamlet(ctx: Bd.Ctx, h: V2, v: Village): void {
+    const rng = ctx.rng;
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + 0.4;
+      const r = rng.range(10, 14);
+      const x = h[0] + Math.cos(a) * r;
+      const z = h[1] + Math.sin(a) * r;
+      if (i === 2) Bd.dotolaMatirBari(ctx, x, z, -a - Math.PI / 2);
+      else Bd.house(ctx, x, z, -a - Math.PI / 2, rng.pick(['tin', 'mud', 'bamboo'] as const), rng.range(5, 6.5), 4.2);
+    }
+    Bd.haystack(ctx, h[0] - 4, h[1] + 3);
+    Bd.tubewell(ctx, h[0] + 2, h[1] - 3, false);
+    Bd.wardSign(ctx, h[0] + 3, h[1] + 6, v.ward, v.bn);
   }
 
   private bunting(ctx: Bd.Ctx): void {
@@ -570,6 +644,7 @@ export class World {
     this.env.season = s;
     this.terrain.setSeason(s, wet);
     this.paddy.setSeason(s);
+    this.grass.setSeason(s);
   }
 
   showPoster(ward: number): void {
@@ -610,10 +685,15 @@ export class World {
   }
 
   private lightTimer = 0;
-  update(dt: number, time: number, focus: THREE.Vector3, camPos: THREE.Vector3, flood: number): void {
-    this.env.update(dt, focus, camPos);
-    this.water.update(dt, flood, this.env.rain);
+  update(dt: number, time: number, focus: THREE.Vector3, camPos: THREE.Vector3, flood: number, camDir?: THREE.Vector3): void {
+    this.env.update(dt, focus, camPos, camDir);
+    this.water.update(dt, flood, this.env.rain, this.renderer ?? undefined);
+    // ground gets darker and glossier with rain or mud
+    this.wetNow += (Math.max(this.mudLevel * 0.85, this.env.rain) - this.wetNow) * Math.min(1, dt * 0.5);
+    this.terrain.wetU.value = this.wetNow;
+    this.mist.update(dt, camPos, this.env.rain);
     this.paddy.update(focus.x, focus.z, time, this.water.floodY());
+    this.grass.update(focus.x, focus.z, time, this.water.floodY());
     this.trees.windU.value = time * (1 + this.env.rain);
     const night = this.env.night;
     const M = materials();

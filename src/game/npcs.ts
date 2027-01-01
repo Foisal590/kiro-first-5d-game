@@ -6,7 +6,7 @@ import { Vehicle, type VehicleType } from '../entities/vehicle';
 import { LOC, ROADS, WARD_HUBS, type V2, distToRoad } from '../data/map';
 import { RNG } from '../core/rng';
 import type { World } from '../world/world';
-import { groundAt } from '../world/height';
+import { groundAt, waterSurface } from '../world/height';
 import type { CharId } from './state';
 
 export interface PopHooks {
@@ -82,7 +82,7 @@ export class Population {
   }
 
   private spawnTraffic(density: number): void {
-    const kinds: VehicleType[] = ['rickshaw', 'cycle', 'cng', 'thela', 'gorur', 'rickshaw', 'cycle', 'cng', 'rickshaw', 'gorur', 'cycle', 'thela'];
+    const kinds: VehicleType[] = ['rickshaw', 'cycle', 'cng', 'thela', 'gorur', 'bike', 'rickshaw', 'cycle', 'cng', 'rickshaw', 'gorur', 'cycle', 'thela', 'bike'];
     const count = Math.round(kinds.length * Math.max(0.5, density));
     for (let i = 0; i < count; i++) {
       const type = kinds[i % kinds.length];
@@ -115,7 +115,7 @@ export class Population {
     const v = new Vehicle(type, x, z, yaw);
     this.scene.add(v.root);
     this.parked.push(v);
-    v.updateVisual(0, 0, groundAt(x, z));
+    v.updateVisual(0, 0, v.spec.water ? waterSurface(x, z) - 0.12 : groundAt(x, z));
     return v;
   }
 
@@ -466,7 +466,13 @@ export class Population {
       L.holdPose = 'flag';
     }
     this.updateTraffic(dt, time, player);
-    for (const v of this.parked) v.root.visible = (v.x - camPos.x) ** 2 + (v.z - camPos.z) ** 2 < 140 * 140;
+    for (const v of this.parked) {
+      v.root.visible = (v.x - camPos.x) ** 2 + (v.z - camPos.z) ** 2 < 140 * 140;
+      if (v.spec.water && v.root.visible && v.driver !== player) {
+        v.speed *= Math.max(0, 1 - dt * 0.5);
+        v.updateVisual(dt, time, waterSurface(v.x, v.z) - 0.12);
+      }
+    }
     // render with distance LOD
     for (const a of this.all) {
       if (a.state === 'vehicle' && a.vehicle) {

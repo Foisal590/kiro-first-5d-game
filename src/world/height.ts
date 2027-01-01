@@ -1,5 +1,5 @@
 // Terrain height field shared by rendering, physics and AI.
-import { BRIDGE, LOC, POND, RIVER_HALF_WIDTH, WARD_HUBS, distToRoad, isPaddy, riverX, type LocId } from '../data/map';
+import { BRIDGE, HAMLETS, LOC, POND, RIVER_HALF_WIDTH, WARD_HUBS, distToRoad, isPaddy, riverX, type LocId } from '../data/map';
 import { fbm } from '../core/rng';
 
 const smooth = (e0: number, e1: number, x: number) => {
@@ -16,6 +16,10 @@ function mound(x: number, z: number): number {
   for (const h of WARD_HUBS) {
     const d = Math.hypot(h[0] - x, h[1] - z);
     m = Math.max(m, 0.75 * (1 - smooth(22, 36, d)));
+  }
+  for (const h of HAMLETS) {
+    const d = Math.hypot(h[0] - x, h[1] - z);
+    m = Math.max(m, 0.7 * (1 - smooth(16, 26, d)));
   }
   for (const k of ['upOffice', 'school', 'mosque', 'chaDokan', 'bazar', 'thana', 'rahimHouse', 'kaluHouse', 'boroMath', 'field', 'botGach', 'rickshawStand', 'devHouse'] as LocId[]) {
     const p = LOC[k];
@@ -86,3 +90,14 @@ export function groundAt(x: number, z: number): number {
   }
   return heightAt(x, z);
 }
+
+/** Height of standing water at (x,z): river, pond or flood. -99 where there is none. */
+export function waterSurface(x: number, z: number, floodY = -99): number {
+  let w = -99;
+  if (Math.abs(x - riverX(z)) < RIVER_HALF_WIDTH + 1) w = WATER_LEVEL;
+  else if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 1) w = WATER_LEVEL + 0.15;
+  return Math.max(w, floodY);
+}
+
+/** Depth at which a character stops wading and starts swimming (metres of water above the ground). */
+export const SWIM_DEPTH = 1.15;

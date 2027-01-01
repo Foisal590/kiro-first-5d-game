@@ -58,6 +58,8 @@ export interface GameState {
   playSeconds: number;
   notesSeen: string[];
   lang: 'bn' | 'en';
+  /** villagers greeted on the chairman's walkabout */
+  greets?: number;
 }
 
 export type EndingId = 'soth' | 'takamara' | 'jail';

@@ -11,7 +11,9 @@ const KEYMAP: Record<string, Action> = {
 
 export class Input {
   private keys = new Set<string>();
-  private pressed = new Map<Action, number>();
+  /** press time and the frame it arrived in */
+  private pressed = new Map<Action, { t: number; f: number }>();
+  private frame = 0;
   lookX = 0;
   lookY = 0;
   touchMove = { x: 0, y: 0, active: false };
@@ -32,7 +34,7 @@ export class Input {
       if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
       this.keys.add(e.code);
       const a = KEYMAP[e.code];
-      if (a && !e.repeat) this.pressed.set(a, performance.now());
+      if (a && !e.repeat) this.press(a);
       if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -79,7 +81,17 @@ export class Input {
   zoom = 0;
 
   press(a: Action): void {
-    this.pressed.set(a, performance.now());
+    this.pressed.set(a, { t: performance.now(), f: this.frame });
+  }
+
+  /** Call once at the start of every rendered frame. */
+  nextFrame(): void {
+    this.frame++;
+  }
+
+  /** A press goes stale after 350 ms, but only once a full update has seen it, so slow frames never eat keys. */
+  private fresh(p: { t: number; f: number }): boolean {
+    return performance.now() - p.t < 350 || this.frame - p.f <= 1;
   }
 
   down(code: string): boolean {
@@ -89,16 +101,16 @@ export class Input {
   /** True once per press. */
   consume(a: Action): boolean {
     if (!this.enabled && a !== 'pause' && a !== 'skip' && !a.startsWith('choice')) return false;
-    const t = this.pressed.get(a);
-    if (t === undefined) return false;
+    const p = this.pressed.get(a);
+    if (p === undefined) return false;
     this.pressed.delete(a);
     // stale presses (nobody consumed them) expire so they can't fire later by surprise
-    return performance.now() - t < 350;
+    return this.fresh(p);
   }
 
   peek(a: Action): boolean {
-    const t = this.pressed.get(a);
-    return t !== undefined && performance.now() - t < 350;
+    const p = this.pressed.get(a);
+    return p !== undefined && this.fresh(p);
   }
 
   /** Movement vector in camera space: x right, y forward. */

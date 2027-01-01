@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { animate, buildCharacter, type AnimState, type CharSpec, type Pose, type Rig } from './humanoid';
 import type { CollisionWorld } from '../world/collide';
-import { groundAt } from '../world/height';
+import { groundAt, waterSurface, SWIM_DEPTH } from '../world/height';
 import type { Vehicle } from './vehicle';
 
 export type Team = 'rahim' | 'kalu' | 'police' | 'neutral';
@@ -64,8 +64,20 @@ export class Actor {
   walkSpeed = 1.7;
   runSpeed = 5.6;
   splash = 0;
+  /** in deep water (river / pond / flood): swimming instead of walking */
+  swimming = false;
+  /** 0..100, spent by sprinting and swimming (player only) */
+  stamina = 100;
+  /** stamina ran out: no sprint until it recovers */
+  winded = false;
+  swimSpeed = 1.5;
+  swimSprint = 2.6;
+  private prevYaw = 0;
+  private prevSpeed = 0;
 
+  spec: CharSpec;
   constructor(spec: CharSpec, name: string) {
+    this.spec = spec;
     this.rig = buildCharacter(spec);
     this.name = name;
   }
@@ -156,7 +168,7 @@ export class Actor {
   /**
    * Locomotion step. (dx,dz) desired world-space direction (length 0..1).
    */
-  step(dt: number, dx: number, dz: number, run: boolean, col: CollisionWorld, crouch = false, floodY = -99): void {
+  step(dt: number, dx: number, dz: number, run: boolean, col: CollisionWorld, crouch = false, floodY = -99, canSwim = false): void {
     this.cooldown -= dt;
     this.stateT += dt;
     this.flash = Math.max(0, this.flash - dt);
@@ -186,8 +198,17 @@ export class Actor {
       }
     }
 
-    const wading = floodY > this.y + 0.15;
-    const targetSpeed = (crouch ? 1.1 : run ? this.runSpeed : this.walkSpeed) * this.speedMul * (wading ? 0.55 : 1);
+    const g0 = groundAt(this.x, this.z);
+    const surf = canSwim ? waterSurface(this.x, this.z, floodY) : floodY;
+    const depth = surf - g0;
+    // enter deep water: swim; climb out once the bank is shallow enough to stand
+    if (canSwim && this.state !== 'down') this.swimming = this.swimming ? depth > SWIM_DEPTH - 0.2 : depth > SWIM_DEPTH;
+    else this.swimming = false;
+    const wading = !this.swimming && surf > g0 + 0.15;
+    const wadeMul = wading ? Math.max(0.45, 1 - (surf - g0) * 0.5) : 1;
+    const targetSpeed = this.swimming
+      ? (run ? this.swimSprint : this.swimSpeed) * (this.winded ? 0.6 : 1)
+      : (crouch ? 1.1 : run ? this.runSpeed : this.walkSpeed) * this.speedMul * wadeMul;
     const len = Math.hypot(mx, mz);
     const want = len > 0.05 ? targetSpeed * Math.min(1, len) : 0;
     const acc = want > this.speed ? 12 : 16;
@@ -203,7 +224,7 @@ export class Actor {
     let nz = this.z + Math.cos(this.yaw) * this.speed * dt + this.knockZ * dt;
     this.knockX *= Math.max(0, 1 - dt * 6);
     this.knockZ *= Math.max(0, 1 - dt * 6);
-    if (!col.walkable(nx, nz)) {
+    if (!canSwim && !col.walkable(nx, nz)) {
       if (col.walkable(nx, this.z)) nz = this.z;
       else if (col.walkable(this.x, nz)) nx = this.x;
       else {
@@ -218,25 +239,49 @@ export class Actor {
     this.x = out.x;
     this.z = out.z;
     const g = groundAt(this.x, this.z);
-    // simple gravity so jumps/drops look right
-    this.vy -= 22 * dt;
-    this.y += this.vy * dt;
-    if (this.y <= g) {
-      this.y = g;
-      this.vy = 0;
-    }
     const realSpeed = dt > 0 ? moved / dt : 0;
+    if (this.swimming) {
+      // float: torso just under the surface when stroking, head above when treading water
+      const surfNow = waterSurface(this.x, this.z, floodY);
+      const want = surfNow - (realSpeed > 0.4 ? 0.32 : 1.38);
+      this.vy = 0;
+      this.y += (want - this.y) * (1 - Math.exp(-dt / 0.25));
+      this.y = Math.max(this.y, g);
+    } else {
+      // simple gravity so jumps/drops look right
+      this.vy -= 22 * dt;
+      this.y += this.vy * dt;
+      if (this.y <= g) {
+        this.y = g;
+        this.vy = 0;
+      }
+    }
+    // signals for secondary animation: turn rate, acceleration, airborne
+    let dyaw = this.yaw - this.prevYaw;
+    while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+    while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+    this.prevYaw = this.yaw;
+    if (dt > 0) {
+      this.anim.turn = (this.anim.turn ?? 0) + (dyaw / dt - (this.anim.turn ?? 0)) * Math.min(1, dt * 10);
+      this.anim.accel = (this.anim.accel ?? 0) + ((realSpeed - this.prevSpeed) / dt - (this.anim.accel ?? 0)) * Math.min(1, dt * 8);
+    }
+    this.prevSpeed = realSpeed;
+    this.anim.air = this.vy !== 0 && this.y > g + 0.05 ? 1 : 0;
+    this.anim.tired = this.winded ? 1 : 0;
+    const prevPose = this.anim.pose;
     if (this.state === 'normal') {
-      if (this.holdPose) this.anim.pose = this.holdPose;
+      if (this.swimming) this.anim.pose = 'swim';
+      else if (this.holdPose) this.anim.pose = this.holdPose;
       else if (crouch) this.anim.pose = 'crouch';
       else this.anim.pose = realSpeed > 0.2 ? 'move' : this.talking > 0 ? 'talk' : 'idle';
     }
+    if (this.anim.pose !== prevPose && this.state === 'normal') this.anim.t = 0;
     this.anim.speed = this.state === 'normal' ? realSpeed : 0;
     if (this.anim.speed > 0.5) this.splash += dt * this.anim.speed;
   }
 
   jump(): void {
-    if (this.state === 'normal' && this.vy === 0) this.vy = 6.5;
+    if (this.state === 'normal' && this.vy === 0 && !this.swimming) this.vy = 6.5;
   }
 
   /** Visual update: animation + material flash. skip = frames to skip for far LOD. */

@@ -28,6 +28,7 @@ export const CAST: Record<string, VoiceSpec> = {
   kerani: { voice: 'bn-BD-PradeepNeural', rate: '+2%', pitch: '+14Hz' },
   boy: { voice: 'bn-BD-NabanitaNeural', rate: '+14%', pitch: '+22Hz' },
   woman: { voice: 'bn-IN-TanishaaNeural', rate: '+6%', pitch: '+4Hz' },
+  elder: { voice: 'bn-BD-PradeepNeural', rate: '-14%', pitch: '-10Hz' },
 };
 
 export interface Bark {
@@ -40,7 +41,7 @@ export interface Bark {
 const B = (id: string, who: keyof typeof CAST, bn: string, en: string): Bark => ({ id, who, bn, en });
 
 export const MEMES: Bark[] = [
-  B('meme_salam', 'rahim', 'আসসালামু আলাইকুম, প্রিয় নয়াগাঁওবাসী!', 'Assalamualaikum, dear people of Noyagaon!'),
+  B('meme_salam', 'rahim', 'আসসালামু আলাইকুম, প্রিয় নিজামপুরবাসী!', 'Assalamualaikum, dear people of Nijampur!'),
   B('meme_rag', 'kalu', 'রাগ করলা? রাগ কইরো না, রাগ করলে চেহারা খারাপ হয়!', 'Angry? Don\'t be angry, it ruins your face!'),
   B('meme_maf', 'murobbi', 'আজ প্রথমবার মাফ কইরা দিলাম। দ্বিতীয়বার হইলে... আবার মাফ কইরা দিমু।', 'I forgive you this first time. If it happens again... I\'ll forgive you again.'),
   B('meme_chairman', 'sumon', 'চেয়ারম্যান সাহেব আসতেছেন, রাস্তা ছাড়েন, বাঁশ সরান!', 'Chairman Saheb is coming, clear the road, move the bamboo!'),
@@ -58,10 +59,10 @@ export const MIKING: Bark[] = [
 ];
 
 export const SONG: Bark[] = [
-  B('song_1', 'mitu', 'নয়াগাঁওয়ের মাটি, নয়াগাঁওয়ের মান, রহিম ভাইয়ের হাতে ভোট, হাসবে সারা গ্রাম!', 'Noyagaon\'s soil, Noyagaon\'s pride, vote for Rahim bhai and the whole village smiles!'),
+  B('song_1', 'mitu', 'নিজামপুরের মাটি, নিজামপুরের মান, রহিম ভাইয়ের হাতে ভোট, হাসবে সারা গ্রাম!', 'Nijampur\'s soil, Nijampur\'s pride, vote for Rahim bhai and the whole village smiles!'),
   B('song_2', 'sumon', 'ঢোল বাজে ঢাক বাজে, ভোট দিবো সকাল সাঁঝে!', 'The dhol beats, the drum beats, we will vote from dawn to dusk!'),
   B('song_3', 'mitu', 'পাকা রাস্তা, শক্ত সেতু, সৎ মানুষের ভোট হোক হেতু!', 'Paved roads, a strong bridge, let honesty be the reason for the vote!'),
-  B('song_4', 'villager', 'জিতবে রহিম, জিতবে আবার, নয়াগাঁওয়ের নতুন বাহার!', 'Rahim will win, he\'ll win again, Noyagaon will bloom again!'),
+  B('song_4', 'villager', 'জিতবে রহিম, জিতবে আবার, নিজামপুরের নতুন বাহার!', 'Rahim will win, he\'ll win again, Nijampur will bloom again!'),
 ];
 
 export const REACTIONS: Bark[] = [
@@ -91,7 +92,7 @@ export const SPEECH: Bark[] = [
   B('sp_honest', 'rahim', 'প্রতিটা টাকার হিসাব থাকবে ইউপি অফিসের দেয়ালে!', 'Every taka will be accounted for on the UP office wall!'),
   B('sp_youth', 'rahim', 'তরুণদের জন্য খেলার মাঠ, মেয়েদের জন্য নিরাপদ পথ!', 'Playgrounds for the young, safe paths for our girls!'),
   B('sp_water', 'rahim', 'প্রতি ওয়ার্ডে নিরাপদ পানি, আর্সেনিক মুক্ত নলকূপ!', 'Safe water in every ward, arsenic-free tube-wells!'),
-  B('sp_together', 'rahim', 'নয়াগাঁও কারো একার না, নয়াগাঁও আমাদের সবার!', 'Noyagaon belongs to no one person, Noyagaon belongs to us all!'),
+  B('sp_together', 'rahim', 'নিজামপুর কারো একার না, নিজামপুর আমাদের সবার!', 'Nijampur belongs to no one person, Nijampur belongs to us all!'),
   B('sp_gaffe1', 'rahim', 'আমি জিতলে প্রত্যেক বাড়িতে একটা করে হেলিকপ্টার!', 'If I win, a helicopter for every house!'),
   B('sp_gaffe2', 'rahim', 'নদীর উপর সেতু না, নদীটাই সরিয়ে দিবো!', 'Not a bridge over the river, I\'ll move the river itself!'),
   B('sp_gaffe3', 'rahim', 'চাঁদেও একটা ইউনিয়ন পরিষদ খুলবো!', 'I\'ll open a Union Parishad on the moon!'),
@@ -108,4 +109,16 @@ export const SIDE: Bark[] = [
   B('caught', 'oc', 'ধরা পড়ছো! চলো থানায়।', 'Caught! Off to the station.'),
 ];
 
-export const ALL_BARKS: Bark[] = [...MEMES, ...MIKING, ...SONG, ...REACTIONS, ...CROWD, ...SPEECH, ...SIDE];
+/** Chairman's visit: kolakuli with elders, handshakes with farmers, chocolate for the children, salaam with women. */
+export const GREET: Bark[] = [
+  B('g_elder_0', 'elder', 'চেয়ারম্যান হইয়াও তুমি আমাগো রহিমই রইলা, বাবা!', 'Chairman now, and still our own Rahim, son!'),
+  B('g_elder_1', 'elder', 'আসো, বুকে আসো! ঈদের মতো লাগতেছে।', 'Come here, embrace me! It feels like Eid.'),
+  B('g_farmer_0', 'krishok', 'হাত মিলাইলা, এখন কথাও রাখবা তো, চেয়ারম্যান সাব?', 'You shook my hand. Now keep your word too, Chairman saab?'),
+  B('g_farmer_1', 'villager', 'আপনের হাত শক্ত, আমাগো ভরসাও শক্ত!', 'A firm hand, and our trust is firm too!'),
+  B('g_kid_0', 'boy', 'চকলেট! চেয়ারম্যান চাচা জিন্দাবাদ!', 'Chocolate! Long live Chairman Uncle!'),
+  B('g_kid_1', 'boy', 'আমারে একটা বেশি দেন, আমি ক্যাপ্টেন!', 'Give me one extra, I am the captain!'),
+  B('g_woman_0', 'woman', 'ওয়ালাইকুম আসসালাম, চেয়ারম্যান ভাই। রাস্তাটা কিন্তু মনে রাখবেন।', 'Walaikum assalam, Chairman bhai. Do remember the road.'),
+  B('g_rahim_0', 'rahim', 'আসসালামু আলাইকুম! দোয়া রাখবেন।', 'Assalamualaikum! Keep me in your prayers.'),
+];
+
+export const ALL_BARKS: Bark[] = [...MEMES, ...MIKING, ...SONG, ...REACTIONS, ...CROWD, ...SPEECH, ...SIDE, ...GREET];

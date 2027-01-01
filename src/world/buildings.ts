@@ -25,6 +25,90 @@ function at(ox: number, oz: number, lx: number, lz: number, rot: number): [numbe
   return [ox + lx * c + lz * s, oz - lx * s + lz * c];
 }
 
+/** Separate stream for decoration so adding props never shifts the placement RNG (ctx.rng). */
+const deco = new RNG(5151);
+let potGeo: THREE.BufferGeometry | null = null;
+let jarGeo: THREE.BufferGeometry | null = null;
+/** Terracotta pot (kolshi) and water jar profiles, built once and reused by the batcher. */
+function pots(): { pot: THREE.BufferGeometry; jar: THREE.BufferGeometry } {
+  if (!potGeo) {
+    const V = THREE.Vector2;
+    potGeo = new THREE.LatheGeometry([new V(0, 0), new V(0.16, 0.0), new V(0.24, 0.12), new V(0.27, 0.26), new V(0.2, 0.4), new V(0.12, 0.46), new V(0.15, 0.5), new V(0.13, 0.52)], 10);
+    jarGeo = new THREE.LatheGeometry([new V(0, 0), new V(0.12, 0), new V(0.2, 0.1), new V(0.22, 0.22), new V(0.16, 0.34), new V(0.1, 0.4), new V(0.12, 0.43)], 10);
+  }
+  return { pot: potGeo, jar: jarGeo! };
+}
+
+/** Water pots, a basket and a bucket by a doorstep. */
+export function doorstepClutter(ctx: Ctx, x: number, z: number, y: number, rot: number, lx: number, lz: number): void {
+  const { pot, jar } = pots();
+  const [a, b] = at(x, z, lx, lz, rot);
+  ctx.batch.add(pot, 'mud', a, y, b, deco.range(0, 6), 0xb5653a);
+  const [c, d] = at(x, z, lx + 0.42, lz + 0.1, rot);
+  ctx.batch.add(jar, 'mud', c, y, d, deco.range(0, 6), 0x9a4f30);
+  const [e, f] = at(x, z, lx - 0.5, lz + 0.05, rot);
+  ctx.batch.add(cyl(0.2, 0.28, 0.3, 9), 'bamboo', e, y + 0.15, f, 0, 0xc8a870);
+}
+
+/** Window with frame, sill, lintel and two shutters on the local front (+z) face. */
+export function windowAt(ctx: Ctx, x: number, z: number, y: number, rot: number, lx: number, lz: number, w: number, h: number, frameCol: number, glowCol = 0xffb347, open = 0.5): void {
+  const [fx, fz] = at(x, z, lx, lz, rot);
+  const t = 0.07;
+  ctx.batch.add(box(w, h, 0.05), 'dark', fx, y, fz, rot, 0x1a1410);
+  ctx.batch.add(box(w - 0.14, h - 0.14, 0.02), 'glow', ...at3(fx, y, fz, 0, 0.03, rot).map((v, i) => (i === 1 ? y : v)) as [number, number, number], rot, glowCol);
+  for (const sy of [-1, 1]) ctx.batch.add(box(w + 0.1, t, 0.09), 'wood', ...at3(fx, y + (sy * (h - t)) / 2, fz, 0, 0.02, rot).map((v, i) => (i === 1 ? y + (sy * (h - t)) / 2 : v)) as [number, number, number], rot, frameCol);
+  for (const sx of [-1, 1]) {
+    const [px, pz] = at(fx, fz, (sx * (w - t)) / 2, 0.02, rot);
+    ctx.batch.add(box(t, h, 0.09), 'wood', px, y, pz, rot, frameCol);
+  }
+  // cross bar and sill
+  ctx.batch.add(box(0.03, h - 0.1, 0.06), 'wood', fx, y, fz, rot, frameCol);
+  const [sx0, sz0] = at(fx, fz, 0, 0.1, rot);
+  ctx.batch.add(box(w + 0.28, 0.06, 0.2), 'concrete', sx0, y - h / 2 - 0.04, sz0, rot, 0xcfc6b4);
+  // shutters hinged open
+  for (const sx of [-1, 1]) {
+    const [hx, hz] = at(fx, fz, sx * (w / 2 + 0.03), 0.04, rot);
+    const [cx, cz] = at(hx, hz, sx * (w / 4) * Math.cos(open), (w / 4) * Math.sin(open), rot);
+    ctx.batch.add(box(w / 2, h, 0.04), 'wood', cx, y, cz, rot - sx * open, frameCol);
+  }
+}
+
+/** Panelled door with frame, step and handle on the local front face. */
+export function doorAt(ctx: Ctx, x: number, z: number, y: number, rot: number, lx: number, lz: number, w: number, h: number, col: number): void {
+  const [dx, dz] = at(x, z, lx, lz, rot);
+  ctx.batch.add(box(w, h, 0.06), 'wood', dx, y + h / 2, dz, rot, col);
+  const [px, pz] = at(dx, dz, 0, 0.04, rot);
+  for (const sy of [0.28, 0.74]) ctx.batch.add(box(w * 0.7, h * 0.3, 0.03), 'wood', px, y + h * sy + 0.1, pz, rot, col, 0, 0, 0.92, 0.92, 1);
+  for (const sx of [-1, 1]) {
+    const [fx, fz] = at(dx, dz, sx * (w / 2 + 0.05), 0.01, rot);
+    ctx.batch.add(box(0.1, h + 0.1, 0.1), 'wood', fx, y + h / 2, fz, rot, 0x4a3320);
+  }
+  const [tx, tz] = at(dx, dz, 0, 0.01, rot);
+  ctx.batch.add(box(w + 0.3, 0.1, 0.1), 'wood', tx, y + h + 0.05, tz, rot, 0x4a3320);
+  const [kx, kz] = at(dx, dz, w * 0.34, 0.09, rot);
+  ctx.batch.add(new THREE.SphereGeometry(0.035, 5, 4), 'metal', kx, y + h * 0.5, kz, 0, 0xc9a24a);
+  const [sx, sz] = at(dx, dz, 0, 0.3, rot);
+  ctx.batch.add(box(w + 0.4, 0.12, 0.55), 'concrete', sx, y + 0.06, sz, rot, 0xc9c0ae);
+}
+
+/** Sagging rope between two posts with a few hanging cloths. */
+export function clothesline(ctx: Ctx, x: number, z: number, rot: number, len: number, y0: number): void {
+  const y = heightAt(x, z);
+  for (const s of [-1, 1]) {
+    const [px, pz] = at(x, z, (s * len) / 2, 0, rot);
+    ctx.batch.add(cyl(0.04, 0.05, 2.1, 5), 'bamboo', px, heightAt(px, pz) + 1.05, pz, 0, 0xd8c08a);
+  }
+  const cols = [0xe8e0d0, 0xd9534f, 0x4f81bd, 0xf0c040, 0x7fb069, 0xffffff];
+  for (let i = 0; i < 6; i++) {
+    const t = (i + 0.5) / 6;
+    const [cx, cz] = at(x, z, (t - 0.5) * len, 0, rot);
+    const sag = Math.sin(t * Math.PI) * 0.12;
+    ctx.batch.add(box(0.1, 0.03, 0.03), 'dark', cx, y + y0 + 0.9 - sag, cz, rot, 0x222222);
+    if (i % 3 !== 2) ctx.batch.add(box(0.45, 0.65, 0.02), 'cloth', cx, y + y0 + 0.55 - sag, cz, rot, deco.pick(cols));
+  }
+  ctx.batch.add(box(len, 0.012, 0.012), 'dark', x, y + y0 + 0.92, z, rot, 0x333333);
+}
+
 export function gableRoof(ctx: Ctx, x: number, y: number, z: number, rot: number, w: number, d: number, rise: number, key: MatKey, color: number, over = 0.45): void {
   const half = d / 2 + over;
   const slope = Math.hypot(half, rise);
@@ -34,8 +118,22 @@ export function gableRoof(ctx: Ctx, x: number, y: number, z: number, rot: number
     const [px, pz] = at(x, z, 0, (side * half) / 2, rot);
     ctx.batch.add(g, key, px, y + rise / 2, pz, rot, color, side * ang);
   }
-  // ridge cap
-  ctx.batch.add(box(w + over * 2, 0.08, 0.25), key, x, y + rise + 0.02, z, rot, 0x777777);
+  // rolled ridge cap, eave boards and (for tin) raised corrugation ribs
+  ctx.batch.add(new THREE.CylinderGeometry(0.15, 0.15, w + over * 2 + 0.1, 6), key, x, y + rise + 0.05, z, rot, 0x8a8a8a, 0, Math.PI / 2);
+  for (const side of [1, -1]) {
+    const [ex, ez] = at(x, z, 0, side * (half - 0.02), rot);
+    ctx.batch.add(box(w + over * 2, 0.14, 0.05), 'wood', ex, y + 0.02, ez, rot, 0x5a3f28);
+  }
+  if (key === 'tin' || key === 'tinPaint') {
+    const n = Math.max(3, Math.floor((w + over * 2) / 0.8));
+    for (let i = 0; i < n; i++) {
+      const lx = -(w + over * 2) / 2 + ((i + 0.5) * (w + over * 2)) / n;
+      for (const side of [1, -1]) {
+        const [px, pz] = at(x, z, lx, (side * half) / 2, rot);
+        ctx.batch.add(box(0.05, 0.04, slope), key, px, y + rise / 2 + 0.04, pz, rot, color, side * ang);
+      }
+    }
+  }
   // gable triangles (tin or bamboo)
   const tri = new THREE.BufferGeometry();
   const hw = w / 2;
@@ -55,14 +153,10 @@ export function hipRoof(ctx: Ctx, x: number, y: number, z: number, rot: number, 
 
 /** Door + windows on the front (+z local) face. */
 function openings(ctx: Ctx, x: number, z: number, y: number, rot: number, w: number, d: number, h: number, doorCol: number): void {
-  const [dx, dz] = at(x, z, 0, d / 2 + 0.02, rot);
-  ctx.batch.add(box(0.9, 1.9, 0.06), 'wood', dx, y + 0.95, dz, rot, doorCol);
+  doorAt(ctx, x, z, y, rot, 0, d / 2 + 0.03, 0.9, 1.9, doorCol);
   for (const sx of [-1, 1]) {
-    const [wx, wz] = at(x, z, sx * w * 0.3, d / 2 + 0.02, rot);
-    ctx.batch.add(box(0.75, 0.7, 0.06), 'wood', wx, y + h * 0.58, wz, rot, doorCol);
-    // window grille glow at night
-    const [gx, gz] = at(x, z, sx * w * 0.3, d / 2 + 0.05, rot);
-    ctx.batch.add(box(0.55, 0.5, 0.02), 'glow', gx, y + h * 0.58, gz, rot, 0xffb347);
+    windowAt(ctx, x, z, y + h * 0.58, rot, sx * w * 0.3, d / 2 + 0.03, 0.75, 0.7, doorCol, 0xffb347, 0.5);
+    const [gx, gz] = at(x, z, sx * w * 0.3, d / 2 + 0.06, rot);
     if (ctx.rng.chance(0.25)) ctx.lights.push(new THREE.Vector3(gx, y + h * 0.58, gz));
   }
 }
@@ -107,6 +201,19 @@ export function house(ctx: Ctx, x: number, z: number, rot: number, style: HouseS
     const [vx, vz] = at(x, z, 0, d / 2 + 0.8, rot);
     ctx.batch.add(box(w, 0.04, 1.8, 1.2), 'tin', vx, y + plinth + 2.25, vz, rot, 0xbdbdbd, -0.18);
   }
+  // plinth trim, corner posts, eave beam
+  ctx.batch.add(box(w + 0.1, 0.12, d + 0.1), 'concrete', x, y + plinth + 0.06, z, rot, style === 'pucca' ? 0xcfc8b8 : 0xbfae92);
+  if (style !== 'pucca') {
+    for (const [lx, lz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as [number, number][]) {
+      const [px, pz] = at(x, z, (lx * w) / 2, (lz * d) / 2, rot);
+      ctx.batch.add(box(0.14, h, 0.14), 'wood', px, y + plinth + h / 2, pz, rot, 0x5a3f28);
+    }
+    ctx.batch.add(box(w + 0.2, 0.14, d + 0.2), 'wood', x, y + plinth + h - 0.07, z, rot, 0x5a3f28);
+  } else {
+    ctx.batch.add(box(w + 0.12, 0.18, d + 0.12), 'concrete', x, y + plinth + h * 0.55, z, rot, 0xe8e0d0);
+  }
+  doorstepClutter(ctx, x, z, y + plinth, rot, w * 0.32, d / 2 + 0.55);
+  if (deco.chance(0.4)) { const [cx, cz] = at(x, z, 0, d / 2 + 3.2, rot); clothesline(ctx, cx, cz, rot, w * 0.8, 0.7); }
   ctx.col.addBox(x, z, w + 0.4, d + 0.4, -rot);
 }
 
@@ -209,14 +316,24 @@ export function upOffice(ctx: Ctx, x: number, z: number): void {
       const wx = x - w / 2 + 1.5 + i * 2.5;
       ctx.batch.add(box(1.1, 1.4, 0.08), 'wood', wx, fy + 1.7, z + d / 2 + 0.03, rot, 0x2e5e4e);
       ctx.batch.add(box(0.9, 1.2, 0.02), 'glow', wx, fy + 1.7, z + d / 2 + 0.08, rot, 0xfff1c0);
-      // veranda columns
+      // veranda columns with base and capital, window sill, lintel and frame
       ctx.batch.add(box(0.35, 3.2, 0.35), 'plaster', wx + 1.25, fy + 1.6, z + d / 2 + 2.8, 0, 0xf7f0e0);
+      ctx.batch.add(box(0.55, 0.22, 0.55), 'concrete', wx + 1.25, fy + 0.11, z + d / 2 + 2.8, 0, 0xe6e0d0);
+      ctx.batch.add(box(0.55, 0.22, 0.55), 'concrete', wx + 1.25, fy + 3.1, z + d / 2 + 2.8, 0, 0xe6e0d0);
+      ctx.batch.add(box(1.5, 0.08, 0.26), 'concrete', wx, fy + 0.95, z + d / 2 + 0.12, 0, 0xe6e0d0);
+      ctx.batch.add(box(1.4, 0.14, 0.14), 'concrete', wx, fy + 2.48, z + d / 2 + 0.08, 0, 0xe6e0d0);
+      for (const fx of [-0.6, 0.6]) ctx.batch.add(box(0.1, 1.5, 0.12), 'wood', wx + fx, fy + 1.7, z + d / 2 + 0.08, 0, 0x244d3e);
+      ctx.batch.add(box(1.1, 0.06, 0.12), 'wood', wx, fy + 1.7, z + d / 2 + 0.08, 0, 0x244d3e);
     }
     // railing
     if (f === 1) ctx.batch.add(box(w, 0.9, 0.12), 'plaster', x, fy + 0.45, z + d / 2 + 2.9, 0, 0xf7f0e0);
   }
-  ctx.batch.add(box(1.4, 2.3, 0.1), 'wood', x - 0.5, y + 1.7, z + d / 2 + 0.04, rot, 0x5a3a22);
-  wallSign(ctx, x, y + 7.6, z + d / 2 + 2.9, 0, 'নয়াগাঁও ইউনিয়ন পরিষদ', 'কার্যালয় · স্থাপিত ১৯৬২', 9, '#0f5132');
+  doorAt(ctx, x - 0.5, z, y + 0.55, rot, 0, d / 2 + 0.04, 1.4, 2.3, 0x5a3a22);
+  // entrance steps, roof parapet and cornice
+  for (let i = 0; i < 3; i++) ctx.batch.add(box(5 - i * 0.5, 0.2, 1 + (2 - i) * 0.5), 'concrete', x - 0.5, y + 0.1 + i * 0.1, z + d / 2 + 3.4 - i * 0.3 + 1.2, 0, 0xd6d0c0);
+  ctx.batch.add(box(w + 0.8, 0.5, d + 0.8), 'concrete', x, y + 0.55 + 6.6 + 0.25, z, rot, 0xe6e6e0);
+  ctx.batch.add(box(w + 1.0, 0.12, d + 1.0), 'paint', x, y + 0.55 + 6.6 + 0.56, z, rot, 0x2e7d4f);
+  wallSign(ctx, x, y + 7.6, z + d / 2 + 2.9, 0, 'নিজামপুর ইউনিয়ন পরিষদ', 'কার্যালয় · স্থাপিত ১৯৬২', 9, '#0f5132');
   ctx.lights.push(new THREE.Vector3(x, y + 3.2, z + d / 2 + 2));
   bdFlag(ctx, x + 12, z + 9, 9);
   // boundary wall with gate gap
@@ -242,12 +359,21 @@ export function school(ctx: Ctx, x: number, z: number): { roof: THREE.Group } {
     ctx.batch.add(box(1.2, 2.1, 0.08), 'wood', wx, y + 1.5, z + d / 2 + 0.04, 0, 0x2a5d8a);
     ctx.batch.add(box(1.4, 1.2, 0.08), 'wood', wx + 2.3, y + 2.0, z + d / 2 + 0.04, 0, 0x2a5d8a);
     ctx.batch.add(box(0.3, 3, 0.3), 'plaster', wx + 1.2, y + 1.95, z + d / 2 + 2, 0, 0xf0f0e8);
+    // sills, lintels and window grilles
+    for (const [gx, gw, gy, gh] of [[wx, 1.2, 1.5, 2.1], [wx + 2.3, 1.4, 2.0, 1.2]] as [number, number, number, number][]) {
+      ctx.batch.add(box(gw + 0.3, 0.08, 0.24), 'concrete', gx, gy - gh / 2 - 0.02, z + d / 2 + 0.12, 0, 0xe0dccd);
+      ctx.batch.add(box(gw + 0.3, 0.12, 0.2), 'concrete', gx, gy + gh / 2 + 0.06, z + d / 2 + 0.1, 0, 0xe0dccd);
+    }
+    for (let k = -2; k <= 2; k++) ctx.batch.add(box(0.025, 1.2, 0.03), 'metal', wx + 2.3 + k * 0.26, 2.0 + y, z + d / 2 + 0.1, 0, 0x2a2a2a);
   }
+  ctx.batch.add(box(w + 0.6, 0.25, d + 0.6), 'concrete', x, y + 3.55, z, 0, 0xcfc8b8);
+  ctx.batch.add(box(w + 0.1, 0.12, d + 0.1), 'paint', x, y + 0.75, z, 0, 0xcdb89a);
+  ctx.batch.add(box(10, 0.2, 1.2), 'concrete', x, y + 0.1, z + d / 2 + 2.6, 0, 0xcfc8b8);
   // roof is a separate group: the leaking patched version swaps for a fresh one in Ch6
   const roof = new THREE.Group();
   ctx.scene.add(roof);
   ctx.col.addBox(x, z, w + 0.4, d + 0.4);
-  wallSign(ctx, x, y + 4.0, z + d / 2 + 3.2, 0, 'নয়াগাঁও সরকারি প্রাথমিক বিদ্যালয়', 'ভোটকেন্দ্র ও বন্যা আশ্রয়কেন্দ্র', 10, '#7a1f1f');
+  wallSign(ctx, x, y + 4.0, z + d / 2 + 3.2, 0, 'নিজামপুর সরকারি প্রাথমিক বিদ্যালয়', 'ভোটকেন্দ্র ও বন্যা আশ্রয়কেন্দ্র', 10, '#7a1f1f');
   bdFlag(ctx, x + 18, z + 10, 8);
   return { roof };
 }
@@ -294,9 +420,25 @@ export function mosque(ctx: Ctx, x: number, z: number): void {
     const arch = new THREE.CircleGeometry(0.7, 12, 0, Math.PI);
     ctx.batch.add(arch, 'dark', ax, y + 3.3, z + 5.05, 0, 0x3b4a3b);
   }
-  const dome = new THREE.SphereGeometry(3.6, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2);
-  ctx.batch.add(dome, 'paint', x, y + 5.5, z, 0, 0x2e8b57);
-  ctx.batch.add(cyl(0.05, 0.05, 1.4, 4), 'metal', x, y + 9.6, z, 0, 0xd4af37);
+  ctx.batch.add(box(12.3, 0.35, 10.3), 'paint', x, y + 5.65, z, 0, 0xd8d8cc); // parapet band
+  ctx.batch.add(cyl(3.5, 3.5, 0.9, 20), 'plaster', x, y + 6.1, z, 0, 0xf5f5ee); // drum
+  ctx.batch.add(new THREE.TorusGeometry(3.52, 0.07, 5, 24), 'paint', x, y + 6.55, z, 0, 0xd4af37, Math.PI / 2);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    ctx.batch.add(box(0.5, 0.6, 0.06), 'dark', x + Math.cos(a) * 3.5, y + 6.1, z + Math.sin(a) * 3.5, -a + Math.PI / 2, 0x3b4a3b);
+  }
+  const dome = new THREE.SphereGeometry(3.6, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+  ctx.batch.add(dome, 'paint', x, y + 6.55, z, 0, 0x2e8b57);
+  ctx.batch.add(cyl(0.06, 0.06, 1.4, 5), 'metal', x, y + 10.4, z, 0, 0xd4af37);
+  ctx.batch.add(new THREE.SphereGeometry(0.22, 8, 6), 'metal', x, y + 10.2, z, 0, 0xd4af37);
+  ctx.batch.add(new THREE.TorusGeometry(0.28, 0.04, 5, 14, Math.PI * 1.5), 'metal', x, y + 11.2, z, 0, 0xd4af37, 0, 0.8);
+  // arch trim around each door arch
+  for (let i = 0; i < 5; i++) {
+    const ax = x - 4.8 + i * 2.4;
+    ctx.batch.add(box(0.14, 2.9, 0.12), 'paint', ax - 0.78, y + 1.95, z + 5.08, 0, 0x2e8b57);
+    ctx.batch.add(box(0.14, 2.9, 0.12), 'paint', ax + 0.78, y + 1.95, z + 5.08, 0, 0x2e8b57);
+    ctx.batch.add(new THREE.TorusGeometry(0.78, 0.07, 5, 12, Math.PI), 'paint', ax, y + 3.3, z + 5.1, 0, 0x2e8b57);
+  }
   for (const sx of [-1, 1]) {
     ctx.batch.add(box(1.5, 0.5, 1.5), 'paint', x + sx * 6.2, y + 5.7, z + 4.2, 0, 0x2e8b57);
     const sd = new THREE.SphereGeometry(0.6, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -304,9 +446,18 @@ export function mosque(ctx: Ctx, x: number, z: number): void {
   }
   // minaret
   ctx.batch.add(cyl(0.9, 0.7, 13, 10), 'plaster', x + 8.5, y + 6.5, z - 3, 0, 0xfafaf5);
-  ctx.batch.add(cyl(1.3, 1.3, 0.3, 10), 'paint', x + 8.5, y + 10.5, z - 3, 0, 0x2e8b57);
-  const md = new THREE.SphereGeometry(0.9, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+  ctx.batch.add(cyl(1.3, 1.3, 0.3, 12), 'paint', x + 8.5, y + 10.5, z - 3, 0, 0x2e8b57);
+  ctx.batch.add(new THREE.TorusGeometry(1.2, 0.04, 4, 16), 'metal', x + 8.5, y + 11.2, z - 3, 0, 0xd4af37, Math.PI / 2);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    ctx.batch.add(cyl(0.03, 0.03, 0.7, 4), 'metal', x + 8.5 + Math.cos(a) * 1.2, y + 10.85, z - 3 + Math.sin(a) * 1.2, 0, 0xd4af37);
+  }
+  ctx.batch.add(cyl(0.8, 0.8, 1.8, 10), 'plaster', x + 8.5, y + 12.1, z - 3, 0, 0xf5f5ee);
+  ctx.batch.add(cyl(0.95, 1.0, 1.0, 10), 'paint', x + 8.5, y + 0.9, z - 3, 0, 0xd8d8cc);
+  for (let k = 0; k < 4; k++) ctx.batch.add(box(0.14, 0.7, 0.05), 'dark', x + 8.5 + (k % 2 ? 0.78 : -0.78) * 0.0, y + 3 + k * 2.2, z - 3 + 0.78 - (k % 2) * 0, 0, 0x2a3a2a);
+  const md = new THREE.SphereGeometry(0.9, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2);
   ctx.batch.add(md, 'paint', x + 8.5, y + 13, z - 3, 0, 0x2e8b57);
+  ctx.batch.add(cyl(0.03, 0.03, 0.8, 4), 'metal', x + 8.5, y + 14.3, z - 3, 0, 0xd4af37);
   ctx.col.addBox(x, z, 12.4, 10.4);
   ctx.col.addCircle(x + 8.5, z - 3, 1);
   ctx.lights.push(new THREE.Vector3(x, y + 3, z + 5.5));
@@ -328,6 +479,14 @@ export function chaDokan(ctx: Ctx, x: number, z: number): { kettle: THREE.Vector
     ctx.batch.add(cyl(0.14, 0.14, 0.3, 10), 'paint', ...at3(x, y + 1.55, z, -1.4 + i * 0.6, 1.1, rot), 0, [0xf1c40f, 0xe67e22, 0xd35400, 0xf39c12, 0xe74c3c][i]);
     ctx.batch.add(cyl(0.15, 0.15, 0.06, 10), 'paint', ...at3(x, y + 1.72, z, -1.4 + i * 0.6, 1.1, rot), 0, 0xd0d0d0);
   }
+  // chalk menu board, cups, hanging lantern, back shelf
+  ctx.batch.add(box(0.9, 0.6, 0.04), 'dark', ...at3(x, y + 2.0, z, 1.5, 1.45, rot), rot, 0x20301f);
+  ctx.batch.add(box(0.7, 0.04, 0.01), 'paint', ...at3(x, y + 2.15, z, 1.5, 1.48, rot), rot, 0xf0f0e0);
+  ctx.batch.add(box(0.5, 0.03, 0.01), 'paint', ...at3(x, y + 1.95, z, 1.5, 1.48, rot), rot, 0xf0f0e0);
+  for (let i = 0; i < 6; i++) ctx.batch.add(cyl(0.05, 0.04, 0.07, 8), 'paint', ...at3(x, y + 1.45 + (i % 3 === 2 ? 0.07 : 0), z, 0.9 + (i % 3) * 0.12, 1.1 - Math.floor(i / 3) * 0.2, rot), 0, 0xf4f1e8);
+  ctx.batch.add(new THREE.SphereGeometry(0.1, 8, 6), 'metal', ...at3(x, y + 2.35, z, 0.3, 1.25, rot), 0, 0xd8b86a, 0, 0, 1, 1.3, 1);
+  for (let r = 0; r < 2; r++) ctx.batch.add(box(3.4, 0.05, 0.3), 'wood', ...at3(x, y + 1.5 + r * 0.5, z, 0, -1.4, rot), rot, 0x5a3a22);
+  for (const sx of [-1, 1]) ctx.batch.add(cyl(0.07, 0.07, 2.6, 6), 'bamboo', ...at3(x, y + 1.3, z, sx * 2.5, 1.9, rot), 0, 0xd8c08a);
   // clay stove + kettle
   const [kx, kz] = at(x, z, 1.4, 0.2, rot);
   ctx.batch.add(cyl(0.35, 0.45, 0.6, 10), 'mud', kx, y + 0.7, kz, 0, 0xb07a50);
@@ -390,8 +549,19 @@ export function bazar(ctx: Ctx, x: number, z: number): void {
         const pile = new THREE.SphereGeometry(rng.range(0.22, 0.35), 8, 6, 0, Math.PI * 2, 0, Math.PI / 2);
         ctx.batch.add(pile, 'paint', ...at3(px, y + 0.7, pz, -1 + k * 0.66, 0.3, rot), 0, col, 0, 0, 1, 0.8, 1);
       }
+      // valance along the tarp edge, hanging bunches, crates and a pair of scales
+      ctx.batch.add(box(3.8, 0.32, 0.03), 'cloth', ...at3(px, y + 2.55, pz, 0, 1.82, rot), rot, deco.pick(TARPS));
+      for (let k = 0; k < 3; k++) {
+        const [hx, hz] = at(px, pz, -1.2 + k * 1.2, 1.5, rot);
+        ctx.batch.add(cyl(0.008, 0.008, 0.5, 3), 'dark', hx, y + 2.4, hz, 0, 0x222222);
+        ctx.batch.add(new THREE.SphereGeometry(0.13, 6, 5), 'paint', hx, y + 2.1, hz, 0, deco.pick(PRODUCE), 0, 0, 1, 1.3, 1);
+      }
+      ctx.batch.add(box(0.6, 0.35, 0.45), 'wood', ...at3(px, y + 0.18, pz, -1.6, 1.6, rot), rot + 0.3, 0x8a6a3a);
+      ctx.batch.add(box(0.55, 0.3, 0.42), 'wood', ...at3(px, y + 0.5, pz, -1.6, 1.6, rot), rot - 0.2, 0x7a5a30);
+      ctx.batch.add(box(0.5, 0.02, 0.02), 'metal', ...at3(px, y + 1.0, pz, 0.6, 0.75, rot), rot, 0x777777);
       // baskets on ground
       ctx.batch.add(cyl(0.3, 0.38, 0.35, 10), 'bamboo', ...at3(px, y + 0.17, pz, 1.4, 1.4, rot), 0, 0xc8a870);
+      ctx.batch.add(cyl(0.34, 0.34, 0.04, 10), 'bamboo', ...at3(px, y + 0.36, pz, 1.4, 1.4, rot), 0, 0xb89a60);
       ctx.col.addBox(px, pz + 0.3, 2.9, 1.5, -rot);
     }
   // fish sellers with big aluminium bowls by the river side
@@ -401,7 +571,7 @@ export function bazar(ctx: Ctx, x: number, z: number): void {
     ctx.batch.add(cyl(0.45, 0.3, 0.2, 12), 'metal', px, heightAt(px, pz) + 0.1, pz, 0, 0xcfd6dc);
     ctx.batch.add(new THREE.SphereGeometry(0.3, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), 'paint', px, heightAt(px, pz) + 0.16, pz, 0, 0x9fb5c0, 0, 0, 1.2, 0.3, 0.6);
   }
-  sign(ctx, x - 14, z - 16, 0.3, 'নয়াগাঁও হাট', 'হাটবার: শনি ও মঙ্গল', 2.8, '#7a4b00', 3);
+  sign(ctx, x - 14, z - 16, 0.3, 'নিজামপুর হাট', 'হাটবার: শনি ও মঙ্গল', 2.8, '#7a4b00', 3);
   ctx.lights.push(new THREE.Vector3(x, sy + 3, z - 10), new THREE.Vector3(x, sy + 2.5, z + 5));
 }
 
@@ -416,7 +586,7 @@ export function thana(ctx: Ctx, x: number, z: number): void {
     ctx.batch.add(box(0.8, 1.1, 0.02), 'glow', x - 5.6 + i * 2.8, y + 2, z - 3.6, 0, 0xfff1c0);
   }
   ctx.batch.add(box(1.4, 2.3, 0.1), 'metal', x, y + 1.6, z - 3.55, 0, 0x5a5a5a);
-  wallSign(ctx, x, y + 4.6, z - 3.9, Math.PI, 'নয়াগাঁও থানা', 'জরুরি সেবা ৯৯৯', 6, '#1c2e5a');
+  wallSign(ctx, x, y + 4.6, z - 3.9, Math.PI, 'নিজামপুর থানা', 'জরুরি সেবা ৯৯৯', 6, '#1c2e5a');
   ctx.col.addBox(x, z, 14.4, 7.4);
   // lock-up bars on side
   for (let i = 0; i < 8; i++) ctx.batch.add(cyl(0.025, 0.025, 1.8, 4), 'metal', x + 7.05, y + 1.6, z - 2 + i * 0.3, 0, 0x333333);
@@ -568,9 +738,26 @@ export function boatGeometry(): THREE.Group {
   return g;
 }
 
-export function wardSign(ctx: Ctx, x: number, z: number, n: number): void {
+/** Village name board: "<village> · ওয়ার্ড নং N" over "নিজামপুর ইউনিয়ন". */
+export function wardSign(ctx: Ctx, x: number, z: number, n: number, village: string, rot = 0): void {
   const bn = '০১২৩৪৫৬৭৮৯';
-  sign(ctx, x, z, 0, `ওয়ার্ড নং ${bn[n]}`, 'নয়াগাঁও ইউনিয়ন', 2.2, '#1e5631', 2.2);
+  sign(ctx, x, z, rot, `${village} · ওয়ার্ড ${bn[n]}`, 'নিজামপুর ইউনিয়ন পরিষদ', 2.4, '#1e5631', 2.8);
+}
+
+/** Bamboo welcome gate (torun) over a road: "স্বাগতম <village>". */
+export function welcomeGate(ctx: Ctx, x: number, z: number, rot: number, village: string): void {
+  const y = heightAt(x, z);
+  const span = 6.4;
+  for (const s of [-1, 1]) {
+    const [px, pz] = at(x, z, (s * span) / 2, 0, rot);
+    ctx.batch.add(cyl(0.11, 0.13, 4.6, 8), 'bamboo', px, y + 2.3, pz, 0, 0xd8c08a);
+    ctx.col.addCircle(px, pz, 0.18);
+  }
+  const mat = new THREE.MeshStandardMaterial({ map: signTexture(`স্বাগতম · ${village}`, 'নিজামপুর ইউনিয়ন', '#7a1f1f', '#ffe9a8', 768, 160), roughness: 0.7, side: THREE.DoubleSide });
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(span + 0.2, (span + 0.2) * 0.21), mat);
+  board.position.set(x, y + 4.1, z);
+  board.rotation.y = rot;
+  ctx.scene.add(board);
 }
 
 /** Dotola matir bari: traditional two-storey mud house with wooden balcony and tin or thatch roof. */
@@ -588,16 +775,23 @@ export function dotolaMatirBari(ctx: Ctx, x: number, z: number, rot: number): vo
   ctx.batch.add(box(w + 0.02, 0.25, d + 0.02), 'paint', x, y + 0.6, z, rot, 0xf3efe4);
   ctx.batch.add(box(w + 0.03, 0.12, d + 0.03), 'paint', x, y + 0.45 + 2.45, z, rot, 0xb03a2e);
   // doors and windows both floors
-  const [dx, dz] = at(x, z, 0, d / 2 + 0.03, rot);
-  ctx.batch.add(box(1.0, 2.0, 0.08), 'wood', dx, y + 1.45, dz, rot, 0x4a3020);
+  doorAt(ctx, x, z, y + 0.45, rot, 0, d / 2 + 0.03, 1.0, 2.0, 0x4a3020);
   for (const sx of [-1, 1]) {
-    const [wx, wz] = at(x, z, sx * 2.6, d / 2 + 0.03, rot);
-    ctx.batch.add(box(0.8, 0.8, 0.08), 'wood', wx, y + 1.8, wz, rot, 0x2f5e4e);
-    ctx.batch.add(box(0.6, 0.6, 0.02), 'glow', ...at3(wx, y + 1.8, wz, 0, 0.04, rot), rot, 0xffb347);
-    const [ux, uz] = at(x, z, sx * 1.8, d / 2 - 0.07, rot);
-    ctx.batch.add(box(0.9, 1.1, 0.08), 'wood', ux, y + 4.4, uz, rot, 0x2f5e4e);
+    windowAt(ctx, x, z, y + 1.8, rot, sx * 2.6, d / 2 + 0.03, 0.8, 0.8, 0x2f5e4e, 0xffb347, 0.6);
+    windowAt(ctx, x, z, y + 4.4, rot, sx * 1.8, d / 2 - 0.05, 0.9, 1.1, 0x2f5e4e, 0xffb347, 0.7);
   }
-  ctx.batch.add(box(1.0, 1.9, 0.08), 'wood', ...at3(x, y + 4.15, z, 0, d / 2 - 0.07, rot), rot, 0x4a3020);
+  doorAt(ctx, x, z, y + 3.2, rot, 0, d / 2 - 0.05, 1.0, 1.9, 0x4a3020);
+  doorstepClutter(ctx, x, z, y + 0.45, rot, w * 0.3, d / 2 + 0.6);
+  // corner posts and a carved eave beam
+  for (const [lx, lz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as [number, number][]) {
+    const [px, pz] = at(x, z, (lx * w) / 2, (lz * d) / 2, rot);
+    ctx.batch.add(box(0.2, 5, 0.2), 'wood', px, y + 0.45 + 2.5, pz, rot, 0x5a3f28);
+  }
+  ctx.batch.add(box(w + 0.4, 0.2, d + 0.4), 'wood', x, y + 0.45 + 4.95, z, rot, 0x5a3f28);
+  for (let i = 0; i < 8; i++) {
+    const [px, pz] = at(x, z, -w / 2 + 0.5 + i * ((w - 1) / 7), d / 2 + 0.08, rot);
+    ctx.batch.add(box(0.12, 0.14, 0.2), 'wood', px, y + 0.45 + 4.78, pz, rot, 0x6b4a2a);
+  }
   // wooden balcony (baranda) on the upper floor with rail and posts
   const [bx, bz] = at(x, z, 0, d / 2 + 0.75, rot);
   ctx.batch.add(box(w, 0.14, 1.5), 'wood', bx, y + 3.15, bz, rot, 0x7a5434);
@@ -648,6 +842,20 @@ export function developerHouse(ctx: Ctx, x: number, z: number): THREE.Vector3 {
     ctx.batch.add(box(2.2, 1.5, 0.05), 'glow', x + sx * 3.1, fy + 1.7, z + d / 2 + 0.14, 0, 0x9fd8ff);
     ctx.lights.push(new THREE.Vector3(x + sx * 3.1, fy + 1.7, z + d / 2 + 0.4));
   }
+  // door frame with the door standing open, window frames, skirting and wall lamps
+  for (const sx of [-1, 1]) ctx.batch.add(box(0.14, h - 0.6, 0.34), 'paint', x + sx * 1.47, fy + (h - 0.6) / 2, z + d / 2, 0, 0x1d2b3a);
+  ctx.batch.add(box(2.9, 0.14, 0.34), 'paint', x, fy + h - 0.7, z + d / 2, 0, 0x1d2b3a);
+  ctx.batch.add(box(1.3, 2.4, 0.06), 'wood', x - 1.0, fy + 1.2, z + d / 2 + 0.55, -1.2, 0x7a5434);
+  for (const sx of [-1, 1]) {
+    const wx = x + sx * 3.1;
+    ctx.batch.add(box(2.4, 0.1, 0.12), 'paint', wx, fy + 2.5, z + d / 2 + 0.14, 0, 0x1d2b3a);
+    ctx.batch.add(box(2.4, 0.1, 0.12), 'paint', wx, fy + 0.92, z + d / 2 + 0.14, 0, 0x1d2b3a);
+    ctx.batch.add(box(2.6, 0.08, 0.28), 'concrete', wx, fy + 0.84, z + d / 2 + 0.2, 0, 0xe0dccd);
+    for (const k of [-1, 0, 1]) ctx.batch.add(box(0.07, 1.6, 0.1), 'paint', wx + k * 1.15, fy + 1.7, z + d / 2 + 0.14, 0, 0x1d2b3a);
+    ctx.batch.add(cyl(0.07, 0.07, 0.25, 6), 'metal', wx + sx * 1.6, fy + 2.3, z + d / 2 + 0.2, 0, 0x2a2a2a);
+    ctx.batch.add(new THREE.SphereGeometry(0.1, 8, 6), 'glow', wx + sx * 1.6, fy + 2.1, z + d / 2 + 0.2, 0, 0xfff0c0);
+  }
+  ctx.batch.add(box(w, 0.14, wall + 0.06), 'wood', x, fy + 0.07, z + d / 2 + 0.01, 0, 0x1d2b3a);
   // interior: desk, monitors, chair, bookshelf, bean bag, server rack with glowing LEDs
   ctx.batch.add(box(3.2, 0.08, 1.1), 'wood', x - 1.5, fy + 0.78, z - d / 2 + 1.0, 0, 0x5a3a22);
   for (const sx of [-1.3, 1.3]) ctx.batch.add(box(0.08, 0.76, 1.0), 'wood', x - 1.5 + sx * 1.15, fy + 0.38, z - d / 2 + 1.0, 0, 0x3a2614);

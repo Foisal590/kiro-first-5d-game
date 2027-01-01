@@ -15,7 +15,8 @@ export type Speaker =
   | 'narrator'
   | 'teacher'
   | 'kerani'
-  | 'boy';
+  | 'boy'
+  | 'elder';
 
 export interface Line {
   s: Speaker;
@@ -63,7 +64,7 @@ export interface Done {
 }
 
 export type MinigameId = 'speech' | 'budget' | 'ballot' | 'line' | 'stealth' | 'live' | 'count';
-export type InteractKind = 'poster' | 'rumor' | 'file' | 'receipt' | 'relief' | 'nomination' | 'bed' | 'inaugurate' | 'goat';
+export type InteractKind = 'poster' | 'rumor' | 'file' | 'receipt' | 'relief' | 'nomination' | 'bed' | 'inaugurate' | 'goat' | 'visit';
 
 interface Base {
   id: string;
@@ -85,7 +86,7 @@ export type Objective =
   | (Base & {
       kind: 'interact';
       what: InteractKind;
-      spots: 'posters' | 'rumors' | 'projects' | 'relief' | Place[];
+      spots: 'posters' | 'rumors' | 'projects' | 'relief' | 'visit' | Place[];
       timeLimit?: number;
     })
   | (Base & { kind: 'drive'; vehicle: 'van' | 'rickshaw'; start: Place; route: Place[]; music?: 'miking' | 'song' })

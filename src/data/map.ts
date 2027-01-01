@@ -30,6 +30,7 @@ export const LOC = {
 
 export type LocId = keyof typeof LOC;
 
+/** Ward centres, index = ward number - 1. Ward 9 (south-west) is Rahim's home ward. */
 export const WARD_HUBS: V2[] = [
   [-150, -150],
   [0, -150],
@@ -37,10 +38,50 @@ export const WARD_HUBS: V2[] = [
   [-165, -24],
   [-8, -72],
   [168, 8],
-  [-150, 150],
-  [4, 160],
   [150, 150],
+  [4, 160],
+  [-150, 150],
 ];
+
+export interface Village {
+  id: string;
+  bn: string;
+  en: string;
+  at: V2;
+  ward: number;
+}
+
+/** The 11 villages (mouza) of Nijampur Union. Nine sit on the ward centres; Laksmipur and Kendua are outlying hamlets. */
+export const VILLAGES: Village[] = [
+  { id: 'islampur', bn: 'ইসলামপুর', en: 'Islampur', at: [-150, -150], ward: 1 },
+  { id: 'dogachi', bn: 'দোগাছী', en: 'Dogachi', at: [0, -150], ward: 2 },
+  { id: 'hatbakoil', bn: 'হাটবাকৈল', en: 'Hatbakoil', at: [150, -150], ward: 3 },
+  { id: 'amritapur', bn: 'অমৃতপুর', en: 'Amritapur', at: [-165, -24], ward: 4 },
+  { id: 'durgapur', bn: 'দুর্গাপুর', en: 'Durgapur', at: [-8, -72], ward: 5 },
+  { id: 'borobakoil', bn: 'বড় বাকৈল', en: 'Boro Bakoil', at: [168, 8], ward: 6 },
+  { id: 'gosaipur', bn: 'গোসাইপুর', en: 'Gosaipur', at: [150, 150], ward: 7 },
+  { id: 'jagdoil', bn: 'জগদইল', en: 'Jagdoil', at: [4, 160], ward: 8 },
+  { id: 'nijampur', bn: 'নিজামপুর', en: 'Nijampur', at: [-150, 150], ward: 9 },
+  { id: 'laksmipur', bn: 'লক্ষ্মীপুর', en: 'Laksmipur', at: [-205, 95], ward: 9 },
+  { id: 'kendua', bn: 'কেন্দুয়া', en: 'Kendua', at: [98, -98], ward: 3 },
+];
+
+/** Outlying hamlets that need their own houses, mound and sign (the rest share the ward centres). */
+export const HAMLETS: V2[] = [VILLAGES[9].at, VILLAGES[10].at];
+
+/** Village whose centre is nearest to (x,z). */
+export function villageAt(x: number, z: number): Village {
+  let best = VILLAGES[0];
+  let bd = Infinity;
+  for (const v of VILLAGES) {
+    const d = (v.at[0] - x) ** 2 + (v.at[1] - z) ** 2;
+    if (d < bd) {
+      bd = d;
+      best = v;
+    }
+  }
+  return best;
+}
 
 export const ROADS: V2[][] = [
   [[-240, -18], [-160, -20], [-42, -14], [4, 0], [48, 0], [76, 0], [120, 10], [168, 8], [240, 10]],
@@ -56,6 +97,8 @@ export const ROADS: V2[][] = [
   [[136, -70], [152, -62]],
   [[-100, 110], [-128, 128]],
   [[-160, -20], [-120, 10], [-104, 12]],
+  [[-150, 150], [-180, 122], [-205, 95]],
+  [[136, -70], [98, -98]],
 ];
 
 /** River centre line x as a function of z. */
@@ -111,6 +154,7 @@ export function nearSettlement(x: number, z: number, pad = 0): boolean {
     if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < (26 + pad) ** 2) return true;
   }
   for (const h of WARD_HUBS) if ((h[0] - x) ** 2 + (h[1] - z) ** 2 < (34 + pad) ** 2) return true;
+  for (const h of HAMLETS) if ((h[0] - x) ** 2 + (h[1] - z) ** 2 < (24 + pad) ** 2) return true;
   if ((x - POND.x) ** 2 + (z - POND.z) ** 2 < (POND.r + 8) ** 2) return true;
   if (Math.abs(x - LOC.field[0]) < 40 && Math.abs(z - LOC.field[1]) < 50) return true;
   return false;
@@ -140,3 +184,12 @@ export function posterSpot(ward: number): V2 {
   const h = WARD_HUBS[ward - 1];
   return [h[0] + 9, h[1] - 3];
 }
+
+export type GreetKind = 'hug' | 'handshake' | 'chocolate';
+
+/** Chairman's visit to his home village, Nijampur (Ward 9): who waits where. */
+export const VISIT_SPOTS: { at: V2; kind: GreetKind }[] = [
+  { at: [-146, 150], kind: 'hug' },
+  { at: [-153, 152.5], kind: 'handshake' },
+  { at: [-148.5, 156], kind: 'chocolate' },
+];

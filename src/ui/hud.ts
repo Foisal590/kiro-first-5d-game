@@ -2,7 +2,9 @@
 import { getLang, num, taka, tr, type L10n } from '../core/i18n';
 import type { GameState, Season } from '../game/state';
 import type { Input, Action } from '../core/input';
-import { LOC, ROADS, WARD_HUBS, riverX, RIVER_HALF_WIDTH, type V2 } from '../data/map';
+import { icon } from './icons';
+import { rotateHint } from './pwa';
+import { LOC, ROADS, VILLAGES, WARD_HUBS, riverX, RIVER_HALF_WIDTH, type V2 } from '../data/map';
 
 export const NAMES: Record<string, L10n> = {
   rahim: { bn: 'রহিম', en: 'Rahim' },
@@ -25,6 +27,7 @@ export const NAMES: Record<string, L10n> = {
   kerani: { bn: 'কেরানি সাহেব', en: 'Clerk' },
   boy: { bn: 'পল্টু (ছোট)', en: 'Little Poltu' },
   woman: { bn: 'গ্রামের বোন', en: 'Village woman' },
+  elder: { bn: 'গ্রামের মুরুব্বি', en: 'Village elder' },
 };
 
 export const ROLES: Record<string, L10n> = {
@@ -66,6 +69,11 @@ const PROMPTS: Record<string, L10n> = {
   escort: { bn: 'সাথে নাও', en: 'Escort' },
   dev: { bn: 'ডেভেলপারের বাসায় ঢোকো', en: 'Visit the developer' },
   kick: { bn: 'বলে লাথি', en: 'Kick ball' },
+  visit: { bn: 'দেখা করো', en: 'Greet' },
+  hug: { bn: 'কোলাকুলি করো', en: 'Embrace (kolakuli)' },
+  handshake: { bn: 'হাত মেলাও', en: 'Shake hands' },
+  chocolate: { bn: 'চকলেট দাও', en: 'Give chocolate' },
+  salam: { bn: 'সালাম দাও', en: 'Say salaam' },
 };
 
 const ICONS = {
@@ -106,13 +114,18 @@ export class UI {
   private hpEl: HTMLElement;
   private stuckEl: HTMLElement;
   private iconbar: HTMLElement;
+  private staminaEl: HTMLElement;
+  private placeEl: HTMLElement;
+  private placeT = 0;
+  private lastPlace = '';
+  private lastStamina = -1;
   fpsEl: HTMLElement;
   portraits: Record<string, string> = {};
   touch: HTMLElement | null = null;
   private lastMeters = { astha: -1, sotota: -1, taka: -1, bhoy: -1 };
   private toastT = 0;
   hudVisible = true;
-  onIcon: (id: 'pause' | 'meme' | 'switch' | 'map') => void = () => {};
+  onIcon: (id: 'pause' | 'meme' | 'switch' | 'map' | 'fullscreen') => void = () => {};
   private skipResolve: (() => void) | null = null;
 
   constructor(root: HTMLElement, private input: Input) {
@@ -124,17 +137,29 @@ export class UI {
     this.timerEl = el('div', 'panel timer');
     this.hpEl = el('div', 'panel hpbar', '<div style="display:flex;justify-content:space-between"><span class="nm"></span><span class="v"></span></div><div class="meterbar" style="margin-top:4px"><i></i></div>');
     this.stuckEl = el('div', 'panel stuck', '<div class="t"></div><div class="bar"><i></i></div>');
-    const mm = el('div', 'minimap');
+    const mm = el('button', 'minimap');
+    mm.setAttribute('aria-label', 'Open map (N)');
+    mm.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.onIcon('map');
+    });
     this.mapCanvas = el('canvas');
     this.mapCanvas.width = this.mapCanvas.height = 256;
     mm.appendChild(this.mapCanvas);
+    // stamina: an arc hugging the lower edge of the minimap, hidden while full
+    this.staminaEl = el('div', 'stamina', '<svg viewBox="0 0 100 100" aria-hidden="true"><path class="trk" d="M 12.4 72 A 44 44 0 0 0 87.6 72"/><path class="fill" d="M 12.4 72 A 44 44 0 0 0 87.6 72" pathLength="100"/></svg>');
+    this.staminaEl.setAttribute('role', 'meter');
+    this.staminaEl.setAttribute('aria-label', 'Stamina');
+    this.staminaEl.setAttribute('aria-valuemin', '0');
+    this.staminaEl.setAttribute('aria-valuemax', '100');
+    mm.appendChild(this.staminaEl);
     this.mapBg = this.drawMapBackground();
     this.dlg = el('div', 'panel dialogue');
     this.fadeEl = el('div', 'fade');
     this.redEl = el('div', 'flash-red');
     this.fpsEl = el('div', 'fps');
     this.iconbar = el('div', 'iconbar');
-    const ib = (id: 'pause' | 'meme' | 'switch' | 'map', svg: string, label: L10n) => {
+    const ib = (id: 'pause' | 'meme' | 'switch' | 'map' | 'fullscreen', svg: string, label: L10n) => {
       const b = el('button', 'ibtn', svg);
       b.setAttribute('aria-label', label.en);
       b.title = tr(label);
@@ -147,7 +172,11 @@ export class UI {
     ib('pause', '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" fill="currentColor"/><rect x="14" y="5" width="4" height="14" fill="currentColor"/></svg>', { bn: 'বিরতি', en: 'Pause' });
     ib('meme', '<svg viewBox="0 0 24 24"><path d="M3 10v4h4l5 4V6L7 10zM15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11" stroke="currentColor" stroke-width="2" fill="none"/></svg>', { bn: 'মিম সাউন্ড', en: 'Meme sounds' });
     ib('switch', '<svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>', { bn: 'চরিত্র বদল', en: 'Switch character' });
-    for (const e of [this.obj, this.meters, mm, this.iconbar, this.promptEl, this.toastEl, this.timerEl, this.hpEl, this.stuckEl, this.dlg, this.redEl, this.fadeEl, this.fpsEl]) root.appendChild(e);
+    if (input.isTouch) ib('fullscreen', icon('fullscreen', 22), { bn: 'পূর্ণ পর্দা', en: 'Full screen' });
+    rotateHint(root);
+    this.placeEl = el('div', 'place', '<div class="v"></div><div class="w"></div>');
+    this.placeEl.setAttribute('aria-live', 'polite');
+    for (const e of [this.obj, this.meters, mm, this.placeEl, this.iconbar, this.promptEl, this.toastEl, this.timerEl, this.hpEl, this.stuckEl, this.dlg, this.redEl, this.fadeEl, this.fpsEl]) root.appendChild(e);
     this.promptEl.hidden = this.toastEl.hidden = this.timerEl.hidden = this.dlg.hidden = this.hpEl.hidden = this.stuckEl.hidden = true;
     this.buildMeters();
   }
@@ -194,7 +223,7 @@ export class UI {
       this.lastMeters[k] = v;
     }
     (this.meters.querySelector('.taka') as HTMLElement).textContent = taka(m.taka);
-    (this.meters.querySelector('.heat') as HTMLElement).textContent = s.heat > 0 ? '★'.repeat(s.heat) + '☆'.repeat(5 - s.heat) : '';
+    (this.meters.querySelector('.heat') as HTMLElement).innerHTML = s.heat > 0 ? `<span class="sr">${getLang() === 'bn' ? 'পুলিশের নজর' : 'Police heat'} ${s.heat}/5</span>` + Array.from({ length: 5 }, (_, i) => icon('star', 13, undefined, i < s.heat)).join('') : '';
   }
 
   refreshLabels(): void {
@@ -214,7 +243,7 @@ export class UI {
   objective(chTitle: string, n: number, text: string): void {
     this.obj.hidden = !this.hudVisible;
     const bnN = getLang() === 'bn' ? num(n) : String(n);
-    this.obj.innerHTML = `<div class="ch"><span class="badge">${n > 7 ? '★' : bnN}</span><span>${chTitle}</span></div><div class="txt">${text}</div><div class="meta"><div class="bar"><i></i></div><span class="cnt"></span><span class="dist"></span></div>`;
+    this.obj.innerHTML = `<div class="ch"><span class="badge">${n > 7 ? icon('star', 14, undefined, true) : bnN}</span><span>${chTitle}</span></div><div class="txt">${text}</div><div class="meta"><div class="bar"><i></i></div><span class="cnt"></span><span class="dist"></span></div>`;
   }
 
   progress(done: number, total: number): void {
@@ -235,8 +264,8 @@ export class UI {
       return;
     }
     const p = PROMPTS[kind];
-    const keyLabel = this.input.isTouch ? '◉' : key;
-    this.promptEl.innerHTML = kind === 'follow' ? `⚑ ${tr(p)}` : `<span class="key">${keyLabel}</span>${p ? tr(p) : kind}`;
+    const keyLabel = this.input.isTouch ? icon('tap', 18, getLang() === 'bn' ? 'কাজ বোতাম' : 'Act button') : key;
+    this.promptEl.innerHTML = kind === 'follow' ? `${icon('flag')}${tr(p)}` : `<span class="key">${keyLabel}</span>${p ? tr(p) : kind}`;
     this.promptEl.hidden = false;
   }
 
@@ -282,6 +311,19 @@ export class UI {
     (this.stuckEl.querySelector('i') as HTMLElement).style.width = `${Math.round(frac * 100)}%`;
   }
 
+  /** frac 0..1; arc shows only while below full. winded turns it red and pulses. */
+  stamina(frac: number, winded: boolean): void {
+    const v = Math.round(frac * 100);
+    const key = v + (winded ? 1000 : 0);
+    if (key === this.lastStamina) return;
+    this.lastStamina = key;
+    const f = this.staminaEl.querySelector('.fill') as SVGPathElement;
+    f.style.strokeDasharray = `${v} 100`;
+    this.staminaEl.classList.toggle('full', v >= 100);
+    this.staminaEl.classList.toggle('winded', winded);
+    this.staminaEl.setAttribute('aria-valuenow', String(v));
+  }
+
   hurt(): void {
     this.redEl.classList.add('on');
     setTimeout(() => this.redEl.classList.remove('on'), 160);
@@ -292,7 +334,25 @@ export class UI {
     return new Promise((r) => setTimeout(r, 520));
   }
 
+  /** GTA-style place name when entering a village: big name, ward and union below; fades after a few seconds. */
+  place(id: string, name: string, ward: number): void {
+    if (id === this.lastPlace) return;
+    const first = this.lastPlace === '';
+    this.lastPlace = id;
+    (this.placeEl.querySelector('.v') as HTMLElement).textContent = name;
+    (this.placeEl.querySelector('.w') as HTMLElement).textContent = getLang() === 'bn' ? `ওয়ার্ড ${num(ward)} · নিজামপুর ইউনিয়ন` : `Ward ${ward} · Nijampur Union`;
+    if (first) return;
+    this.placeEl.classList.remove('on');
+    void this.placeEl.offsetWidth;
+    this.placeEl.classList.add('on');
+    this.placeT = 3.2;
+  }
+
   tick(dt: number): void {
+    if (this.placeT > 0) {
+      this.placeT -= dt;
+      if (this.placeT <= 0) this.placeEl.classList.remove('on');
+    }
     if (this.toastT > 0) {
       this.toastT -= dt;
       if (this.toastT <= 0) this.toastEl.hidden = true;
@@ -300,11 +360,23 @@ export class UI {
   }
 
   // ───────── minimap ─────────
+  private mapCssW = 0;
+  /** Sizes the minimap backing store to css width x devicePixelRatio (cap 3). Call on resize or DPR change. */
+  resizeCanvases(): void {
+    const css = this.mapCanvas.clientWidth;
+    if (!css) return; // hidden: retried on the next minimap() call
+    this.mapCssW = css;
+    const px = Math.max(64, Math.round(css * Math.min(devicePixelRatio || 1, 3)));
+    if (this.mapCanvas.width !== px) this.mapCanvas.width = this.mapCanvas.height = px;
+  }
+
   private W = (x: number) => ((x + 260) / 520) * 512;
   private drawMapBackground(): HTMLCanvasElement {
     const c = el('canvas');
-    c.width = c.height = 512;
+    // 2x backing store (drawing stays in 512 map units) so the map stays sharp at high zoom and dpr
+    c.width = c.height = 1024;
     const g = c.getContext('2d')!;
+    g.scale(2, 2);
     g.fillStyle = '#5b7a37';
     g.fillRect(0, 0, 512, 512);
     // paddy grid tint
@@ -344,6 +416,12 @@ export class UI {
       g.fillText(String(i + 1), this.W(h[0]), this.W(h[1]) + 5);
       g.fillStyle = '#c9b48a';
     });
+    for (const h of VILLAGES.slice(9)) {
+      g.fillStyle = '#c9b48a';
+      g.beginPath();
+      g.arc(this.W(h.at[0]), this.W(h.at[1]), 8, 0, 7);
+      g.fill();
+    }
     const land = (p: V2, col: string) => {
       g.fillStyle = col;
       g.fillRect(this.W(p[0]) - 6, this.W(p[1]) - 6, 12, 12);
@@ -362,15 +440,21 @@ export class UI {
   }
 
   minimap(px: number, pz: number, yaw: number, markers: MapMarker[], dots: MapMarker[]): void {
+    if (this.mapCssW === 0) this.resizeCanvases();
     const g = this.mapCanvas.getContext('2d')!;
     const scale = 2.2; // canvas px per bg px
+    // draw in a fixed 256-unit space; the backing store is css width * devicePixelRatio
+    const k = this.mapCanvas.width / 256;
+    g.setTransform(k, 0, 0, k, 0, 0);
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
     g.save();
     g.clearRect(0, 0, 256, 256);
     g.translate(128, 128);
     g.rotate(yaw + Math.PI);
     g.scale(scale * 0.5, scale * 0.5);
     g.translate(-this.W(px), -this.W(pz));
-    g.drawImage(this.mapBg, 0, 0);
+    g.drawImage(this.mapBg, 0, 0, 512, 512);
     for (const d of dots) {
       g.fillStyle = d.color;
       g.beginPath();
@@ -416,6 +500,51 @@ export class UI {
     g.closePath();
     g.fill();
     g.stroke();
+  }
+
+  // ───────── full map ─────────
+  /** Union map with the 11 villages, landmarks, objective markers and the player. Resolves when closed. */
+  fullMap(px: number, pz: number, heading: number, markers: MapMarker[]): Promise<void> {
+    const bn = getLang() === 'bn';
+    const pct = (v: number) => `${((v + 260) / 520) * 100}%`;
+    // label side: b below, l left, r right, t above (picked so nothing overlaps at map scale)
+    const marks: [V2, string, string, string][] = [
+      [LOC.upOffice, 'ইউনিয়ন পরিষদ', 'Union Parishad', 'l'],
+      [LOC.school, 'স্কুল · ভোটকেন্দ্র', 'School · polling centre', 'l'],
+      [LOC.bazar, 'হাট-বাজার', 'Hat-bazar', 'b'],
+      [LOC.chaDokan, 'চায়ের দোকান', 'Tea stall', 'l'],
+      [LOC.ghat, 'ঘাট', 'Ghat', 'r'],
+      [LOC.thana, 'থানা', 'Police station', 'r'],
+      [LOC.boroMath, 'বড় মাঠ', 'Boro Math', 'b'],
+      [LOC.mosque, 'মসজিদ', 'Mosque', 'b'],
+      [LOC.rahimHouse, 'রহিমের বাড়ি', "Rahim's home", 't'],
+      [LOC.devHouse, 'Developers House', 'Developers House', 'b'],
+      [LOC.kaluHouse, 'কালু ভাইয়ের বাড়ি', "Kalu Bhai's house", 'l'],
+    ];
+    const wrap = el('div', 'modal-wrap mapview');
+    wrap.innerHTML = `<div class="panel mapsheet" role="dialog" aria-label="${bn ? 'ইউনিয়নের মানচিত্র' : 'Union map'}">
+      <div class="maphead"><h2>${bn ? 'নিজামপুর ইউনিয়ন' : 'Nijampur Union'}</h2><span>${bn ? '৯টি ওয়ার্ড · ১১টি গ্রাম' : '9 wards · 11 villages'}</span><button class="btn" data-close>${bn ? 'বন্ধ' : 'Close'} <span class="kbd">N</span></button></div>
+      <div class="mapbox"><img alt="" src="${this.mapBg.toDataURL()}"/>
+      ${VILLAGES.map((v) => `<div class="vl" style="left:${pct(v.at[0])};top:${pct(v.at[1])}"><b>${bn ? v.bn : v.en}</b><small>${bn ? 'ওয়ার্ড ' + num(v.ward) : 'Ward ' + v.ward}</small></div>`).join('')}
+      ${marks.map(([p, b, e, side]) => `<div class="lm ${side}" style="left:${pct(p[0])};top:${pct(p[1])}">${bn ? b : e}</div>`).join('')}
+      ${markers.map((m) => `<i class="mk" style="left:${pct(m.x)};top:${pct(m.z)};background:${m.color}"></i>`).join('')}
+      <svg class="me" style="left:${pct(px)};top:${pct(pz)};transform:translate(-50%,-50%) rotate(${(-heading * 180) / Math.PI + 180}deg)" viewBox="0 0 20 20" aria-label="${bn ? 'তুমি' : 'You'}"><path d="M10 2 L16 17 L10 13 L4 17 Z"/></svg>
+      </div></div>`;
+    this.root.appendChild(wrap);
+    return new Promise((resolve) => {
+      const close = () => {
+        if (!wrap.isConnected) return;
+        wrap.remove();
+        clearInterval(iv);
+        resolve();
+      };
+      (wrap.querySelector('[data-close]') as HTMLElement).addEventListener('click', close);
+      wrap.addEventListener('click', (e) => e.target === wrap && close());
+      setTimeout(() => (wrap.querySelector('[data-close]') as HTMLElement).focus(), 30);
+      const iv = window.setInterval(() => {
+        if (this.input.consume('map') || this.input.consume('pause') || this.input.consume('skip')) close();
+      }, 40);
+    });
   }
 
   // ───────── dialogue ─────────
@@ -568,18 +697,24 @@ export class UI {
     joy.addEventListener('lostpointercapture', end);
     const btns = el('div', 'tbtns');
     const L = (bn: string, en: string) => (getLang() === 'bn' ? bn : en);
-    const defs: [Action | 'run' | 'crouch', string, number, number, string][] = [
-      ['punch', L('ঘুষি', 'Punch'), 150, 120, 'big'],
-      ['push', L('ধাক্কা', 'Push'), 78, 140, ''],
-      ['lathi', L('লাঠি', 'Lathi'), 160, 40, ''],
-      ['interact', L('কাজ', 'Act'), 82, 62, ''],
-      ['jump', L('লাফ', 'Jump'), 10, 150, 'small'],
-      ['run', L('দৌড়', 'Run'), 12, 86, 'small'],
-      ['vehicle', L('গাড়ি', 'Ride'), 20, 22, 'small'],
-      ['crouch', L('নিচু', 'Crouch'), 100, 0, 'small'],
-    ];
+    // positions in a 230x210 box (scaled down by CSS on short screens); thumb arc around Punch
+    const compact = innerHeight <= 520;
+    const k = compact ? 0.84 : 1;
+    const defs: [Action | 'run' | 'crouch', string, number, number, string][] = (
+      [
+        ['punch', L('ঘুষি', 'Punch'), 150, 120, 'big'],
+        ['push', L('ধাক্কা', 'Push'), 78, 140, ''],
+        ['lathi', L('লাঠি', 'Lathi'), 162, 44, ''],
+        ['interact', L('কাজ', 'Act'), 88, 66, ''],
+        ['jump', L('লাফ', 'Jump'), 14, 156, 'small'],
+        ['run', L('দৌড়', 'Sprint'), 12, 92, 'small'],
+        ['vehicle', L('গাড়ি', 'Ride'), 24, 30, 'small'],
+        ['crouch', L('নিচু', 'Crouch'), 102, 4, 'small'],
+      ] as [Action | 'run' | 'crouch', string, number, number, string][]
+    ).map(([a, l, x, y, c]) => [a, l, Math.round(x * k), Math.round(y * k), c]);
     for (const [a, label, x, y, cls] of defs) {
       const b = el('button', `tb ${cls}`, label);
+      b.setAttribute('aria-label', label);
       b.style.left = `${x}px`;
       b.style.top = `${y}px`;
       const down = (e: PointerEvent) => {

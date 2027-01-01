@@ -5,11 +5,18 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
 import { Input } from '../core/input';
 import { getLang, setLang, tr, num, taka } from '../core/i18n';
 import { loadGame, saveGame, hasSave, loadSettings, saveSettings, type Settings } from '../core/save';
 import { World, QUALITY, type QualityProfile } from '../world/world';
-import { buildHeightCache, groundAt } from '../world/height';
+import { setTextureAnisotropy, setTextureRes, warmTextures } from '../world/textures';
+import { isAdaptive, isQualityName, newScaler, pickInitialQuality, scalerStep, type QualityName, type ScalerState } from './quality';
+import { GradeShader, LensShader, ShaftShader } from './post';
+import { ContactShadows } from './contactShadow';
+import type { Environment } from '../world/sky';
+import { buildHeightCache, groundAt, waterSurface } from '../world/height';
 import { Population } from './npcs';
 import { Particles } from './particles';
 import { CameraRig } from './camera';
@@ -21,24 +28,18 @@ import { audio } from '../audio/audio';
 import { Actor } from '../entities/actor';
 import { Vehicle, type VehicleType } from '../entities/vehicle';
 import { NOTES, KISSA } from '../data/notes';
+import { GREET } from '../data/cast';
 import { indexVoices } from '../data/story';
 import type { Chapter, Dialog, Line, MinigameId, Objective, Setup, Speaker } from '../data/types';
-import { LOC, WARD_HUBS, distToRoad, inRiver, wardOf, type V2 } from '../data/map';
+import { LOC, WARD_HUBS, distToRoad, inRiver, riverX, villageAt, wardOf, type GreetKind, type V2 } from '../data/map';
 import * as MG from './minigames';
+import { stepStamina } from './stamina';
 import { renderPortraits } from '../ui/portraits';
+import { icon } from '../ui/icons';
+import { fullscreenLandscape, toggleFullscreen } from '../ui/pwa';
 import { BRAND } from '../data/brand';
 
 const L = (bn: string, en: string) => (getLang() === 'bn' ? bn : en);
-
-const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, uVig: { value: 0.32 }, uWarm: { value: 0.04 }, uTime: { value: 0 }, uSat: { value: 1.08 } },
-  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uVig; uniform float uWarm; uniform float uTime; uniform float uSat; varying vec2 vUv;
-    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + uTime) * 43758.5453); }
-    void main(){ vec4 c = texture2D(tDiffuse, vUv); float l = dot(c.rgb, vec3(0.299,0.587,0.114)); c.rgb = mix(vec3(l), c.rgb, uSat);
-      c.rgb += vec3(uWarm, uWarm*0.4, -uWarm*0.6); float d = distance(vUv, vec2(0.5)); c.rgb *= 1.0 - smoothstep(0.45, 0.95, d) * uVig;
-      c.rgb += (h(vUv*1000.0) - 0.5) * 0.025; gl_FragColor = c; }`,
-};
 
 interface Beacon { group: THREE.Group; pos: V2 }
 
@@ -49,6 +50,18 @@ export class Game implements StoryAPI, MG.Host {
   composer: EffectComposer | null = null;
   private bloom: UnrealBloomPass | null = null;
   private grade: ShaderPass | null = null;
+  private shafts: ShaderPass | null = null;
+  private lens: ShaderPass | null = null;
+  /** water streaming off the lens after a splash, 0..1 */
+  lensWet = 0;
+  private contact: ContactShadows | null = null;
+  /** which anti-aliasing is active: msaa4, msaa2, fxaa, smaa or none */
+  aaMode = 'none';
+  private urlQuality: QualityName | null = null;
+  private detected: QualityName = 'medium';
+  private adaptive = true;
+  private scaler: ScalerState = newScaler('medium');
+  private maxTex = 4096;
   input: Input;
   ui: UI;
   audio = audio;
@@ -77,8 +90,6 @@ export class Game implements StoryAPI, MG.Host {
   private fpsFrames = 0;
   fps = 60;
   private dprScale = 1;
-  private lowFpsT = 0;
-  private highFpsT = 0;
   private saveT = 0;
   private heatT = 0;
   private chasing = false;
@@ -101,11 +112,34 @@ export class Game implements StoryAPI, MG.Host {
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     this.settings = loadSettings();
     setLang(this.settings.lang);
-    const mobile = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
-    const qParam = new URLSearchParams(location.search).get('quality') as 'low' | 'medium' | 'high' | null;
-    const qName = qParam && QUALITY[qParam] ? qParam : this.settings.quality === 'auto' ? (mobile ? 'low' : 'medium') : this.settings.quality;
+    const ua = navigator.userAgent;
+    const mobile = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad/i.test(ua);
+    const tablet = /iPad|Tablet/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1) || (/Android/i.test(ua) && !/Mobile/i.test(ua));
+    const qParam = new URLSearchParams(location.search).get('quality');
+    this.urlQuality = isQualityName(qParam) ? qParam : null;
+    // MSAA lives on the composer target, so the canvas itself needs no antialias.
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+    this.maxTex = this.renderer.capabilities.maxTextureSize;
+    const qName = pickInitialQuality({
+      isMobile: mobile && !tablet,
+      isTablet: tablet,
+      dpr: devicePixelRatio,
+      cores: navigator.hardwareConcurrency,
+      deviceMemory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
+      gpuRenderer: this.gpuName(),
+      maxTextureSize: this.maxTex,
+      urlOverride: this.urlQuality,
+      setting: this.settings.quality,
+    });
+    // what Auto would choose, ignoring any override (used when the player switches back to Auto)
+    this.detected = this.urlQuality || isQualityName(this.settings.quality)
+      ? pickInitialQuality({ isMobile: mobile && !tablet, isTablet: tablet, dpr: devicePixelRatio, cores: navigator.hardwareConcurrency, deviceMemory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory, gpuRenderer: this.gpuName(), maxTextureSize: this.maxTex })
+      : qName;
     this.quality = QUALITY[qName];
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+    this.adaptive = isAdaptive(this.urlQuality, this.settings.quality);
+    this.scaler = newScaler(qName, this.detected);
+    setTextureRes(Math.min(this.quality.textureRes, this.maxTex >= 4096 ? 4 : 2));
+    setTextureAnisotropy(Math.min(this.quality.anisotropy, this.renderer.capabilities.getMaxAnisotropy()));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
@@ -113,9 +147,11 @@ export class Game implements StoryAPI, MG.Host {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.info.autoReset = false;
     this.cam = new CameraRig(innerWidth / innerHeight);
+    this.cam.calm = this.settings.calmCamera;
     this.input = new Input(canvas);
     this.input.sensitivity = this.settings.sensitivity;
     this.input.invertY = this.settings.invertY;
+    setHaptics(this.settings.haptics);
     this.ui = new UI(uiRoot, this.input);
     this.checkpointRing = new THREE.Mesh(
       new THREE.TorusGeometry(4.5, 0.18, 8, 40),
@@ -123,7 +159,7 @@ export class Game implements StoryAPI, MG.Host {
     );
     this.checkpointRing.visible = false;
     this.scene.add(this.checkpointRing);
-    addEventListener('resize', () => this.resize());
+    this.watchViewport();
     this.applyAudioSettings();
   }
 
@@ -136,29 +172,74 @@ export class Game implements StoryAPI, MG.Host {
 
   private setupPost(): void {
     const r = this.renderer;
+    const q = this.quality;
     this.composer?.dispose();
-    this.composer = new EffectComposer(r);
+    const px = r.getDrawingBufferSize(new THREE.Vector2());
+    // Multisampled half-float target: the scene is resolved (MSAA) before bloom, grade and tone mapping.
+    const samples = Math.min(q.msaaSamples, r.capabilities.maxSamples);
+    const target = new THREE.WebGLRenderTarget(Math.max(1, px.x), Math.max(1, px.y), { type: THREE.HalfFloatType, samples });
+    this.composer = new EffectComposer(r, target);
     this.composer.addPass(new RenderPass(this.scene, this.cam.cam));
-    if (this.quality.bloom) {
-      this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.35, 0.6, 0.92);
+    this.bloom = null;
+    if (q.bloom) {
+      this.bloom = new UnrealBloomPass(px.clone(), q.bloomStrength * 0.3, q.bloomRadius, 0.92);
       this.composer.addPass(this.bloom);
-    } else this.bloom = null;
+    }
+    this.shafts = null;
+    if (q.sunShafts) {
+      this.shafts = new ShaderPass(ShaftShader);
+      this.shafts.enabled = false;
+      this.composer.addPass(this.shafts);
+    }
+    // 5D lens: rain beads and splash sheets (medium and high)
+    this.lens = null;
+    if (q.name !== 'low') {
+      this.lens = new ShaderPass(LensShader);
+      this.composer.addPass(this.lens);
+    }
     this.grade = new ShaderPass(GradeShader);
+    this.grade.uniforms.uVig.value = 0.3 * q.vignette;
+    this.grade.uniforms.uSplit.value = 0.6 * q.grade;
+    this.grade.uniforms.uContrast.value = 1 + 0.06 * q.grade;
+    this.grade.uniforms.uGrain.value = 0.012 * (0.5 + 0.5 * q.grade);
     this.composer.addPass(this.grade);
+    // Shader AA fallback where MSAA is off (Low) or unsupported; runs on linear HDR just before OutputPass.
+    if (samples > 0) this.aaMode = `msaa${samples}`;
+    else if (q.msaaSamples > 0) {
+      this.composer.addPass(new SMAAPass());
+      this.aaMode = 'smaa';
+    } else {
+      this.composer.addPass(new FXAAPass());
+      this.aaMode = 'fxaa';
+    }
     this.composer.addPass(new OutputPass());
   }
 
   resize(): void {
     const w = innerWidth;
     const h = innerHeight;
-    const dpr = Math.min(devicePixelRatio, this.quality.pixelRatio) * this.dprScale;
-    this.renderer.setPixelRatio(Math.max(0.5, dpr));
+    const dpr = Math.max(0.5, Math.min(devicePixelRatio, this.quality.pixelRatio) * this.dprScale);
+    this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
-    this.composer?.setPixelRatio(Math.max(0.5, dpr));
+    // composer and bloom follow the drawing buffer (composer.setSize passes w*dpr to every pass)
+    this.composer?.setPixelRatio(dpr);
     this.composer?.setSize(w, h);
     this.cam.cam.aspect = w / h;
     this.cam.baseFov = w < h ? 72 : 62;
     this.cam.cam.updateProjectionMatrix();
+    this.ui?.resizeCanvases();
+  }
+
+  /** Re-applies the pixel ratio when the viewport, orientation or device pixel ratio changes. */
+  private watchViewport(): void {
+    const on = () => this.resize();
+    addEventListener('resize', on);
+    addEventListener('orientationchange', () => setTimeout(on, 150));
+    window.visualViewport?.addEventListener('resize', on);
+    const watchDpr = () => {
+      matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { on(); watchDpr(); }, { once: true });
+    };
+    watchDpr();
   }
 
   async boot(): Promise<void> {
@@ -176,8 +257,13 @@ export class Game implements StoryAPI, MG.Host {
     }
     await step(0.15, L('মাটি সমান করা হচ্ছে…', 'Shaping the land…'));
     buildHeightCache();
+    await step(0.25, L('মাটি, টিন আর ইটের নকশা আঁকা হচ্ছে…', 'Painting ground, tin and brick…'));
+    warmTextures();
     await step(0.35, L('গ্রাম বানানো হচ্ছে… নদী, সেতু, হাট-বাজার', 'Building the village… river, bridge, hat-bazar'));
-    this.world = new World(this.scene, this.quality);
+    this.world = new World(this.scene, this.quality, this.maxTex);
+    this.world.attachRenderer(this.renderer);
+    this.contact = new ContactShadows(this.scene);
+    this.contact.setEnabled(this.quality.contactShadows);
     await step(0.65, L('গ্রামবাসীরা ঘুম থেকে উঠছে…', 'Villagers are waking up…'));
     this.fx = new Particles(this.scene);
     this.pop = new Population(this.scene, this.world, {
@@ -196,13 +282,20 @@ export class Game implements StoryAPI, MG.Host {
     this.setupPost();
     this.resize();
     this.world.env.onThunder = () => {
-      setTimeout(() => audio.sfx('thunder'), 300 + Math.random() * 1200);
+      const delay = 300 + Math.random() * 1200;
+      setTimeout(() => {
+        audio.sfx('thunder');
+        haptic([30, 50, 60]);
+        this.cam.shake(0.12);
+      }, delay);
     };
     this.world.setSeason('hemonto', 0);
     this.ui.onIcon = (id) => {
       if (id === 'pause') this.input.press('pause');
       if (id === 'meme') this.input.press('meme');
       if (id === 'switch') this.input.press('switch');
+      if (id === 'map') this.input.press('map');
+      if (id === 'fullscreen') toggleFullscreen();
     };
     if (this.input.isTouch) this.ui.buildTouch((a) => this.input.press(a));
     this.ui.setHud(false);
@@ -228,6 +321,13 @@ export class Game implements StoryAPI, MG.Host {
     WARD_HUBS.forEach((h, i) => {
       if (i % 2 === 0) this.pop.park('cycle', h[0] + 6, h[1] + 12, i);
     });
+    // motorbikes: Rahim's at home, one at the UP office, one at the bazar
+    this.pop.park('bike', LOC.rahimHouse[0] + 7, LOC.rahimHouse[1] + 2, 2.2);
+    this.pop.park('bike', LOC.upOffice[0] + 14, LOC.upOffice[1] + 10, 0.2);
+    this.pop.park('bike', LOC.bazar[0] - 12, LOC.bazar[1] + 2, 1.4);
+    // nouka at the ghat (board from the bank) and one at the far bank downstream
+    this.pop.park('nouka', 63, 19, 0.3);
+    this.pop.park('nouka', riverX(150) - 5, 150, Math.PI);
   }
 
   // ───────── title / flow ─────────
@@ -251,7 +351,7 @@ export class Game implements StoryAPI, MG.Host {
       });
       audio.unlock();
       if (c === 'settings') {
-        await Menus.settingsMenu(this.ui, this.settings, (s) => this.applySettings(s));
+        await Menus.settingsMenu(this.ui, this.settings, (s) => this.applySettings(s), () => this.effectiveQuality());
         continue;
       }
       if (c === 'chapters') {
@@ -267,6 +367,8 @@ export class Game implements StoryAPI, MG.Host {
   }
 
   private startGame(save: ReturnType<typeof loadGame>, chapter?: number): void {
+    // phones: go fullscreen and lock landscape on the tap that starts the game
+    if (this.input.isTouch && !this.debug) void fullscreenLandscape();
     this.started = true;
     this.ui.setHud(true);
     this.cam.release();
@@ -313,12 +415,16 @@ export class Game implements StoryAPI, MG.Host {
     }
     this.input.sensitivity = s.sensitivity;
     this.input.invertY = s.invertY;
-    const q = s.quality === 'auto' ? this.quality.name : s.quality;
-    if (q !== this.quality.name) {
-      this.quality = QUALITY[q];
-      this.world.env.setShadowSize(this.quality.shadow);
-      this.setupPost();
-      this.resize();
+    setHaptics(s.haptics);
+    this.cam.calm = s.calmCamera;
+    // ?quality= pins the level for the whole session; otherwise the menu choice applies.
+    if (!this.urlQuality) {
+      this.adaptive = s.quality === 'auto';
+      const q = s.quality === 'auto' ? this.detected : s.quality;
+      this.scaler = newScaler(q, this.detected);
+      this.dprScale = 1;
+      if (q !== this.quality.name) this.applyQuality(q);
+      else this.resize();
     }
     this.applyAudioSettings();
     saveSettings(s);
@@ -352,6 +458,7 @@ export class Game implements StoryAPI, MG.Host {
   // ───────── main loop ─────────
   private lastNow = performance.now();
   private loop(): void {
+    this.input.nextFrame();
     const raw = this.clock.getDelta();
     let dt = Math.min(0.05, raw) * this.timeScale;
     const now = performance.now();
@@ -388,31 +495,41 @@ export class Game implements StoryAPI, MG.Host {
   }
 
   private adapt(): void {
-    if (this.settings.quality !== 'auto') return;
-    if (this.fps < 48) {
-      this.lowFpsT++;
-      this.highFpsT = 0;
-    } else if (this.fps > 58) {
-      this.highFpsT++;
-      this.lowFpsT = 0;
-    }
-    if (this.lowFpsT >= 2) {
-      this.lowFpsT = 0;
-      if (this.dprScale > 0.62) {
-        this.dprScale -= 0.12;
-        this.resize();
-      } else if (this.quality.name !== 'low') {
-        this.quality = QUALITY[this.quality.name === 'high' ? 'medium' : 'low'];
-        this.dprScale = 1;
-        this.world.env.setShadowSize(this.quality.shadow);
-        this.setupPost();
-        this.resize();
-      }
-    } else if (this.highFpsT >= 6 && this.dprScale < 1) {
-      this.highFpsT = 0;
-      this.dprScale = Math.min(1, this.dprScale + 0.08);
+    // An explicit ?quality= or a non-Auto setting pins the level: no resolution or preset changes.
+    if (!this.adaptive || document.hidden) return;
+    const r = scalerStep(this.scaler, this.fps);
+    this.scaler = r.state;
+    if (r.action === 'dprDown' || r.action === 'dprUp') {
+      this.dprScale = r.state.dprScale;
       this.resize();
+    } else if (r.action === 'qualityDown' || r.action === 'qualityUp') {
+      this.dprScale = r.state.dprScale;
+      this.applyQuality(r.state.level);
     }
+  }
+
+  /** Effective preset name, shown in the settings menu as "Auto (High)". */
+  effectiveQuality(): QualityName {
+    return this.quality.name;
+  }
+
+  private gpuName(): string {
+    try {
+      const gl = this.renderer.getContext();
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+    } catch {
+      return '';
+    }
+  }
+
+  /** Switches preset at runtime: shadows, post chain (MSAA, bloom, shafts), contact shadows and resolution. */
+  private applyQuality(name: QualityName): void {
+    this.quality = QUALITY[name];
+    this.world.env.setProfile(this.quality, this.maxTex);
+    this.contact?.setEnabled(this.quality.contactShadows);
+    this.setupPost();
+    this.resize();
   }
 
   private render(): void {
@@ -425,11 +542,43 @@ export class Game implements StoryAPI, MG.Host {
       this.grade.uniforms.uWarm.value = 0.015 + golden * 0.05 - (env?.rain ?? 0) * 0.02;
       this.grade.uniforms.uSat.value = 1.08 - (env?.rain ?? 0) * 0.15;
     }
-    if (this.bloom && env) this.bloom.strength = 0.25 + env.night * 0.5;
+    if (this.bloom && env) this.bloom.strength = this.quality.bloomStrength * (0.28 + env.night * 0.5);
+    if (this.shafts && env) this.updateShafts(env);
+    if (this.lens && env) {
+      const u = this.lens.uniforms;
+      u.uTime.value = this.time;
+      // drops only land while the camera is out in the rain and not looking down from a cutscene crane
+      u.uRain.value = this.started ? env.rain * (this.cam.mode === 'follow' ? 1 : 0.6) : 0;
+      u.uWet.value = this.lensWet;
+      u.uAspect.value = innerWidth / Math.max(1, innerHeight);
+      this.lens.enabled = (u.uRain.value as number) > 0.02 || this.lensWet > 0.01;
+    }
     this.renderer.info.reset();
     if (this.composer) this.composer.render();
     else this.renderer.render(this.scene, this.cam.cam);
   }
+
+  private updateShafts(env: Environment): void {
+    const sp = this.shafts!;
+    const cam = this.cam.cam;
+    const v = this.tmpV.copy(env.sunDir).multiplyScalar(500).add(cam.position);
+    v.project(cam);
+    // behind the camera (z > 1) or sun below the horizon: shafts off
+    const k = env.night > 0.6 || env.sunDir.y < 0 ? 0 : env.sunFacing * (1 - env.rain);
+    const on = v.z < 1 && k > 0.02;
+    sp.enabled = on;
+    if (!on) return;
+    const u = sp.uniforms as Record<string, { value: unknown }>;
+    (u.uSun.value as number[])[0] = v.x * 0.5 + 0.5;
+    (u.uSun.value as number[])[1] = v.y * 0.5 + 0.5;
+    u.uIntensity.value = k * 0.9;
+    const c = env.uniforms.uSunCol.value as THREE.Color;
+    (u.uTint.value as number[])[0] = 0.6 + c.r * 0.4;
+    (u.uTint.value as number[])[1] = 0.6 + c.g * 0.3;
+    (u.uTint.value as number[])[2] = 0.5 + c.b * 0.2;
+  }
+  private tmpV = new THREE.Vector3();
+  private tmpDir = new THREE.Vector3();
 
   private update(dt: number): void {
     const s = this.state;
@@ -458,6 +607,7 @@ export class Game implements StoryAPI, MG.Host {
     // global actions
     if (inp.consume('pause') && this.busy === 0) void this.openPause();
     if (inp.consume('meme') && this.busy === 0) void this.modalWrap(() => Menus.memeBoard(this.ui, audio));
+    if (inp.consume('map') && this.busy === 0) void this.openMap();
     if (inp.consume('switch') && this.busy === 0 && this.controls && !this.playerVehicle) void this.openWheel();
 
     const p = this.player();
@@ -481,14 +631,18 @@ export class Game implements StoryAPI, MG.Host {
     const look = inp.takeLook();
     this.cam.addLook(look.x, look.y);
     this.cam.update(dt, camTarget, v ? v.yaw : p.yaw, v ? Math.abs(v.speed) : p.speed, !!v, p.speed > 4);
-    this.world.update(dt, this.time, camTarget, this.cam.cam.position, this.flood);
+    this.world.update(dt, this.time, camTarget, this.cam.cam.position, this.flood, this.cam.cam.getWorldDirection(this.tmpDir));
+    this.contact?.update(this.pop, this.cam.cam.position, (1 - this.world.env.night * 0.6) * (1 - this.world.env.rain * 0.4));
     this.fx.update(dt);
+    this.lensWet = Math.max(0, this.lensWet - dt * 0.45);
     this.updateBeacons(dt);
     this.ambientFx(dt, p);
 
     // HUD
     this.ui.tick(dt);
     this.ui.clock(s.timeOfDay, s.day, s.season);
+    const vil = villageAt(camTarget.x, camTarget.z);
+    if (Math.hypot(vil.at[0] - camTarget.x, vil.at[1] - camTarget.z) < 42) this.ui.place(vil.id, L(vil.bn, vil.en), vil.ward);
     const markers: MapMarker[] = this.markerList.map((m) => ({ x: m[0], z: m[1], color: '#ffb703' }));
     if (s.chapter >= 2) for (const id of Object.keys(MG.SIDE_SPOTS) as MG.SideId[]) markers.push({ x: MG.SIDE_SPOTS[id][0], z: MG.SIDE_SPOTS[id][1], color: '#48cae4', size: 5 });
     this.ui.minimap(camTarget.x, camTarget.z, this.cam.yaw - Math.PI, markers, this.pop.dots());
@@ -505,7 +659,7 @@ export class Game implements StoryAPI, MG.Host {
       rain: env.rain,
       river: Math.max(0, 1 - Math.abs(p.x - 62) / 50),
       crowd: Math.max(0, 1 - Math.hypot(p.x - LOC.bazar[0], p.z - LOC.bazar[1]) / 50) * (this.pop.crowd.length ? 1 : 0.4),
-      engine: v && (v.type === 'cng' || v.type === 'van') ? Math.abs(v.speed) / v.spec.maxSpeed : roadNoise,
+      engine: v && (v.type === 'cng' || v.type === 'van' || v.type === 'bike') ? Math.abs(v.speed) / v.spec.maxSpeed : roadNoise,
       dt,
     });
     this.saveT += dt;
@@ -546,7 +700,30 @@ export class Game implements StoryAPI, MG.Host {
         this.ui.toast(L('কাদায় পিছলে গেলে! আস্তে দৌড়াও।', 'Slipped in the mud! Run carefully.'), 2);
       }
     }
-    p.step(dt, dx, dz, m.run, this.world.col, m.crouch, this.world.water.floodY());
+    // sprint and stamina: Shift / Run button sprints and drains stamina; empty stamina leaves you winded
+    const moving = Math.hypot(dx, dz) > 0.05;
+    const sprinting = m.run && moving && !m.crouch;
+    let run = sprinting;
+    if (p.winded && sprinting && !p.swimming) {
+      run = true;
+      p.speedMul *= 3.1 / p.runSpeed; // jog, can't sprint
+    }
+    p.step(dt, dx, dz, run, this.world.col, m.crouch, this.world.water.floodY(), true);
+    this.tickStamina(dt, p, sprinting, moving);
+    if (p.swimming !== this.wasSwimming) {
+      this.wasSwimming = p.swimming;
+      if (p.swimming) {
+        audio.sfx('splash', 0.9);
+        this.fx.emit('splash', p.x, p.y + 1.3, p.z, 22, 1.6);
+        this.lensWet = 1;
+        this.cam.shake(0.15);
+        haptic(30);
+        if (!this.state.flags.swamOnce) {
+          this.state.flags.swamOnce = true;
+          this.ui.toast(L('সাঁতার! Shift চেপে জোরে সাঁতরাও, তবে দম ফুরিয়ে যায়।', 'Swimming! Hold Shift to swim faster, but it costs stamina.'), 3.5);
+        }
+      }
+    }
     if (allow) {
       if (inp.consume('punch')) this.playerAttack(p, 'punch');
       if (inp.consume('push')) this.playerAttack(p, 'push');
@@ -556,11 +733,15 @@ export class Game implements StoryAPI, MG.Host {
       if (inp.peek('interact')) this.interactBuffered = true;
     }
     this.pop.resolveAttack(p);
-    // footsteps & mud splashes
-    this.stepT += dt * p.anim.speed;
+    // footsteps, strokes & mud splashes
+    this.stepT += dt * (p.swimming ? 2.2 + p.anim.speed : p.anim.speed);
     if (this.stepT > 1.6) {
       this.stepT = 0;
-      if (mud > 0.3) {
+      if (p.swimming) {
+        const sy = this.world.water.floodY() > -50 ? this.world.water.floodY() : p.y + 1.3;
+        audio.sfx('splash', p.anim.speed > 0.4 ? 0.28 : 0.12);
+        this.fx.emit('splash', p.x + Math.sin(p.yaw) * 0.6, Math.max(sy, p.y + 1.25), p.z + Math.cos(p.yaw) * 0.6, p.anim.speed > 0.4 ? 6 : 2, 0.7);
+      } else if (mud > 0.3) {
         audio.sfx('mud', 0.4);
         this.fx.emit('mud', p.x, p.y + 0.05, p.z, 4, 0.6);
       } else if (this.world.water.floodY() > p.y) {
@@ -573,6 +754,21 @@ export class Game implements StoryAPI, MG.Host {
     }
     // knocked out
     if (p.state === 'down' && p.stateT > 2.5) void this.playerKO(p);
+  }
+
+  private wasSwimming = false;
+  private staminaRest = 0;
+  private tickStamina(dt: number, p: Actor, sprinting: boolean, moving: boolean): void {
+    const st = { value: p.stamina, winded: p.winded, rest: this.staminaRest };
+    const ev = stepStamina(st, dt, { sprinting, moving, swimming: p.swimming, speed: p.speed });
+    p.stamina = st.value;
+    p.winded = st.winded;
+    this.staminaRest = st.rest;
+    if (ev === 'winded') {
+      audio.sfx('push', 0.25);
+      this.ui.toast(L('দম ফুরিয়ে গেছে! একটু জিরিয়ে নাও।', 'Out of breath! Take a moment.'), 2);
+    }
+    this.ui.stamina(p.stamina / 100, p.winded);
   }
 
   private playerAttack(p: Actor, kind: 'punch' | 'push' | 'lathi'): void {
@@ -603,6 +799,7 @@ export class Game implements StoryAPI, MG.Host {
     this.fx.emit('star', v.x, v.y + 1.5, v.z, ko ? 14 : 6);
     this.fx.emit('dust', v.x, v.y + 0.2, v.z, 4);
     if (a === me || v === me) {
+      haptic(v === me ? (ko ? [60, 40, 90] : 40) : ko ? 45 : 18);
       this.hitstop(ko ? 0.12 : 0.06);
       this.cam.shake(ko ? 0.6 : kind === 'lathi' ? 0.45 : 0.3);
     }
@@ -624,11 +821,11 @@ export class Game implements StoryAPI, MG.Host {
   // ───────── vehicles ─────────
   private nearestVehicle(p: Actor): Vehicle | null {
     let best: Vehicle | null = null;
-    let bd = 3.4;
+    let bd = Infinity;
     for (const v of [...this.pop.parked, ...this.pop.traffic]) {
       if (!v.spec.drivable) continue;
       const d = Math.hypot(v.x - p.x, v.z - p.z);
-      if (d < bd) {
+      if (d < (v.spec.reach ?? 3.4) && d < bd) {
         bd = d;
         best = v;
       }
@@ -678,12 +875,36 @@ export class Game implements StoryAPI, MG.Host {
     this.ui.stuck(null);
     p.vehicle = null;
     p.state = 'normal';
+    if (v.spec.water) {
+      // step onto the nearest bank within reach, otherwise slip into the water and swim
+      let best: [number, number] | null = null;
+      let bd = Infinity;
+      for (let r = 2; r <= 9; r += 1)
+        for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
+          const x = v.x + Math.sin(a) * r;
+          const z = v.z + Math.cos(a) * r;
+          if (waterSurface(x, z, this.world.water.floodY()) - groundAt(x, z) < 0.3 && this.world.col.walkable(x, z) && r < bd) {
+            bd = r;
+            best = [x, z];
+          }
+        }
+      if (best) p.place(best[0], best[1], v.yaw);
+      else {
+        p.place(v.x + Math.cos(v.yaw) * 1.8, v.z - Math.sin(v.yaw) * 1.8, v.yaw);
+        p.y = this.boatY(v) - 0.4;
+      }
+      return;
+    }
     const side = new THREE.Vector3(Math.cos(v.yaw), 0, -Math.sin(v.yaw)).multiplyScalar(v.spec.radius + 0.7);
     p.place(v.x + side.x, v.z + side.z, v.yaw);
   }
 
   private driveVehicle(dt: number, v: Vehicle, m: { x: number; y: number }): void {
     const sp = v.spec;
+    if (sp.water) {
+      this.rowBoat(dt, v, m);
+      return;
+    }
     const mud = this.mudAt(v.x, v.z);
     const flooded = this.world.water.floodY() > groundAt(v.x, v.z) + 0.25;
     const cap = sp.maxSpeed * (1 - mud * (v.type === 'cng' || v.type === 'van' ? 0.3 : 0.45)) * (flooded ? 0.5 : 1);
@@ -740,14 +961,43 @@ export class Game implements StoryAPI, MG.Host {
     }
     if (mud > 0.3 && Math.abs(v.speed) > 2 && Math.random() < dt * 10) this.fx.emit('mud', v.x - Math.sin(v.yaw) * 1, v.y + 0.25, v.z - Math.cos(v.yaw) * 1, 2, 0.6);
     if (flooded && Math.abs(v.speed) > 1 && Math.random() < dt * 12) this.fx.emit('splash', v.x, this.world.water.floodY(), v.z, 3, 1);
+    // puddle spray on fast vehicles in the monsoon reaches the lens now and then
+    if ((flooded || mud > 0.5) && Math.abs(v.speed) > 6 && Math.random() < dt * 0.4) this.lensWet = Math.max(this.lensWet, 0.55);
     v.updateVisual(dt, this.time, groundAt(v.x, v.z));
+  }
+
+  /** Nouka: slow, heavy turning, glides on after you stop rowing; only where the water is deep enough. */
+  private rowBoat(dt: number, v: Vehicle, m: { x: number; y: number }): void {
+    const sp = v.spec;
+    const throttle = m.y;
+    if (Math.abs(throttle) > 0.05) v.speed += sp.accel * throttle * dt;
+    else v.speed *= Math.max(0, 1 - dt * 0.35);
+    v.speed = Math.max(-sp.maxSpeed * 0.4, Math.min(sp.maxSpeed, v.speed));
+    v.steer += (-m.x - v.steer) * Math.min(1, dt * 3);
+    v.yaw += v.steer * sp.turn * dt * (0.35 + Math.min(1, Math.abs(v.speed) / 2));
+    const nx = v.x + Math.sin(v.yaw) * v.speed * dt;
+    const nz = v.z + Math.cos(v.yaw) * v.speed * dt;
+    if (waterSurface(nx, nz, this.world.water.floodY()) - groundAt(nx, nz) > 0.75) {
+      v.x = nx;
+      v.z = nz;
+    } else {
+      v.speed *= -0.25; // bumped the bank
+      audio.sfx('push', 0.25);
+    }
+    if (Math.abs(v.speed) > 2.8 && Math.random() < dt * 0.15) this.lensWet = Math.max(this.lensWet, 0.35);
+    if (Math.abs(v.speed) > 0.6 && Math.random() < dt * 6) this.fx.emit('splash', v.x - Math.sin(v.yaw) * 2.4, this.boatY(v) + 0.05, v.z - Math.cos(v.yaw) * 2.4, 2, 0.5);
+    v.updateVisual(dt, this.time, this.boatY(v));
+  }
+
+  boatY(v: { x: number; z: number }): number {
+    return waterSurface(v.x, v.z, this.world.water.floodY()) - 0.12;
   }
 
   // ───────── free roam: kissa, side missions, dev house ─────────
   private sideBusy = false;
   private freeRoam(dt: number, p: Actor): void {
     const s = this.state;
-    let prompt: string | null = this.storyPrompt;
+    let prompt: string | null = this.busy > 0 ? null : this.storyPrompt;
     const interact = this.interactBuffered && this.controls && this.busy === 0 && !this.playerVehicle;
     let handled = false;
     if (!this.playerVehicle && !prompt) {
@@ -778,6 +1028,17 @@ export class Game implements StoryAPI, MG.Host {
           }
         }
       }
+      // chairman's walkabout: greet villagers once you have won (kolakuli, handshake, chocolate, salaam)
+      if (!prompt && (s.flags.won || s.chapter >= 6) && s.active === 'rahim' && !this.greetBusy) {
+        const g = this.greetTarget(p);
+        if (g) {
+          prompt = g.kind;
+          if (interact && this.input.consume('interact')) {
+            handled = true;
+            void this.freeGreet(g.kind, g.actor);
+          }
+        }
+      }
       // developer house easter egg
       const dv = this.world.devVisit;
       if (Math.hypot(dv.x - p.x, dv.z - p.z) < 2.4) {
@@ -801,6 +1062,152 @@ export class Game implements StoryAPI, MG.Host {
     void dt;
   }
 
+  // ───────── chairman's visit: kolakuli, handshake, chocolate, salaam ─────────
+  private greetBusy = false;
+  private greeted = new Set<number>();
+
+  private greetKindFor(a: Actor): GreetKind | 'salam' {
+    const sp = a.spec;
+    if (sp.outfit === 'kid') return 'chocolate';
+    if (sp.outfit === 'sari' || sp.outfit === 'salwar') return 'salam';
+    if (sp.tupi || sp.beard || (sp.hair ?? 0) > 0x909090) return 'hug';
+    return 'handshake';
+  }
+
+  private greetTarget(p: Actor): { actor: Actor; kind: GreetKind | 'salam' } | null {
+    let best: Actor | null = null;
+    let bd = 1.9;
+    for (const a of [...this.pop.ambient, ...this.pop.story.values()]) {
+      if (a === p || !a.root.visible || a.state !== 'normal' || this.greeted.has(a.id) || a.variant === 'greet') continue;
+      const d = a.distTo(p);
+      if (d < bd) {
+        bd = d;
+        best = a;
+      }
+    }
+    return best ? { actor: best, kind: this.greetKindFor(best) } : null;
+  }
+
+  private async freeGreet(kind: GreetKind | 'salam', a: Actor): Promise<void> {
+    this.greeted.add(a.id);
+    await this.greetWith(kind, this.player(), [a]);
+    const n = (this.state.greets ?? 0) + 1;
+    this.state.greets = n;
+    if (n <= 12) {
+      applyEffects(this.state, { astha: 1 });
+      this.ui.updateMeters(this.state);
+    }
+  }
+
+  /** Story objective c6_visit: greet whoever waits at this spot. */
+  async greet(kind: GreetKind, at: V2): Promise<void> {
+    const partners = [...this.pop.story.values()].filter((a) => a.root.visible && Math.hypot(a.x - at[0], a.z - at[1]) < 2.6);
+    partners.sort((a, b) => Math.hypot(a.x - at[0], a.z - at[1]) - Math.hypot(b.x - at[0], b.z - at[1]));
+    await this.greetWith(kind, this.player(), partners);
+    for (const a of partners) this.greeted.add(a.id);
+  }
+
+  /** Plays a two-person greeting with a side-on cinematic shot, voice line and subtitle. */
+  private async greetWith(kind: GreetKind | 'salam', p: Actor, partners: Actor[]): Promise<void> {
+    const a = partners[0];
+    if (!a || this.greetBusy) return;
+    this.greetBusy = true;
+    this.ui.prompt(null);
+    this.busy++;
+    this.setControls(false);
+    if (this.playerVehicle) this.dismount();
+    try {
+      const gap = kind === 'hug' ? 0.7 : kind === 'handshake' ? 0.95 : kind === 'chocolate' ? 0.8 : 1.6;
+      const ang = Math.atan2(p.x - a.x, p.z - a.z) || 0;
+      p.place(a.x + Math.sin(ang) * gap, a.z + Math.cos(ang) * gap);
+      p.faceTo(a);
+      a.faceTo(p);
+      a.ai = 'idle';
+      a.speed = 0;
+      for (const o of partners.slice(1)) {
+        o.faceTo(p);
+        o.ai = 'idle';
+      }
+      // side-on two-shot: camera perpendicular to the pair, slightly low, slow push-in
+      const mx = (a.x + p.x) / 2;
+      const mz = (a.z + p.z) / 2;
+      const nx = Math.cos(ang);
+      const nz = -Math.sin(ang);
+      const y = groundAt(mx, mz);
+      const near = kind === 'chocolate' ? 3.6 : 3.0;
+      // pick the side of the pair with a clear view (no wall, haystack or tree trunk in the way)
+      const clear = (sx: number) => {
+        for (let k = 0.6; k <= 1; k += 0.2) {
+          const x = mx + nx * near * sx * k;
+          const z = mz + nz * near * sx * k;
+          if (this.world.col.insideBox(x, z) || !this.pointFree(x, z, 0.5)) return false;
+        }
+        return true;
+      };
+      const sx = clear(1) ? 1 : clear(-1) ? -1 : 1;
+      this.cam.cine(new THREE.Vector3(mx + nx * near * sx, y + 1.35, mz + nz * near * sx), new THREE.Vector3(mx, y + (kind === 'chocolate' ? 0.9 : 1.3), mz));
+      const pick = (pre: string) => {
+        const list = GREET.filter((g) => g.id.startsWith(pre));
+        return list[Math.floor(Math.random() * list.length)];
+      };
+      let bark = pick('g_rahim');
+      let speaker = 'rahim';
+      if (kind === 'hug') {
+        p.holdPose = a.holdPose = 'hug';
+        bark = pick('g_elder');
+        speaker = 'elder';
+        haptic([25, 120, 25, 120, 25]);
+      } else if (kind === 'handshake') {
+        p.holdPose = a.holdPose = 'handshake';
+        bark = pick('g_farmer');
+        speaker = a.name === 'krishok' ? 'krishok' : 'villager';
+        haptic(35);
+      } else if (kind === 'chocolate') {
+        p.holdPose = 'give';
+        p.setProp('gift');
+        for (const k of partners) k.holdPose = 'receive';
+        bark = pick('g_kid');
+        speaker = 'boy';
+        haptic([15, 40, 15]);
+      } else {
+        p.holdPose = a.holdPose = 'wave';
+        bark = GREET.find((g) => g.id === 'g_woman_0')!;
+        speaker = 'woman';
+      }
+      void audio.voice('g_rahim_0', { interrupt: true, vol: 0.9 });
+      await this.waitGame(0.9);
+      if (kind === 'chocolate') {
+        p.setProp(null);
+        audio.sfx('cheer', 0.6);
+        this.fx.emit('confetti', a.x, a.y + 1.2, a.z, 26, 1.4);
+      }
+      const dur = await audio.voice(bark.id);
+      await this.ui.line(speaker, tr(bark), Math.max(1800, dur * 1000 + 300));
+      this.ui.endDialogue();
+    } finally {
+      p.holdPose = null;
+      p.setProp(null);
+      for (const o of partners) o.holdPose = kind === 'chocolate' ? 'cheer' : null;
+      if (kind === 'chocolate') setTimeout(() => partners.forEach((o) => o.holdPose === 'cheer' && (o.holdPose = null)), 4000);
+      this.cam.release();
+      this.setControls(true);
+      this.busy--;
+      this.greetBusy = false;
+    }
+  }
+
+  /** True when no collider overlaps a circle of radius r at (x,z). */
+  private pointFree(x: number, z: number, r: number): boolean {
+    const o = { x, z };
+    this.world.col.resolve(x, z, r, o);
+    return Math.hypot(o.x - x, o.z - z) < 1e-3;
+  }
+
+  private async waitGame(secs: number): Promise<void> {
+    let t = 0;
+    while (t < secs) t += await this.frame();
+  }
+
   private async readKissa(id: string, mesh: THREE.Group): Promise<void> {
     const i = +id.replace('kissa', '');
     mesh.visible = false;
@@ -810,8 +1217,8 @@ export class Game implements StoryAPI, MG.Host {
     applyEffects(this.state, { astha: 1 });
     this.ui.updateMeters(this.state);
     audio.sfx('note');
-    await this.modalWrap(() => this.ui.modal(`<h3>🏮 ${L('গ্রামের কিসসা', 'Village story')} ${num(this.state.collected.length)}/২৭ · ${L('ওয়ার্ড', 'Ward')} ${num(wardOf(mesh.position.x, mesh.position.z))}</h3><p style="font-size:19px">${tr(KISSA[i])}</p>`, [{ label: L('আহা!', 'Lovely!'), primary: true }]));
-    if (this.state.collected.length === 27) this.ui.toast(L('সব ২৭টা কিসসা সংগ্রহ! তুমি নয়াগাঁওয়ের জীবন্ত ইতিহাস।', 'All 27 stories collected! You are Noyagaon\'s living history.'), 5);
+    await this.modalWrap(() => this.ui.modal(`<h2 class="with-ico">${icon('lantern', 22)}${L('গ্রামের কিসসা', 'Village story')} ${num(this.state.collected.length)}/${num(27)}</h2><p class="meta">${L(villageAt(mesh.position.x, mesh.position.z).bn, villageAt(mesh.position.x, mesh.position.z).en)} · ${L('ওয়ার্ড', 'Ward')} ${num(wardOf(mesh.position.x, mesh.position.z))}</p><p style="font-size:19px">${tr(KISSA[i])}</p>`, [{ label: L('আহা!', 'Lovely!'), primary: true }]));
+    if (this.state.collected.length === 27) this.ui.toast(L('সব ২৭টা কিসসা সংগ্রহ! তুমি নিজামপুরের জীবন্ত ইতিহাস।', 'All 27 stories collected! You are Nijampur\'s living history.'), 5);
     this.save();
   }
 
@@ -819,7 +1226,7 @@ export class Game implements StoryAPI, MG.Host {
     void audio.voice('meme_salam');
     await this.modalWrap(() =>
       this.ui.modal(
-        `<h3>🖥 Developers House</h3><h2>FS FOISAL IQBAL</h2><p>${L('স্বাগতম! এই ঘরেই নয়াগাঁওয়ের প্রতিটা রাস্তা, বাঁশ আর কাদা কোড করা হয়েছে। মনিটরে এখনো একটা বাগ জ্বলছে… কিন্তু চা ঠান্ডা হয়ে গেছে।', 'Welcome! Every road, bamboo pole and puddle of Noyagaon was coded in this room. One bug still glows on the monitor… but the tea has gone cold.')}</p><p style="font-size:14px;color:var(--ink-dim)">${L('ইস্টার এগ: ডেভেলপারের দোয়া পেলে আস্থা +৩', 'Easter egg: the developer\'s blessing gives +3 trust')}</p>`,
+        `<h2 class="with-ico">${icon('monitor', 22)}FS FOISAL IQBAL</h2><p class="meta">Developers House</p><p>${L('স্বাগতম! এই ঘরেই নিজামপুরের প্রতিটা রাস্তা, বাঁশ আর কাদা কোড করা হয়েছে। মনিটরে এখনো একটা বাগ জ্বলছে… কিন্তু চা ঠান্ডা হয়ে গেছে।', 'Welcome! Every road, bamboo pole and puddle of Nijampur was coded in this room. One bug still glows on the monitor… but the tea has gone cold.')}</p><p class="meta">${L('ইস্টার এগ: ডেভেলপারের দোয়া পেলে আস্থা +৩', 'Easter egg: the developer\'s blessing gives +3 trust')}</p>`,
         [{ label: L('ধন্যবাদ, ডেভেলপার ভাই!', 'Thanks, developer bhai!'), primary: true }],
       ),
     );
@@ -940,7 +1347,7 @@ export class Game implements StoryAPI, MG.Host {
       for (;;) {
         const c = await Menus.pauseMenu(this.ui, this.state);
         if (c === 'resume') return;
-        if (c === 'settings') await Menus.settingsMenu(this.ui, this.settings, (s) => this.applySettings(s));
+        if (c === 'settings') await Menus.settingsMenu(this.ui, this.settings, (s) => this.applySettings(s), () => this.effectiveQuality());
         if (c === 'memes') await Menus.memeBoard(this.ui, audio);
         if (c === 'help') await Menus.helpPanel(this.ui, this.input.isTouch);
         if (c === 'save') {
@@ -974,6 +1381,14 @@ export class Game implements StoryAPI, MG.Host {
     this.ui.prompt(null);
     this.checkpoint(null);
     if (this.playerVehicle) this.dismount();
+  }
+
+  private async openMap(): Promise<void> {
+    const pp = this.playerPos();
+    const v = this.playerVehicle;
+    const heading = v ? v.yaw : this.player().yaw;
+    const markers: MapMarker[] = this.markerList.map((m) => ({ x: m[0], z: m[1], color: '#ffb703' }));
+    await this.modalWrap(() => this.ui.fullMap(pp.x, pp.z, heading, markers));
   }
 
   private async openWheel(): Promise<void> {
@@ -1020,7 +1435,7 @@ export class Game implements StoryAPI, MG.Host {
     this.cam.yaw = to.yaw + Math.PI;
     this.setControls(true);
     this.busy--;
-    this.ui.toast(`⇄ ${tr(NAMES[c])}`, 1.6);
+    this.ui.toast(tr(NAMES[c]), 1.6);
   }
 
   teleport(p: V2): void {
@@ -1142,6 +1557,8 @@ export class Game implements StoryAPI, MG.Host {
   }
 
   async chapterCard(ch: Chapter): Promise<void> {
+    const pp = this.playerPos();
+    this.cam.establish(new THREE.Vector3(pp.x, groundAt(pp.x, pp.z), pp.z));
     await this.modalWrap(async () => {
       audio.sfx('success');
       await Menus.chapterCard(this.ui, ch.n, tr(ch.title), tr(ch.tagline));
@@ -1398,7 +1815,7 @@ export class Game implements StoryAPI, MG.Host {
     this.ambT = 0.25;
     for (const s of this.world.smoke) if (s.distanceTo(new THREE.Vector3(p.x, s.y, p.z)) < 60) this.fx.emit('smoke', s.x, s.y, s.z, 1);
     if (this.world.env.night > 0.6 && this.world.env.rain < 0.2) this.fx.emit('firefly', p.x + (Math.random() - 0.5) * 30, p.y + 0.5 + Math.random() * 2, p.z + (Math.random() - 0.5) * 30, 2);
-    if (this.world.env.rain > 0.4) this.fx.emit('splash', p.x + (Math.random() - 0.5) * 12, groundAt(p.x, p.z) + 0.05, p.z + (Math.random() - 0.5) * 12, 3, 0.3);
+    if (this.world.env.rain > 0.4) this.fx.emit('splash', p.x + (Math.random() - 0.5) * 12, groundAt(p.x, p.z) + 0.05, p.z + (Math.random() - 0.5) * 12, this.quality.rainSplash ? (this.quality.name === 'high' ? 7 : 4) : 1, 0.3);
     this.reactT -= 0.25;
     if (this.reactT < 0 && this.busy === 0) {
       this.reactT = 14 + Math.random() * 16;
@@ -1426,11 +1843,39 @@ export class Game implements StoryAPI, MG.Host {
       started: () => this.started,
       busy: () => this.busy,
       fps: () => this.fps,
-      info: () => ({ calls: this.renderer.info.render.calls, tris: this.renderer.info.render.triangles, quality: this.quality.name, actors: this.pop.all.length, particles: this.fx.count, colliders: this.world.stats.colliders, trees: this.world.stats.trees }),
+      info: () => ({ calls: this.renderer.info.render.calls, tris: this.renderer.info.render.triangles, quality: this.quality.name, aa: this.aaMode, msaa: (this.composer?.readBuffer as THREE.WebGLRenderTarget | undefined)?.samples ?? 0, dpr: this.renderer.getPixelRatio(), adaptive: this.adaptive, shadowMap: this.world.env.sun.shadow.mapSize.x, actors: this.pop.all.length, particles: this.fx.count, colliders: this.world.stats.colliders, trees: this.world.stats.trees }),
       player: () => ({ x: this.player().x, z: this.player().z, active: this.state.active, vehicle: this.playerVehicle?.type ?? null }),
       teleport: (x: number, z: number) => this.teleport([x, z]),
+      // debug-only capture helpers (no gameplay effect)
+      shot: (p: [number, number, number], l: [number, number, number]) => {
+        const c = this.cam as unknown as { look: THREE.Vector3 };
+        this.cam.cine(new THREE.Vector3(...p), new THREE.Vector3(...l));
+        this.cam.cam.position.set(...p);
+        c.look.set(...l);
+        this.cam.cam.lookAt(...l);
+      },
+      cast: (id: string, x: number, z: number, yaw: number) => this.pop.cast.get(id as never)?.place(x, z, yaw),
+      actorPos: (id: string) => {
+        const a = this.pop.cast.get(id as never);
+        return a ? { x: a.x, y: a.y, z: a.z, yaw: a.yaw } : null;
+      },
+      ground: (x: number, z: number) => groundAt(x, z),
     };
   }
+}
+
+/** Short vibration on phones that support it (5D feedback); silent elsewhere. */
+export function haptic(ms: number | number[]): void {
+  if (!hapticsOn) return;
+  try {
+    (navigator as Navigator & { vibrate?: (p: number | number[]) => boolean }).vibrate?.(ms);
+  } catch {
+    /* not supported */
+  }
+}
+let hapticsOn = true;
+export function setHaptics(on: boolean): void {
+  hapticsOn = on;
 }
 
 function fxLabel(fx: { astha?: number; sotota?: number; taka?: number; bhoy?: number } | undefined): string | undefined {
