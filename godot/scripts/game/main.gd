@@ -393,7 +393,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rig.look(e.relative)
-	if e.is_action_pressed("pause"):
+	if e.is_action_pressed("pause") or e.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		open_pause()
 	elif e.is_action_pressed("map"):

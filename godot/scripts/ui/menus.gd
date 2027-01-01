@@ -25,6 +25,7 @@ var _tip: Label
 var _tip_i := 0
 var _modal: Control
 var game: Node
+var _stack: Array[Control] = []
 
 
 func setup(g: Node) -> void:
@@ -36,6 +37,18 @@ func setup(g: Node) -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = UITheme.build()
 	add_child(root)
+
+
+## Escape / Android back closes the top dialog (the pause card also resumes the game).
+func _unhandled_input(e: InputEvent) -> void:
+	if _stack.is_empty() or not (e.is_action_pressed("pause") or e.is_action_pressed("ui_cancel")):
+		return
+	var top: Control = _stack.back()
+	get_viewport().set_input_as_handled()
+	if top.has_meta("on_cancel"):
+		(top.get_meta("on_cancel") as Callable).call()
+	else:
+		top.queue_free()
 
 
 func clear() -> void:
@@ -240,8 +253,10 @@ func _confirm_new() -> void:
 func _dialog(head: String, body: String, width := 640.0) -> Control:
 	var back := ColorRect.new()
 	back.color = Color(UITheme.INK, 0.6)
-	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(back)
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_stack.append(back)
+	back.tree_exiting.connect(func() -> void: _stack.erase(back))
 	var card := UITheme.panel()
 	card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	card.custom_minimum_size = Vector2(width, 0)
@@ -269,6 +284,9 @@ func pause_menu() -> void:
 	var resume := UITheme.button(GS.tt("খেলায় ফিরুন", "Resume"), func() -> void:
 		p.queue_free()
 		game.resume(), UITheme.RED, 26)
+	p.set_meta("on_cancel", func() -> void:
+		p.queue_free()
+		game.resume())
 	v.add_child(resume)
 	v.add_child(UITheme.button(GS.tt("সেভ করুন", "Save"), func() -> void:
 		GS.save_game()
@@ -434,6 +452,7 @@ func note(n: Dictionary) -> void:
 	var v: VBoxContainer = p.get_child(0).get_child(0)
 	v.add_child(UITheme.label(GS.tt("শিক্ষণীয় তথ্য · নিয়ম বদলায়, সরকারি সূত্র দেখে নিন।", "Learning note · rules change, check official sources."), 18, UITheme.GREEN))
 	var done := [false]
+	p.set_meta("on_cancel", func() -> void: done[0] = true)
 	var ok := UITheme.button(GS.tt("বুঝেছি", "Got it"), func() -> void: done[0] = true, UITheme.GREEN, 24)
 	v.add_child(ok)
 	ok.grab_focus.call_deferred()
@@ -458,6 +477,7 @@ func ending_card(id: String, votes: Variant) -> String:
 	var s := UITheme.label(stats, 22)
 	v.add_child(s)
 	var res := [""]
+	p.set_meta("on_cancel", func() -> void: res[0] = "roam")
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	var go := UITheme.button(GS.tt("ঘোরাঘুরি চালিয়ে যান", "Keep roaming"), func() -> void: res[0] = "roam", UITheme.RED, 24)
