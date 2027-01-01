@@ -28,6 +28,26 @@ export class Population {
   parked: Vehicle[] = [];
   private rng = new RNG(404);
   private crowdKind = 'none';
+  /** draw-distance scale for people and vehicles (Low 0.65, Medium 0.85, High 1) */
+  detail = 1;
+  private vShadow = new WeakMap<Vehicle, { on: boolean; meshes: THREE.Mesh[] }>();
+
+  /** Vehicles cast shadows only close to the camera, like people do. */
+  private vehicleShadow(v: Vehicle, d2: number): void {
+    let e = this.vShadow.get(v);
+    if (!e) {
+      const meshes: THREE.Mesh[] = [];
+      v.root.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh && o.castShadow) meshes.push(o as THREE.Mesh);
+      });
+      e = { on: true, meshes };
+      this.vShadow.set(v, e);
+    }
+    const on = d2 < 45 * 45;
+    if (on === e.on) return;
+    e.on = on;
+    for (const m of e.meshes) m.castShadow = on;
+  }
   chaseCaughtT = 0;
 
   constructor(private scene: THREE.Scene, private world: World, private hooks: PopHooks, private density: number) {
@@ -466,14 +486,18 @@ export class Population {
       L.holdPose = 'flag';
     }
     this.updateTraffic(dt, time, player);
+    const vr = 140 * this.detail;
     for (const v of this.parked) {
-      v.root.visible = (v.x - camPos.x) ** 2 + (v.z - camPos.z) ** 2 < 140 * 140;
+      const vd2 = (v.x - camPos.x) ** 2 + (v.z - camPos.z) ** 2;
+      v.root.visible = vd2 < vr * vr || v.driver === player;
+      this.vehicleShadow(v, vd2);
       if (v.spec.water && v.root.visible && v.driver !== player) {
         v.speed *= Math.max(0, 1 - dt * 0.5);
         v.updateVisual(dt, time, waterSurface(v.x, v.z) - 0.12);
       }
     }
     // render with distance LOD
+    const ar = 160 * this.detail;
     for (const a of this.all) {
       if (a.state === 'vehicle' && a.vehicle) {
         const v = a.vehicle;
@@ -493,7 +517,7 @@ export class Population {
         if (v.type === 'gorur' && !isPass) a.anim.pose = 'sit';
       }
       const d2 = (a.x - camPos.x) ** 2 + (a.z - camPos.z) ** 2;
-      a.root.visible = d2 < 160 * 160 && (a.root.visible || !(a.ai === 'flee' && d2 > 3600));
+      a.root.visible = (d2 < ar * ar || a === player) && (a.root.visible || !(a.ai === 'flee' && d2 > 3600));
       if (!a.root.visible) continue;
       a.lodSkip++;
       const skip = d2 > 70 * 70 ? 4 : d2 > 35 * 35 ? 2 : 1;
@@ -573,7 +597,10 @@ export class Population {
       v.z += Math.cos(v.yaw) * v.speed * dt;
       v.wobble = Math.max(mud * 0.6, v.wobble - dt);
       v.updateVisual(dt, time, groundAt(v.x, v.z));
-      v.root.visible = (v.x - player.x) ** 2 + (v.z - player.z) ** 2 < 170 * 170;
+      const td2 = (v.x - player.x) ** 2 + (v.z - player.z) ** 2;
+      const tr = 170 * this.detail;
+      v.root.visible = td2 < tr * tr;
+      this.vehicleShadow(v, td2);
     }
   }
 

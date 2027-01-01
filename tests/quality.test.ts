@@ -16,9 +16,11 @@ describe('pickInitialQuality', () => {
     expect(pick({ gpuRenderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)' })).toBe('high');
     expect(pick({ gpuRenderer: 'AMD Radeon RX 6700 XT' })).toBe('high');
   });
-  it('sends a phone with a capable GPU to high and a weak phone to low', () => {
-    expect(pick({ isMobile: true, dpr: 3, cores: 8, deviceMemory: 6, gpuRenderer: 'Adreno (TM) 740' })).toBe('high');
-    expect(pick({ isMobile: true, dpr: 3, gpuRenderer: 'Apple GPU' })).toBe('high');
+  it('starts a phone with a capable GPU on medium (never high) and a weak phone on low', () => {
+    expect(pick({ isMobile: true, dpr: 3, cores: 8, deviceMemory: 6, gpuRenderer: 'Adreno (TM) 740' })).toBe('medium');
+    expect(pick({ isMobile: true, dpr: 3, gpuRenderer: 'Apple GPU' })).toBe('medium');
+    expect(pick({ isMobile: true, dpr: 2, cores: 8, deviceMemory: 4, gpuRenderer: 'Mali-G57 MC2' })).toBe('medium');
+    expect(pick({ isMobile: true, dpr: 2, cores: 8, deviceMemory: 4, gpuRenderer: 'Some Phone GPU' })).toBe('low');
     expect(pick({ isMobile: true, dpr: 2, gpuRenderer: 'Mali-T720' })).toBe('low');
     expect(pick({ isMobile: true, dpr: 2, gpuRenderer: 'Adreno (TM) 308' })).toBe('low');
     expect(pick({ isMobile: true, deviceMemory: 1, gpuRenderer: 'Adreno (TM) 740' })).toBe('low');
@@ -110,6 +112,23 @@ describe('scalerStep', () => {
     expect(down.s.downs).toBe(2);
     const up = run({ ...down.s, ceiling: 'high' }, 60, 300);
     expect(up.actions.filter((a) => a === 'qualityUp')).toEqual([]);
+  });
+  it('stops stepping up once a step up had to be undone, so resizes do not repeat', () => {
+    let s = run(newScaler('high'), 20, SCALER_DEFAULTS.downSamples).s;
+    expect(s.dprScale).toBeLessThan(1);
+    let stepped = false;
+    for (let i = 0; i < 40 && !stepped; i++) {
+      const r = scalerStep(s, 60);
+      s = r.state;
+      stepped = r.action === 'dprUp';
+    }
+    expect(stepped).toBe(true);
+    // slow again right after the step up: it steps down and locks
+    const again = run(s, 20, SCALER_DEFAULTS.downSamples + SCALER_DEFAULTS.cooldownSamples);
+    expect(again.actions).toContain('dprDown');
+    expect(again.s.upLocked).toBe(true);
+    const later = run(again.s, 60, 300);
+    expect(later.actions).toEqual([]);
   });
   it('stays quiet in the dead band', () => {
     const r = run(newScaler('high'), 52, 100);

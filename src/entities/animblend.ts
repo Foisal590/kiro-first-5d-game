@@ -88,8 +88,10 @@ export class StateBlender<K extends string> {
   }
 
   /** target: one key (weight 1) or a partial weight map (normalised internally). */
+  private tmp = {} as Record<K, number>;
+
   update(dt: number, target: K | Partial<Record<K, number>>): void {
-    const t = {} as Record<K, number>;
+    const t = this.tmp;
     let sum = 0;
     for (const k of this.keys) {
       const v = typeof target === 'string' ? (k === target ? 1 : 0) : Math.max(0, target[k] ?? 0);
