@@ -1,4 +1,89 @@
-# Village GTA
+# UP Chairman (ইউপি চেয়ারম্যান)
+
+**নাচোলের ৪ নং নিজামপুর ইউনিয়নে চেয়ারম্যান হওয়ার গল্প** · an open-world 3D satire game for Android phones (Godot 4), with a web build.
+
+Rahim comes home to **Islampur, Ward 9** of **No. 4 Nijampur Union Parishad, Nachole thana**, after twelve years in the city and runs for Union Parishad chairman with the tea cup symbol. Walk, sprint, swim the river, ride cycles, rickshaws, CNGs, the miking van, motorbikes, push carts, bullock carts and boats, brawl with Kalu Bhai's goons, dodge the police, visit all eleven villages and live with the consequences of the budget. Fictional story and characters; real place names used as the setting.
+
+![Title](artifacts/godot/title.png)
+
+| | |
+|---|---|
+| ![HUD on a phone](artifacts/godot/touch-hud.png) | ![Full map with GPS](artifacts/godot/map.png) |
+| ![Dialogue](artifacts/godot/dialog.png) | ![Islampur](artifacts/godot/village.png) |
+
+## Run it
+
+The game is the Godot 4.8 project in [`godot/`](godot/) (GDScript, GL Compatibility renderer).
+
+```bash
+godot --path godot                                   # play in the editor build
+godot --headless --path godot --import               # import assets, report script errors
+godot --headless --path godot -- --smoke             # play all 7 chapters headless (CI)
+godot --headless --path godot --export-release Web ../build/web/index.html
+godot --headless --path godot --export-release Android ../build/android/UPChairman.apk
+```
+
+- **Android:** preset in `godot/export_presets.cfg` (package `com.foisal590.upchairman`, landscape, immersive, arm64 + armv7, vibrate permission only, GLES 3). Needs the Godot 4.8 Android export templates, a JDK, an Android SDK with `platform-tools`, `build-tools;36.1.0` and `platforms;android-36`, and a keystore set in Editor Settings (`export/android/*`). A signed debug APK was built this way (69 MB, minSdk 24, targetSdk 36).
+- **Web:** single-threaded build, so it runs on any static host without cross-origin isolation headers. PWA manifest and icons included.
+
+## Controls
+
+| Phone (landscape) | Keyboard | Action |
+|---|---|---|
+| left thumb anywhere on the left | W A S D | move (push further to run) |
+| drag on the right | mouse | camera |
+| দৌড় (hold) | Shift | sprint; stamina ring round the minimap, winded at zero |
+| ঘুষি / ধাক্কা | J / K (or mouse buttons) | punch combo (jab, cross, hook) / push |
+| লাফ | Space | jump |
+| yellow action button | E | talk, kolakuli, handshake, chocolate, salam, lanterns, side missions |
+| ওঠো / নামো | F | get on or off any vehicle; boats board from the bank |
+| হর্ন | H | bell or horn |
+| tap the minimap | N | full map: pick a village or place, set the GPS route |
+| icons by the minimap | Esc, M, Tab | pause, meme soundboard, switch character |
+
+## What's in it
+
+- **The union:** all 11 villages (Islampur, Dogachi, Hatbakoil, Nijampur, Amritapur, Durgapur, Boro Bakoil, Gosaipur, Jagdoil, Laksmipur, Kendua) with signboards and the Islampur welcome gate, the Union Parishad office, school and polling centre with its field, mosque, Nachole thana, Hashem Mama's tea stall, the hat, rickshaw stand, rally stage, Kalu Bhai's villa, Rahim's homestead, the Developers House (FS FOISAL IQBAL), the banyan, the ghat, a bamboo bridge that becomes concrete, tin, mud, bamboo, brick and two-storey mud houses (dotola matir bari), groves, paddy and grass.
+- **Living world:** day-night cycle, rain and lightning, six seasons recolouring the paddy, monsoon mud roads with puddles that slow you down, make you slip when you sprint into turns and can trap rickshaws and cycles, a chapter 6 flood.
+- **Village visits in every village:** an elder to embrace (kolakuli), a farmer to shake hands with and children to give chocolate to, each a short cinematic with a Bangla voice line; finishing a village raises trust and that ward's vote.
+- **Vehicles:** cycle, rickshaw (with rickshaw-art hood), CNG, miking van, motorbike, nouka, thela gari, gorur gari, AI traffic you can flag down.
+- **Story:** the seven chapters and 63 objectives of the web version (campaign, brawl, rally, election day with recount, chairman budget, flood relief, ACC investigation) and three endings. Side missions (tea stall, fishing, football, rickshaw race, ten levels each), 27 story lanterns, educational notes.
+- **Map and GPS:** rotating radar with roads and the route, full map with pan and zoom, select any village or place, route along the road graph with distance, destination beacon, mission markers and a GPS arrow.
+- **Characters:** realistic skinned humans generated from MakeHuman CC0 anatomy with a 53-bone rig including fingers, lungi, panjabi, genji, salwar kameez, sari with ghomta, police uniform, tupi, beards and mustaches; animation is computed in code (gait, running, sprinting, swimming, riding, fighting, greetings).
+
+## Audio
+
+- 193 Bangla voice lines generated with Microsoft Edge neural TTS (`scripts/godot/gen-audio.py`), each with a per-line emotion (rate, pitch, volume), then ffmpeg caps pauses inside a line, normalises loudness and adds a loudspeaker EQ to miking lines. QA numbers for every clip are in `godot/assets/voices/qa.json` and a sample table is in `PROGRESS.md`.
+- An original election jingle (dhol and harmonium bed with chanted lines) plays in a loop while you ride a land vehicle and stops when you get off; during the campaign the miking van calls out in the background. A track placed at `godot/assets/audio/music/campaign_song.mp3` replaces the jingle.
+- Procedural SFX and music loops are synthesised offline, so phones only play samples.
+
+## Performance (phones)
+
+GL Compatibility renderer on every platform; static world merged into one mesh per 104 m cell with near and far versions switched by visibility ranges; grass and paddy as two MultiMeshes around the camera; no physics engine for movement (baked ground height plus a 2D obstacle grid); NPC and traffic pools with distance-based animation rates and decimated villager meshes; blob shadows, with real shadows and MSAA only on High; an auto mode that lowers the render scale and crowd size when frame rate drops. Frame rates have only been seen in software WebGL here, not on a real phone.
+
+## Project layout
+
+| Path | What |
+|---|---|
+| `godot/scripts/autoload/` | content and terrain (`db.gd`), state, save and election maths (`game_state.gd`), audio |
+| `godot/scripts/world/` | world builder, landmarks, archetype meshes, sky, ground cover, obstacles |
+| `godot/scripts/actors/` | humanoid rig animation, player, NPCs, vehicles, population |
+| `godot/scripts/game/` | main hub and story API, director, camera, controls, road graph |
+| `godot/scripts/ui/`, `godot/scripts/minigames/` | theme, HUD, touch controls, map, menus, dialogue; mini-games |
+| `godot/data/` | story, cast, notes, map (JSON) and baked terrain grids |
+| `scripts/godot/` | content export, terrain bake, character and audio generators, screenshot tool |
+| `godot/DESIGN.md` | UI direction (election poster language) |
+
+## Credits and licences
+
+Fonts: Hind Siliguri and Galada (SIL OFL, licence files next to the fonts). Human base mesh, targets, rig and weights: MakeHuman / MPFB2 system data (CC0). Voices: Microsoft Edge neural TTS from original lines. Everything else is generated by the scripts in this repository.
+
+---
+
+# Legacy web prototype (Three.js)
+
+The first version of the game was a Vite + TypeScript + Three.js web app, kept in `src/` for reference. It uses the old layout (Nijampur as Ward 9). The section below describes it.
+
 
 **ভোট চুরি — গ্রামের চেয়ারম্যান হওয়ার 5D গল্প** · *Vote Churi — Gramer chairman howar 5D golpo*
 

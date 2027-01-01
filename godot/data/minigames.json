@@ -1,0 +1,291 @@
+{
+ "live_q": [
+  {
+   "q": [
+    "রহিম ভাই কি আসলেই দশটা বাড়ির মালিক?",
+    "Does Rahim really own ten houses?"
+   ],
+   "good": [
+    "না, এটা এডিট করা ছবি। আসল কাগজ দেখাচ্ছি।",
+    "No, it's an edited photo. Here are the real papers."
+   ],
+   "bad": [
+    "যে বলছে সে নিজেই চোর!",
+    "Whoever says it is a thief!"
+   ]
+  },
+  {
+   "q": [
+    "রাস্তা কবে হবে?",
+    "When will the road be built?"
+   ],
+   "good": [
+    "বাজেট পাশ হলে, হিসাব সবাই দেখতে পাবেন।",
+    "Once the budget passes, and everyone can see the accounts."
+   ],
+   "bad": [
+    "কালকেই! ইনশাআল্লাহ পরশু!",
+    "Tomorrow! God willing, the day after!"
+   ]
+  },
+  {
+   "q": [
+    "চা ফ্রি কবে থেকে?",
+    "When is tea free?"
+   ],
+   "good": [
+    "চা ফ্রি না, কিন্তু আড্ডা সবসময় ফ্রি!",
+    "Tea isn't free, but the adda always is!"
+   ],
+   "bad": [
+    "ভোট দিলে সারাজীবন ফ্রি!",
+    "Vote and it's free for life!"
+   ]
+  },
+  {
+   "q": [
+    "আপু আপনার ফোন কোন মডেল?",
+    "Apu which phone model is that?"
+   ],
+   "good": [
+    "ফোন না, প্রশ্ন করেন ইউনিয়নের কাজ নিয়ে!",
+    "Not the phone, ask about the union's work!"
+   ],
+   "bad": [
+    "আইফোন ৫০ প্রো ম্যাক্স আল্ট্রা!",
+    "iPhone 50 Pro Max Ultra!"
+   ]
+  },
+  {
+   "q": [
+    "নারীদের জন্য কী করবেন?",
+    "What will you do for women?"
+   ],
+   "good": [
+    "নিরাপদ রাস্তা, আলো আর সংরক্ষিত আসনের সদস্যদের সাথে কাজ।",
+    "Safe roads, street lights, and working with the reserved-seat members."
+   ],
+   "bad": [
+    "সবাইকে একটা করে শাড়ি!",
+    "A sari for everyone!"
+   ]
+  },
+  {
+   "q": [
+    "কালু ভাই বলে আপনি শহুরে, গ্রাম চেনেন না",
+    "Kalu Bhai says you're a city guy who doesn't know the village"
+   ],
+   "good": [
+    "আমি এই পুকুরে সাঁতার শিখেছি। চলুন পুকুরপাড়ে দেখা করি।",
+    "I learned to swim in this pond. Let's meet by it."
+   ],
+   "bad": [
+    "কালু তো ছাগল চেনে না!",
+    "Kalu can't even tell a goat apart!"
+   ]
+  }
+ ],
+ "live_chatter": [
+  [
+   "লাভ রিঅ্যাক্ট দিলাম ❤️",
+   "Sent a love react ❤️"
+  ],
+  [
+   "নিজামপুর জিন্দাবাদ!",
+   "Long live Nijampur!"
+  ],
+  [
+   "আপু ক্যামেরা ঘুরান",
+   "Apu turn the camera"
+  ],
+  [
+   "ফার্স্ট কমেন্ট!",
+   "First comment!"
+  ],
+  [
+   "বাজারে আজ ইলিশের দাম কত?",
+   "What's the hilsa price today?"
+  ],
+  [
+   "হাশেম মামার চা সেরা",
+   "Hashem Mama's tea is the best"
+  ],
+  [
+   "লাইক দিয়ে গেলাম",
+   "Liked"
+  ],
+  [
+   "রহিম ভাই সালাম",
+   "Salaam Rahim bhai"
+  ],
+  [
+   "শেয়ার দিলাম ৩ গ্রুপে",
+   "Shared in 3 groups"
+  ],
+  [
+   "ভুয়া ভুয়া 😂",
+   "Fake fake 😂"
+  ],
+  [
+   "নেট স্লো, পরে দেখবো",
+   "Net is slow, will watch later"
+  ]
+ ],
+ "speech_rounds": [
+  {
+   "good": [
+    "sp_road",
+    "sp_water"
+   ],
+   "gaffe": "sp_gaffe1"
+  },
+  {
+   "good": [
+    "sp_school",
+    "sp_youth"
+   ],
+   "gaffe": "sp_gaffe2"
+  },
+  {
+   "good": [
+    "sp_honest",
+    "sp_together"
+   ],
+   "gaffe": "sp_gaffe3"
+  },
+  {
+   "good": [
+    "sp_water",
+    "sp_honest"
+   ],
+   "gaffe": "sp_gaffe1"
+  },
+  {
+   "good": [
+    "sp_youth",
+    "sp_road"
+   ],
+   "gaffe": "sp_gaffe2"
+  },
+  {
+   "good": [
+    "sp_together",
+    "sp_school"
+   ],
+   "gaffe": "sp_gaffe3"
+  }
+ ],
+ "teas": [
+  {
+   "id": "milk",
+   "bn": "দুধ চা",
+   "en": "Milk tea",
+   "v": "tea_milk"
+  },
+  {
+   "id": "red",
+   "bn": "রং চা (আদা)",
+   "en": "Red tea (ginger)",
+   "v": "tea_red"
+  },
+  {
+   "id": "lemon",
+   "bn": "লেবু চা",
+   "en": "Lemon tea",
+   "v": "tea_lemon"
+  },
+  {
+   "id": "malai",
+   "bn": "মালাই চা",
+   "en": "Malai tea",
+   "v": "tea_malai"
+  }
+ ],
+ "side_names": {
+  "tea": [
+   "চায়ের দোকানে চা বানাও",
+   "Brew tea at the stall"
+  ],
+  "race": [
+   "রিকশা রেস",
+   "Rickshaw race"
+  ],
+  "fish": [
+   "পুকুরে মাছ ধরা",
+   "Fishing at the pond"
+  ],
+  "football": [
+   "স্কুল মাঠে ফুটবল",
+   "Football at the school field"
+  ]
+ },
+ "rumor_talk": [
+  [
+   {
+    "s": "villager",
+    "bn": "দেখছেন? রহিমের দশটা বাড়ি! ছবিতে আছে!",
+    "en": "See? Rahim's ten houses! It's in the photo!",
+    "v": "rumor_0_0"
+   },
+   {
+    "s": "mitu",
+    "bn": "ছবিটা জুম করেন। জানালাগুলা কপি-পেস্ট, আর আকাশে দুইটা সূর্য!",
+    "en": "Zoom into the photo. The windows are copy-pasted, and there are two suns in the sky!",
+    "v": "rumor_0_1"
+   },
+   {
+    "s": "villager",
+    "bn": "হায় হায়, দুইটা সূর্য! আমি তো শেয়ার দিয়া ফেলছি।",
+    "en": "Oh no, two suns! I already shared it.",
+    "v": "rumor_0_2"
+   }
+  ],
+  [
+   {
+    "s": "villager",
+    "bn": "শুনছি রহিম শহরে বাড়ি কিনছে, নিজের চোখে না দেখলেও শুনছি!",
+    "en": "I heard Rahim bought houses in the city. I didn't see it, but I heard it!",
+    "v": "rumor_1_0"
+   },
+   {
+    "s": "mitu",
+    "bn": "কার কাছে শুনছেন? যে পেজ থেকে আসছে, সেটা দুই দিন আগে খোলা, নাম \"সত্য খবর ১০০%\"।",
+    "en": "Heard it from whom? The page that posted it was created two days ago, called \"100% True News\".",
+    "v": "rumor_1_1"
+   },
+   {
+    "s": "villager",
+    "bn": "নামে যদি সত্য লেখা লাগে, তাইলে তো সন্দেহ!",
+    "en": "If it has to say \"true\" in its name, that's suspicious!",
+    "v": "rumor_1_2"
+   }
+  ],
+  [
+   {
+    "s": "villager",
+    "bn": "ফরওয়ার্ড মেসেজ আসছে, দশজনরে না পাঠাইলে নাকি গুনাহ!",
+    "en": "I got a forwarded message, it says it's a sin not to send it to ten people!",
+    "v": "rumor_2_0"
+   },
+   {
+    "s": "mitu",
+    "bn": "চাচা, এই মেসেজ প্রতি বছর আসে, খালি নাম বদলায়। শেয়ার না করাই সওয়াব।",
+    "en": "Chacha, this message comes every year with a new name. Not sharing it is the good deed.",
+    "v": "rumor_2_1"
+   },
+   {
+    "s": "villager",
+    "bn": "তাইলে আজকে আমি সওয়াব কামাইলাম!",
+    "en": "Then today I earned a good deed!",
+    "v": "rumor_2_2"
+   }
+  ]
+ ],
+ "relief_wards": [
+  4,
+  9,
+  5,
+  2,
+  8
+ ]
+}

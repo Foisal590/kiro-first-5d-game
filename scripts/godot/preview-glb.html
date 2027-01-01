@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Character preview</title>
+<style>html,body{margin:0;background:#cfd8dc}</style></head><body>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const q = new URLSearchParams(location.search);
+const names = (q.get('c') || 'rahim').split(',');
+const view = q.get('view') || 'full';
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setSize(innerWidth, innerHeight); r.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xcfd8dc);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x6b5a48, 1.6));
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.2); sun.position.set(2, 4, 3); scene.add(sun);
+const cam = new THREE.PerspectiveCamera(view === 'face' ? 18 : 30, innerWidth / innerHeight, 0.05, 50);
+const loader = new GLTFLoader();
+let done = 0;
+names.forEach((n, i) => loader.load(`/godot/assets/characters/${n}.glb`, (g) => {
+  g.scene.traverse((o) => { if (o.isMesh) { o.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }); o.frustumCulled = false; } });
+  g.scene.position.x = (i - (names.length - 1) / 2) * 0.75;
+  if (q.get('pose') === 'walk') {
+    const sk = []; g.scene.traverse((o) => { if (o.isBone) sk[o.name] = o; });
+    if (sk.thigh_l) { sk.thigh_l.rotation.x = -0.5; sk.thigh_r.rotation.x = 0.4; sk.calf_r.rotation.x = 0.6; sk.upperarm_l.rotation.x = 0.4; sk.upperarm_r.rotation.x = -0.4; }
+  }
+  scene.add(g.scene);
+  if (++done === names.length) {
+    const yaw = parseFloat(q.get('yaw') || '0.35');
+    const h = view === 'face' ? 1.62 : 0.95, d = view === 'face' ? 1.6 : 4.2 + names.length * 0.4;
+    cam.position.set(Math.sin(yaw) * d, h + (view === 'face' ? 0.02 : 0.15), Math.cos(yaw) * d); cam.lookAt(0, h, 0);
+    r.render(scene, cam); document.title = 'ready';
+  }
+}, undefined, (e) => { document.title = 'error ' + e; }));
+</script></body></html>

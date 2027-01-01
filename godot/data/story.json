@@ -1,0 +1,2573 @@
+{
+ "chapters": [
+  {
+   "n": 1,
+   "title": {
+    "bn": "গ্রামে ফেরা",
+    "en": "Return to the Village"
+   },
+   "tagline": {
+    "bn": "বারো বছর পর রহিম ফিরলো ইসলামপুরে।",
+    "en": "After twelve years, Rahim comes home to Islampur."
+   },
+   "season": "hemonto",
+   "objectives": [
+    {
+     "id": "c1_arrive",
+     "kind": "cutscene",
+     "at": "ghat",
+     "text": {
+      "bn": "নদীর ঘাটে নামো",
+      "en": "Step off at the river ghat"
+     },
+     "setup": {
+      "time": 16.6,
+      "rain": 0,
+      "fog": 0.15,
+      "crowd": "none",
+      "spawnAt": "ghat"
+     },
+     "dialog": {
+      "id": "c1_arrive",
+      "lines": [
+       {
+        "s": "narrator",
+        "bn": "শহরে বারো বছর চাকরি করে রহিম ফিরলো নিজের গ্রাম ইসলামপুরে। নাচোল থানার ৪ নং নিজামপুর ইউনিয়নের ৯ নম্বর ওয়ার্ড।",
+        "en": "After twelve years of city jobs, Rahim returns to his village, Islampur: Ward 9 of No. 4 Nijampur Union, Nachole thana.",
+        "v": "c1_arrive_0"
+       },
+       {
+        "s": "rahim",
+        "bn": "আহা, সেই নদী, সেই বাতাস! শহরে তো বাতাসও বোতলে কিনে খেতে হয়।",
+        "en": "Ah, the same river, the same breeze! In the city you buy even air in bottles.",
+        "v": "c1_arrive_1"
+       },
+       {
+        "s": "rahim",
+        "bn": "এবার ঠিক করেছি, গ্রামের জন্য কিছু করবো। দরকার হলে চেয়ারম্যান হবো!",
+        "en": "This time I will do something for the village. Even become chairman if I must!",
+        "v": "c1_arrive_2"
+       }
+      ]
+     }
+    },
+    {
+     "id": "c1_sumon",
+     "kind": "talk",
+     "npc": "sumon",
+     "at": [
+      36,
+      8
+     ],
+     "text": {
+      "bn": "ঘাটে সুমনের সাথে দেখা করো (WASD / জয়স্টিক)",
+      "en": "Meet Sumon at the ghat (WASD / joystick)"
+     },
+     "dialog": {
+      "id": "c1_sumon",
+      "lines": [
+       {
+        "s": "sumon",
+        "bn": "রহিম ভাই! আপনে আইছেন! আজকের দিনটা ইতিহাসে লেইখা রাখা লাগবো।",
+        "en": "Rahim bhai! You came! Today goes into the history books.",
+        "v": "c1_sumon_0"
+       },
+       {
+        "s": "rahim",
+        "bn": "সুমন! এখনো সেই আগের মতো ফাইটার?",
+        "en": "Sumon! Still the same old fighter?",
+        "v": "c1_sumon_1"
+       },
+       {
+        "s": "sumon",
+        "bn": "ফাইটার না ভাই, শান্তিপ্রিয় নাগরিক। খালি কেউ আপনেরে কিছু কইলে হাত একটু নিশপিশ করে।",
+        "en": "Not a fighter, bhai, a peace-loving citizen. My hands just itch a little when someone insults you.",
+        "v": "c1_sumon_2"
+       },
+       {
+        "s": "sumon",
+        "bn": "চলেন চায়ের দোকানে। মুরুব্বি চাচা আপনের লাইগা বইসা আছে।",
+        "en": "Come to the tea stall. Murobbi Chacha is waiting for you.",
+        "v": "c1_sumon_3"
+       }
+      ]
+     },
+     "done": {
+      "unlock": [
+       "sumon"
+      ]
+     }
+    },
+    {
+     "id": "c1_cha",
+     "kind": "goto",
+     "at": "chaDokan",
+     "r": 7,
+     "text": {
+      "bn": "চায়ের দোকানে যাও (Shift / দৌড় বোতাম)",
+      "en": "Go to the tea stall (Shift / run button)"
+     }
+    },
+    {
+     "id": "c1_murobbi",
+     "kind": "talk",
+     "npc": "murobbi",
+     "at": [
+      8,
+      10
+     ],
+     "text": {
+      "bn": "মুরুব্বি চাচার দোয়া নাও",
+      "en": "Get Murobbi Chacha's blessing"
+     },
+     "dialog": {
+      "id": "c1_murobbi",
+      "lines": [
+       {
+        "s": "murobbi",
+        "bn": "আসসালামু আলাইকুম, বাবা রহিম। শুনলাম তুমি নাকি চেয়ারম্যান হইতে চাও?",
+        "en": "Assalamualaikum, Rahim. I hear you want to be chairman?",
+        "v": "c1_murobbi_0"
+       },
+       {
+        "s": "rahim",
+        "bn": "জি চাচা। গ্রামের রাস্তা ভাঙা, সেতু নড়বড়ে, স্কুলের চালে ফুটা।",
+        "en": "Yes, Chacha. The roads are broken, the bridge wobbles, the school roof leaks.",
+        "v": "c1_murobbi_1"
+       },
+       {
+        "s": "murobbi",
+        "bn": "কথা তো ভালো। কিন্তু ভোটের আগে সবাই ফেরেশতা, ভোটের পরে সবাই ঠিকাদার।",
+        "en": "Fine words. But before the vote everyone is an angel, after the vote everyone is a contractor.",
+        "v": "c1_murobbi_2"
+       },
+       {
+        "s": "murobbi",
+        "bn": "তুমি কোনটা হইবা?",
+        "en": "Which will you be?",
+        "v": "c1_murobbi_3"
+       }
+      ],
+      "choices": [
+       {
+        "bn": "চাচা, আমি মানুষের পাহারাদার হবো, মালিক না।",
+        "en": "Chacha, I will be the people's watchman, not their master.",
+        "fx": {
+         "astha": 5,
+         "sotota": 5
+        },
+        "reply": [
+         {
+          "s": "murobbi",
+          "bn": "মাশাল্লাহ। কথাটা মনে রাইখো, পরীক্ষা আসবে।",
+          "en": "Mashallah. Remember those words, the test will come.",
+          "v": "c1_murobbi_c0_0"
+         }
+        ]
+       },
+       {
+        "bn": "আগে জিতি চাচা, পরে দেখা যাবে।",
+        "en": "Let me win first, Chacha, we'll see later.",
+        "fx": {
+         "sotota": -5,
+         "bhoy": 3
+        },
+        "reply": [
+         {
+          "s": "murobbi",
+          "bn": "হুম। এই কথা কালুও কইছিলো।",
+          "en": "Hmm. Kalu said the same thing once.",
+          "v": "c1_murobbi_c1_0"
+         }
+        ]
+       }
+      ],
+      "after": [
+       {
+        "s": "murobbi",
+        "bn": "যাও, আগে বাড়ি যাও। তোমার বোন মিতু তো সারাদিন মোবাইলে লাইভ করে।",
+        "en": "Go home first. Your sister Mitu is live on her phone all day.",
+        "v": "c1_murobbi_a0"
+       }
+      ]
+     },
+     "done": {
+      "note": "unionParishad"
+     }
+    },
+    {
+     "id": "c1_home",
+     "kind": "goto",
+     "at": "rahimHouse",
+     "r": 9,
+     "text": {
+      "bn": "৯ নম্বর ওয়ার্ডে, ইসলামপুর গ্রামে নিজের বাড়িতে যাও",
+      "en": "Go home to Islampur village, Ward 9"
+     }
+    },
+    {
+     "id": "c1_mitu",
+     "kind": "talk",
+     "npc": "mitu",
+     "at": [
+      -122,
+      124
+     ],
+     "text": {
+      "bn": "বোন মিতুর সাথে দেখা করো",
+      "en": "Meet your sister Mitu"
+     },
+     "dialog": {
+      "id": "c1_mitu",
+      "lines": [
+       {
+        "s": "mitu",
+        "bn": "ভাইয়া! আমি জানতাম তুমি আসবা! আমার পেজে এখন বারোশো ফলোয়ার!",
+        "en": "Bhaiya! I knew you would come! My page has twelve hundred followers now!",
+        "v": "c1_mitu_0"
+       },
+       {
+        "s": "rahim",
+        "bn": "বারোশো? পুরা ইউনিয়নে তো এগারো হাজার ভোটার।",
+        "en": "Twelve hundred? The whole union has eleven thousand voters.",
+        "v": "c1_mitu_1"
+       },
+       {
+        "s": "mitu",
+        "bn": "এইজন্যই তো! আমি তোমার প্রচার লাইভ করবো। হ্যাশট্যাগ চেয়ারম্যান সাহেব!",
+        "en": "Exactly! I will livestream your campaign. Hashtag Chairman Saheb!",
+        "v": "c1_mitu_2"
+       },
+       {
+        "s": "narrator",
+        "bn": "চরিত্র বদলাতে Tab চাপো, অথবা ডান পাশের চরিত্র বদলের বোতাম ছোঁও।",
+        "en": "Press Tab, or tap the switch button on the right, to change characters.",
+        "v": "c1_mitu_3"
+       }
+      ]
+     },
+     "done": {
+      "unlock": [
+       "mitu"
+      ]
+     }
+    },
+    {
+     "id": "c1_live",
+     "kind": "minigame",
+     "game": "live",
+     "at": "bazar",
+     "as": "mitu",
+     "text": {
+      "bn": "মিতু হয়ে হাট-বাজারে ফেসবুক লাইভ করো",
+      "en": "As Mitu, go live on Facebook from the hat-bazar"
+     },
+     "done": {
+      "fx": {
+       "astha": 4
+      },
+      "note": "socialMedia"
+     }
+    },
+    {
+     "id": "c1_bridge",
+     "kind": "goto",
+     "at": [
+      40,
+      0
+     ],
+     "r": 8,
+     "as": "rahim",
+     "text": {
+      "bn": "রহিম হয়ে বাঁশের সেতুতে যাও",
+      "en": "As Rahim, go to the bamboo bridge"
+     },
+     "arrive": {
+      "id": "c1_kalu",
+      "lines": [
+       {
+        "s": "kalu",
+        "bn": "আরে আরে! শহরের বাবু গ্রামে আসছে! ইস্ত্রি করা জামা, পালিশ করা জুতা!",
+        "en": "Well, well! The city babu is back! Ironed shirt, polished shoes!",
+        "v": "c1_kalu_0"
+       },
+       {
+        "s": "rahim",
+        "bn": "কালু ভাই, আসসালামু আলাইকুম। ভালো আছেন?",
+        "en": "Kalu bhai, assalamualaikum. Are you well?",
+        "v": "c1_kalu_1"
+       },
+       {
+        "s": "kalu",
+        "bn": "আমি সবসময় ভালো থাকি। এই সেতুর যত বাঁশ, সব আমার দেওয়া। চেয়ারম্যান হওয়ার শখ? শখ মিটাই দিমু!",
+        "en": "I am always well. Every bamboo in this bridge came from me. Want to be chairman? I'll cure you of that hobby!",
+        "v": "c1_kalu_2"
+       },
+       {
+        "s": "kalu",
+        "bn": "এই বল্টু! পল্টু! শহরের বাবুরে একটু গ্রাম চিনাও!",
+        "en": "Boltu! Poltu! Show the city babu how the village works!",
+        "v": "c1_kalu_3"
+       }
+      ]
+     }
+    },
+    {
+     "id": "c1_fight",
+     "kind": "fight",
+     "at": [
+      40,
+      0
+     ],
+     "enemies": 2,
+     "as": "sumon",
+     "text": {
+      "bn": "সুমন হয়ে কালুর চামচাদের থামাও (J ঘুষি · K ধাক্কা · L লাঠি)",
+      "en": "As Sumon, stop Kalu's goons (J punch · K push · L lathi)"
+     },
+     "outro": {
+      "id": "c1_fight_out",
+      "lines": [
+       {
+        "s": "kalu",
+        "bn": "আজকে ছাইড়া দিলাম। কিন্তু মনে রাখিস, নিজামপুরের আসল চেয়ারম্যান আমি, কালু!",
+        "en": "I'll let it go today. But remember, the real chairman of Nijampur is me, Kalu!",
+        "v": "c1_fight_out_0"
+       },
+       {
+        "s": "sumon",
+        "bn": "আসল চেয়ারম্যান তো ভোটে ঠিক হয়, ভাই। বাঁশে না।",
+        "en": "The real chairman is decided by votes, bhai. Not by bamboo.",
+        "v": "c1_fight_out_1"
+       }
+      ]
+     },
+     "done": {
+      "fx": {
+       "astha": 2,
+       "bhoy": 4
+      },
+      "note": "nonViolence"
+     }
+    },
+    {
+     "id": "c1_nomination",
+     "kind": "interact",
+     "what": "nomination",
+     "spots": [
+      [
+       -42,
+       -15
+      ]
+     ],
+     "as": "rahim",
+     "text": {
+      "bn": "ইউপি অফিসে মনোনয়নপত্র জমা দাও",
+      "en": "File your nomination papers at the UP office"
+     },
+     "arrive": {
+      "id": "c1_kerani",
+      "lines": [
+       {
+        "s": "kerani",
+        "bn": "মনোনয়নপত্র জমা দিবেন? জামানতের টাকা আর সমর্থকদের তালিকা আনছেন?",
+        "en": "Filing a nomination? Did you bring the deposit and the list of supporters?",
+        "v": "c1_kerani_0"
+       },
+       {
+        "s": "rahim",
+        "bn": "সব এনেছি। কাগজ একদম ঠিকঠাক।",
+        "en": "I brought everything. Papers are in order.",
+        "v": "c1_kerani_1"
+       },
+       {
+        "s": "kerani",
+        "bn": "বাহ! প্রথম প্রার্থী দেখলাম যার কাগজে চায়ের দাগ নাই।",
+        "en": "Wow! First candidate I've seen with no tea stains on his papers.",
+        "v": "c1_kerani_2"
+       }
+      ]
+     },
+     "done": {
+      "fx": {
+       "taka": -10000,
+       "sotota": 2
+      },
+      "note": "nomination"
+     }
+    },
+    {
+     "id": "c1_rickshaw",
+     "kind": "drive",
+     "vehicle": "rickshaw",
+     "start": "rickshawStand",
+     "route": [
+      [
+       -42,
+       -14
+      ],
+      [
+       -104,
+       -40
+      ],
+      [
+       -150,
+       -20
+      ],
+      [
+       -120,
+       10
+      ],
+      [
+       -110,
+       100
+      ],
+      [
+       -126,
+       124
+      ]
+     ],
+     "text": {
+      "bn": "রিকশা স্ট্যান্ড থেকে রিকশা চালিয়ে বাড়ি ফেরো (F চেপে ওঠো)",
+      "en": "Ride a rickshaw home from the stand (press F to get on)"
+     },
+     "setup": {
+      "time": 18.2
+     }
+    },
+    {
+     "id": "c1_sleep",
+     "kind": "interact",
+     "what": "bed",
+     "spots": [
+      [
+       -131,
+       131
+      ]
+     ],
+     "text": {
+      "bn": "বাড়িতে ঘুমাতে যাও",
+      "en": "Go to sleep at home"
+     },
+     "done": {
+      "time": 8
+     }
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "title": {
+    "bn": "প্রচার",
+    "en": "The Campaign"
+   },
+   "tagline": {
+    "bn": "মাইক, পোস্টার, আর এক কেটলি চা।",
+    "en": "Loudspeakers, posters and a kettle of tea."
+   },
+   "season": "sheet",
+   "objectives": [
+    {
+     "id": "c2_plan",
+     "kind": "talk",
+     "npc": "sumon",
+     "at": [
+      -120,
+      122
+     ],
+     "as": "rahim",
+     "text": {
+      "bn": "সুমনের সাথে প্রচারের পরিকল্পনা করো",
+      "en": "Plan the campaign with Sumon"
+     },
+     "setup": {
+      "time": 7.6,
+      "fog": 0.75,
+      "rain": 0,
+      "crowd": "none",
+      "spawnAt": [
+       -126,
+       126
+      ]
+     },
+     "dialog": {
+      "id": "c2_plan",
+      "lines": [
+       {
+        "s": "sumon",
+        "bn": "ভাই, প্রচার শুরু! নয় ওয়ার্ডে নয়টা পোস্টার, একটা মাইকিং ভ্যান, আর এক কেটলি চা।",
+        "en": "Bhai, the campaign starts! Nine posters for nine wards, one loudspeaker van and a kettle of tea.",
+        "v": "c2_plan_0"
+       },
+       {
+        "s": "rahim",
+        "bn": "পোস্টার লাগাবো, কিন্তু কারো দেয়াল নষ্ট করবো না। অনুমতি নিয়ে।",
+        "en": "We put up posters, but we don't ruin anyone's wall. With permission.",
+        "v": "c2_plan_1"
+       },
+       {
+        "s": "sumon",
+        "bn": "অনুমতি? ভাই, কালুর লোকেরা তো গরুর গায়েও পোস্টার মারে!",
+        "en": "Permission? Bhai, Kalu's people stick posters on cows!",
+        "v": "c2_plan_2"
+       },
+       {
+        "s": "rahim",
+        "bn": "এইজন্যই তো আমরা কালু না।",
+        "en": "That's exactly why we are not Kalu.",
+        "v": "c2_plan_3"
+       }
+      ]
+     }
+    },
+    {
+     "id": "c2_posters",
+     "kind": "interact",
+     "what": "poster",
+     "spots": "posters",
+     "text": {
+      "bn": "নয় ওয়ার্ডেই পোস্টার লাগাও (রিকশা/ভ্যান ব্যবহার করো)",
+      "en": "Put up a poster in all nine wards (use a rickshaw or van)"
+     },
+     "done": {
+      "fx": {
+       "astha": 6
+      },
+      "note": "codeOfConduct"
+     }
+    },
+    {
+     "id": "c2_miking",
+     "kind": "drive",
+     "vehicle": "van",
+     "start": [
+      20,
+      -8
+     ],
+     "music": "miking",
+     "route": [
+      [
+       -8,
+       -60
+      ],
+      [
+       -42,
+       -14
+      ],
+      [
+       -150,
+       -20
+      ],
+      [
+       -100,
+       110
+      ],
+      [
+       4,
+       150
+      ],
+      [
+       2,
+       52
+      ],
+      [
+       60,
+       0
+      ],
+      [
+       120,
+       12
+      ]
+     ],
+     "text": {
+      "bn": "মাইকিং ভ্যান চালিয়ে গ্রাম ঘুরে প্রচার করো",
+      "en": "Drive the loudspeaker van around the village"
+     },
+     "done": {
+      "fx": {
+       "astha": 5
+      },
+      "note": "noisePolicy"
+     }
+    },
+    {
+     "id": "c2_hashem",
+     "kind": "talk",
+     "npc": "hashem",
+     "at": [
+      6,
+      2
+     ],
+     "text": {
+      "bn": "চায়ের দোকানে আড্ডায় বসো",
+      "en": "Join the adda at the tea stall"
+     },
+     "setup": {
+      "crowd": "cha",
+      "time": 11
+     },
+     "dialog": {
+      "id": "c2_hashem",
+      "lines": [
+       {
+        "s": "hashem",
+        "bn": "আসেন আসেন চেয়ারম্যান সাহেব! এখনো হন নাই? সমস্যা নাই, চায়ের দোকানে সবাই আগেই চেয়ারম্যান।",
+        "en": "Come in, Chairman Saheb! Not elected yet? No problem, at a tea stall everyone is already chairman.",
+        "v": "c2_hashem_0"
+       },
+       {
+        "s": "hashem",
+        "bn": "দুধ চা না রং চা? আর ভোট চাইলে বিস্কুট ফ্রি।",
+        "en": "Milk tea or red tea? Ask for votes and the biscuit is free.",
+        "v": "c2_hashem_1"
+       }
+      ]
+     }
+    },
+    {
+     "id": "c2_krishok",
+     "kind": "talk",
+     "npc": "krishok",
+     "at": [
+      0,
+      10
+     ],
+     "text": {
+      "bn": "কৃষক করিম চাচার কথা শোনো",
+      "en": "Listen to farmer Karim Chacha"
+     },
+     "dialog": {
+      "id": "c2_krishok",
+      "lines": [
+       {
+        "s": "krishok",
+        "bn": "রহিম মিয়া, আমার ক্ষেতে যাওয়ার রাস্তা বর্ষায় নদী হইয়া যায়। রাস্তা পাকা করবা?",
+        "en": "Rahim, the path to my field turns into a river in the monsoon. Will you pave the road?",
+        "v": "c2_krishok_0"
+       }
+      ],
+      "choices": [
+       {
+        "bn": "অবশ্যই! প্রথম বছরেই পাকা রাস্তা, কথা দিলাম।",
+        "en": "Of course! A paved road in the first year, I promise.",
+        "promise": "road",
+        "fx": {
+         "astha": 6,
+         "sotota": -1
+        }
+       },
+       {
+        "bn": "চেষ্টা করবো চাচা, বাজেট দেখে। মিথ্যা কথা দিবো না।",
+        "en": "I'll try, Chacha, depending on the budget. I won't make a false promise.",
+        "fx": {
+         "astha": 2,
+         "sotota": 4
+        }
+       }
+      ]
+     }
+    },
+    {
+     "id": "c2_nani",
+     "kind": "talk",
+     "npc": "nani",
+     "at": [
+      10,
+      12
+     ],
+     "text": {
+      "bn": "জমিলা নানির অভিযোগ শোনো",
+      "en": "Hear Jamila Nani's complaint"
+     },
+     "dialog": {
+      "id": "c2_nani",
+      "lines": [
+       {
+        "s": "nani",
+        "bn": "নাতি, স্কুলের চাল দিয়া পানি পড়ে। বাচ্চারা ক্লাসে ছাতা ধইরা পড়ে।",
+        "en": "Grandson, the school roof leaks. The children study holding umbrellas in class.",
+        "v": "c2_nani_0"
+       },
+       {
+        "s": "rahim",
+        "bn": "ছাতা ধরে পড়া, এটা তো নতুন সিলেবাস!",
+        "en": "Studying under umbrellas, that's a new syllabus!",
+        "v": "c2_nani_1"
+       }
+      ],
+      "choices": [
+       {
+        "bn": "নানি, চেয়ারম্যান হলে স্কুলের নতুন চাল দিবো।",
+        "en": "Nani, if I'm chairman the school gets a new roof.",
+        "promise": "school",
+        "fx": {
+         "astha": 6
+        }
+       },
+       {
+        "bn": "নানি, আগে হিসাব দেখি, তারপর কথা দিবো।",
+        "en": "Nani, let me check the accounts before I promise.",
+        "fx": {
+         "astha": 1,
+         "sotota": 4
+        }
+       }
+      ]
+     }
+    },
+    {
+     "id": "c2_jele",
+     "kind": "talk",
+     "npc": "jele",
+     "at": [
+      -2,
+      14
+     ],
+     "text": {
+      "bn": "জেলে নিতাই দাদার কথা শোনো",
+      "en": "Hear fisherman Nitai Dada"
+     },
+     "dialog": {
+      "id": "c2_jele",
+      "lines": [
+       {
+        "s": "jele",
+        "bn": "দাদা, সেতুটা যেকোনো দিন পইড়া যাইবো। আমার নৌকা এখন সেতুর চেয়ে বেশি নিরাপদ!",
+        "en": "Dada, that bridge will fall any day. My boat is safer than the bridge now!",
+        "v": "c2_jele_0"
+       }
+      ],
+      "choices": [
+       {
+        "bn": "নতুন পাকা সেতু হবে, দাদা। কথা দিলাম।",
+        "en": "There will be a new concrete bridge, Dada. I promise.",
+        "promise": "bridge",
+        "fx": {
+         "astha": 6,
+         "sotota": -1
+        }
+       },
+       {
+        "bn": "সেতু বড় খরচ, দাদা। পারলে করবো, না পারলে সত্যি বলবো।",
+        "en": "A bridge is expensive, Dada. If I can, I will. If not, I'll tell you the truth.",
+        "fx": {
+         "astha": 2,
+         "sotota": 5
+        }
+       }
+      ]
+     },
+     "done": {
+      "note": "promises"
+     }
+    },
+    {
+     "id": "c2_ward1",
+     "kind": "talk",
+     "npc": "teacher",
+     "at": [
+      -146,
+      -146
+     ],
+     "text": {
+      "bn": "১ নম্বর ওয়ার্ডে মাস্টার সাহেবের বাড়ি যাও",
+      "en": "Visit the schoolteacher in Ward 1"
+     },
+     "dialog": {
+      "id": "c2_ward1",
+      "lines": [
+       {
+        "s": "teacher",
+        "bn": "রহিম, আমাদের ওয়ার্ডে নলকূপের পানিতে আর্সেনিক। মানুষ পুকুরের পানি খায়।",
+        "en": "Rahim, the tube-well water in our ward has arsenic. People drink pond water.",
+        "v": "c2_ward1_0"
+       }
+      ],
+      "choices": [
+       {
+        "bn": "স্যার, নিরাপদ গভীর নলকূপ বসাবো, কথা দিলাম।",
+        "en": "Sir, I promise safe deep tube-wells.",
+        "promise": "tubewell",
+        "fx": {
+         "astha": 5
+        }
+       },
+       {
+        "bn": "স্যার, পানি পরীক্ষা করাবো আগে, তারপর পরিকল্পনা।",
+        "en": "Sir, first we test the water, then we plan.",
+        "fx": {
+         "astha": 2,
+         "sotota": 4
+        }
+       }
+      ]
+     },
+     "done": {
+      "flags": [
+       "ward1Visit"
+      ],
+      "note": "arsenic"
+     }
+    },
+    {
+     "id": "c2_ward3",
+     "kind": "talk",
+     "npc": "villager",
+     "at": [
+      146,
+      -146
+     ],
+     "text": {
+      "bn": "নদীর ওপারে ৩ নম্বর ওয়ার্ডে ঘরে ঘরে যাও",
+      "en": "Go door to door in Ward 3, across the river"
+     },
+     "dialog": {
+      "id": "c2_ward3",
+      "lines": [
+       {
+        "s": "villager",
+        "bn": "নদীর এপারে কেউ আসে না, চেয়ারম্যানরা খালি ভোটের আগে নৌকায় আসে!",
+        "en": "Nobody comes to this side of the river. Chairmen only come by boat before elections!",
+        "v": "c2_ward3_0"
+       },
+       {
+        "s": "rahim",
+        "bn": "আমি হেঁটে আসছি, ভোটের পরেও হেঁটে আসবো।",
+        "en": "I came on foot, and I'll come on foot after the vote too.",
+        "v": "c2_ward3_1"
+       }
+      ]
+     },
+     "done": {
+      "flags": [
+       "ward3Visit"
+      ],
+      "fx": {
+       "astha": 3
+      }
+     }
+    },
+    {
+     "id": "c2_ward9",
+     "kind": "talk",
+     "npc": "boy",
+     "at": [
+      -146,
+      146
+     ],
+     "text": {
+      "bn": "নিজের ৯ নম্বর ওয়ার্ডে, ইসলামপুরের ছেলেদের সাথে কথা বলো",
+      "en": "Talk with the kids of Islampur, your own Ward 9"
+     },
+     "dialog": {
+      "id": "c2_ward9",
+      "lines": [
+       {
+        "s": "boy",
+        "bn": "চাচা, আমরা ভোট দিতে পারি না, কিন্তু আব্বারে বলতে পারি! ফুটবল দিবেন?",
+        "en": "Uncle, we can't vote, but we can tell our dads! Will you give us a football?",
+        "v": "c2_ward9_0"
+       },
+       {
+        "s": "rahim",
+        "bn": "ফুটবল দিবো, কিন্তু খেলায় আমাকে হারাতে হবে। স্কুল মাঠে দেখা হবে!",
+        "en": "You get a football, but you must beat me first. See you at the school field!",
+        "v": "c2_ward9_1"
+       }
+      ]
+     },
+     "done": {
+      "flags": [
+       "ward9Visit"
+      ],
+      "fx": {
+       "astha": 2
+      }
+     }
+    },
+    {
+     "id": "c2_live",
+     "kind": "minigame",
+     "game": "live",
+     "at": "chaDokan",
+     "as": "mitu",
+     "text": {
+      "bn": "মিতু হয়ে চায়ের দোকান থেকে লাইভ করো",
+      "en": "As Mitu, go live from the tea stall"
+     },
+     "done": {
+      "fx": {
+       "astha": 4
+      }
+     }
+    },
+    {
+     "id": "c2_posterfight",
+     "kind": "fight",
+     "at": [
+      1,
+      -75
+     ],
+     "enemies": 3,
+     "as": "sumon",
+     "text": {
+      "bn": "রাতে ৫ নম্বর ওয়ার্ডে পোস্টার ছেঁড়া থামাও",
+      "en": "At night, stop the poster-rippers in Ward 5"
+     },
+     "setup": {
+      "time": 21.5,
+      "fog": 0.4
+     },
+     "arrive": {
+      "id": "c2_bolta",
+      "lines": [
+       {
+        "s": "bolta",
+        "bn": "ছিঁড়, ছিঁড়! কালু ভাই কইছে রহিমের মুখ দেখলেই ছিঁড়তে।",
+        "en": "Rip it, rip it! Kalu bhai said rip Rahim's face wherever you see it.",
+        "v": "c2_bolta_0"
+       },
+       {
+        "s": "sumon",
+        "bn": "এই বল্টু! রাত দুপুরে কাগজ খাস নাকি?",
+        "en": "Hey Boltu! Eating paper at midnight?",
+        "v": "c2_bolta_1"
+       }
+      ]
+     },
+     "outro": {
+      "id": "c2_bolta_out",
+      "lines": [
+       {
+        "s": "sumon",
+        "bn": "পোস্টার ছিঁড়তে পারবি, মানুষের মন ছিঁড়তে পারবি না!",
+        "en": "You can rip posters, you can't rip people's hearts!",
+        "v": "c2_bolta_out_0"
+       }
+      ]
+     },
+     "done": {
+      "fx": {
+       "bhoy": 3,
+       "astha": 2
+      }
+     }
+    },
+    {
+     "id": "c2_botgach",
+     "kind": "talk",
+     "npc": "murobbi",
+     "at": [
+      -18,
+      38
+     ],
+     "as": "rahim",
+     "text": {
+      "bn": "বটতলায় মুরুব্বি চাচার পরামর্শ নাও",
+      "en": "Get Murobbi Chacha's advice under the banyan"
+     },
+     "setup": {
+      "time": 8.5,
+      "fog": 0.5
+     },
+     "dialog": {
+      "id": "c2_botgach",
+      "lines": [
+       {
+        "s": "murobbi",
+        "bn": "শুনলাম রাতে মারামারি হইছে। মনে রাখো, মাইকের আওয়াজ আর ঘুষির আওয়াজ, দুইটাই বেশি হইলে মানুষ বিরক্ত হয়।",
+        "en": "I hear there was a fight last night. Remember, too much loudspeaker or too many punches both annoy people.",
+        "v": "c2_botgach_0"
+       },
+       {
+        "s": "rahim",
+        "bn": "চাচা, ওরা শুরু করে।",
+        "en": "Chacha, they start it.",
+        "v": "c2_botgach_1"
+       },
+       {
+        "s": "murobbi",
+        "bn": "শুরু যে-ই করুক, শেষ করা শিখো বুদ্ধি দিয়া।",
+        "en": "Whoever starts it, learn to finish it with your head.",
+        "v": "c2_botgach_2"
+       }
+      ]
+     },
+     "done": {
+      "fx": {
+       "sotota": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "title": {
+    "bn": "প্রথম মারামারি",
+    "en": "The First Brawl"
+   },
+   "tagline": {
+    "bn": "হাটবারে ব্যানার নিয়ে লাঠালাঠি, তারপর থানা আর সালিশ।",
+    "en": "A banner fight on market day, then the police station and the salish."
+   },
+   "season": "boshonto",
+   "objectives": [
+    {
+     "id": "c3_bazar",
+     "kind": "goto",
+     "at": "bazar",
+     "r": 10,
+     "as": "rahim",
+     "text": {
+      "bn": "হাটবারে হাট-বাজারে যাও",
+      "en": "Go to the hat-bazar on market day"
+     },
+     "setup": {
+      "time": 10,
+      "rain": 0,
+      "fog": 0.05,
+      "crowd": "bazar",
+      "spawnAt": "chaDokan"
+     },
+     "arrive": {
+      "id": "c3_clash",
+      "lines": [
+       {
+        "s": "bolta",
+        "bn": "এই বাজারে কালু ভাইয়ের ব্যানার ছাড়া আর কিছু ঝুলবো না!",
+        "en": "Nothing hangs in this bazar except Kalu bhai's banner!",
+        "v": "c3_clash_0"
+       },
+       {
+        "s": "sumon",
+        "bn": "বাজার কারো বাপের না, বাজার সবার।",
+        "en": "The bazar belongs to nobody's father, it belongs to everyone.",
+        "v": "c3_clash_1"
+       },
+       {
+        "s": "bolta",
+        "bn": "তাইলে তোর বাপরেও ডাক, সে-ও দেখুক!",
+        "en": "Then call your father too, let him watch!",
+        "v": "c3_clash_2"
+       },
+       {
+        "s": "hashem",
+        "bn": "আরে আরে, আমার কেটলি! কেউ আমার কেটলির দিকে আসবা না!",
+        "en": "Hey, hey, my kettle! Nobody comes near my kettle!",
+        "v": "c3_clash_3"
+       }
+      ]
+     }
+    },
+    {
+     "id": "c3_fight",
+     "kind": "fight",
+     "at": "bazar",
+     "enemies": 6,
+     "allies": 3,
+     "as": "sumon",
+     "text": {
+      "bn": "হাট-বাজারের সংঘর্ষে টিকে থাকো, কালুর লোকদের হটাও",
+      "en": "Survive the bazar clash and drive Kalu's men back"
+     },
+     "done": {
+      "fx": {
+       "bhoy": 6,
+       "astha": -2,
+       "heat": 2
+      }
+     }
+    },
+    {
+     "id": "c3_escape",
+     "kind": "escape",
+     "to": "rahimHouse",
+     "time": 100,
+     "as": "sumon",
+     "text": {
+      "bn": "পুলিশ আসছে! ধরা না খেয়ে রহিমের বাড়ি পালাও",
+      "en": "Police! Escape to Rahim's house without getting caught"
+     },
+     "intro": {
+      "id": "c3_police",
+      "lines": [
+       {
+        "s": "oc",
+        "bn": "থামো! সবাই থামো! কে মারামারি শুরু করছে?",
+        "en": "Stop! Everybody stop! Who started this?",
+        "v": "c3_police_0"
+       },
+       {
+        "s": "bolta",
+        "bn": "স্যার, ওরা!",
+        "en": "Sir, them!",
+        "v": "c3_police_1"
+       },
+       {
+        "s": "sumon",
+        "bn": "স্যার, ওরা!",
+        "en": "Sir, them!",
+        "v": "c3_police_2"
+       },
+       {
+        "s": "oc",
+        "bn": "বাহ, দুই পক্ষই নির্দোষ। তাইলে দুই পক্ষই থানায়!",
+        "en": "Wonderful, both sides are innocent. Then both sides go to the station!",
+        "v": "c3_police_3"
+       }
+      ]
+     },
+     "done": {
+      "note": "police999"
+     }
+    },
+    {
+     "id": "c3_thana",
+     "kind": "talk",
+     "npc": "oc",
+     "at": [
+      26,
+      98
+     ],
+     "as": "rahim",
+     "text": {
+      "bn": "নাচোল থানায় গিয়ে সুমনের জামিনের ব্যবস্থা করো",
+      "en": "Go to Nachole thana and arrange Sumon's bail"
+     },
+     "setup": {
+      "time": 15
+     },
+     "dialog": {
+      "id": "c3_thana",
+      "lines": [
+       {
+        "s": "oc",
+        "bn": "আসেন, আসেন। নাচোল থানায় চা আছে, বিস্কুট আছে, খালি ন্যায়বিচারটা একটু স্লো।",
+        "en": "Come in, come in. Nachole thana has tea and biscuits, only justice is a little slow.",
+        "v": "c3_thana_0"
+       },
+       {
+        "s": "rahim",
+        "bn": "ওসি সাহেব, সুমন আর আমাদের ছেলেদের জামিন চাই।",
+        "en": "OC Saheb, I want bail for Sumon and our boys.",
+        "v": "c3_thana_1"
+       },
+       {
+        "s": "oc",
+        "bn": "জামিন তো আদালতের ব্যাপার। তবে খরচাপাতি দিলে কাগজ একটু দ্রুত দৌড়ায়।",
+        "en": "Bail is the court's business. But with some expenses, the paperwork runs a little faster.",
+        "v": "c3_thana_2"
+       }
+      ],
+      "choices": [
+       {
+        "bn": "খরচাপাতি মানে ঘুষ? দুঃখিত, আইনের পথেই যাবো।",
+        "en": "\"Expenses\" means a bribe? Sorry, we go the legal way.",
+        "fx": {
+         "sotota": 7,
+         "astha": 2
+        },
+        "flags": [
+         "legalBail"
+        ],
+        "reply": [
+         {
+          "s": "murobbi",
+          "bn": "আমি জামিনদার হবো, ওসি সাহেব। ছেলেটারে আমি চিনি।",
+          "en": "I'll stand guarantor, OC Saheb. I know the boy.",
+          "v": "c3_thana_c0_0"
+         },
+         {
+          "s": "oc",
+          "bn": "মুরুব্বি জামিনদার হইলে কাগজ রেডি। আমি এমনিতেই সৎ, খালি মাঝে মাঝে ভুইলা যাই।",
+          "en": "With Murobbi as guarantor, the papers are ready. I'm honest anyway, I just forget sometimes.",
+          "v": "c3_thana_c0_1"
+         }
+        ]
+       },
+       {
+        "bn": "নেন দশ হাজার। তাড়াতাড়ি ছাড়েন।",
+        "en": "Here, ten thousand. Release them quickly.",
+        "fx": {
+         "taka": -10000,
+         "sotota": -10
+        },
+        "flags": [
+         "paidSpeedMoney"
+        ],
+        "reply": [
+         {
+          "s": "oc",
+          "bn": "বাহ! আপনার মতো নাগরিক থাকলে দেশ... মানে থানা এগিয়ে যাবে।",
+          "en": "Wonderful! With citizens like you the country... I mean the station will progress.",
+          "v": "c3_thana_c1_0"
+         }
+        ]
+       }
+      ]
+     },
+     "done": {
+      "note": "bail",
+      "unlock": [
+       "oc"
+      ]
+     }
+    },
+    {
+     "id": "c3_salish",
+     "kind": "talk",
+     "npc": "murobbi",
+     "at": [
+      -18,
+      38
+     ],
+     "as": "rahim",
+     "text": {
+      "bn": "বটতলার সালিশে বসো",
+      "en": "Sit for the salish under the banyan tree"
+     },
+     "setup": {
+      "time": 17.2,
+      "crowd": "cha"
+     },
+     "dialog": {
+      "id": "c3_salish",
+      "lines": [
+       {
+        "s": "murobbi",
+        "bn": "আজকের সালিশ। হাশেমের দোকানের কেটলি ভাঙছে, তিনটা বেঞ্চ উল্টাইছে, আর দুই দলের মান সম্মান গেছে।",
+        "en": "Today's salish. Hashem's kettle broke, three benches flipped, and both sides lost their honour.",
+        "v": "c3_salish_0"
+       },
+       {
+        "s": "kalu",
+        "bn": "আমার লোক তো খালি ব্যানার ঠিক করতেছিলো।",
+        "en": "My men were only straightening a banner.",
+        "v": "c3_salish_1"
+       },
+       {
+        "s": "hashem",
+        "bn": "ব্যানার ঠিক করতে বেঞ্চ উল্টাইতে লাগে?",
+        "en": "You flip benches to straighten a banner?",
+        "v": "c3_salish_2"
+       },
+       {
+        "s": "murobbi",
+        "bn": "রহিম, তুমি কী বলো?",
+        "en": "Rahim, what do you say?",
+        "v": "c3_salish_3"
+       }
+      ],
+      "choices": [
+       {
+        "bn": "দুই পক্ষই ক্ষতিপূরণ দিবে। হাশেম মামার কেটলি আমি কিনে দিবো।",
+        "en": "Both sides pay damages. I'll buy Hashem Mama a new kettle.",
+        "fx": {
+         "astha": 8,
+         "sotota": 5,
+         "taka": -5000
+        },
+        "flags": [
+         "salishFair"
+        ],
+        "reply": [
+         {
+          "s": "hashem",
+          "bn": "নতুন কেটলি! এইবার চা খাইয়া সবার মাথা ঠান্ডা হইবো।",
+          "en": "A new kettle! Now the tea will cool everyone's heads.",
+          "v": "c3_salish_c0_0"
+         }
+        ]
+       },
+       {
+        "bn": "সব দোষ কালুর। ওকে জরিমানা করেন।",
+        "en": "It's all Kalu's fault. Fine him.",
+        "fx": {
+         "bhoy": 5,
+         "astha": -3
+        },
+        "reply": [
+         {
+          "s": "murobbi",
+          "bn": "এক হাতে তালি বাজে না, রহিম।",
+          "en": "One hand can't clap, Rahim.",
+          "v": "c3_salish_c1_0"
+         }
+        ]
+       },
+       {
+        "bn": "সালিশ লাগবে না, হাত-পা আছে, দেখে নিবো।",
+        "en": "No need for a salish, we have arms and legs, we'll settle it.",
+        "fx": {
+         "bhoy": 10,
+         "astha": -8,
+         "sotota": -4
+        },
+        "reply": [
+         {
+          "s": "murobbi",
+          "bn": "তাইলে তোমার আর কালুর মধ্যে পার্থক্য কী রইলো?",
+          "en": "Then what is the difference between you and Kalu?",
+          "v": "c3_salish_c2_0"
+         }
+        ]
+       }
+      ]
+     },
+     "done": {
+      "note": "gramAdalat"
+     }
+    },
+    {
+     "id": "c3_kalu",
+     "kind": "talk",
+     "npc": "bolta",
+     "at": [
+      146,
+      -58
+     ],
+     "as": "kalu",
+     "text": {
+      "bn": "কালু ভাই হয়ে নিজের বৈঠকখানায় চামচা বল্টুর সাথে ফন্দি আঁটো",
+      "en": "As Kalu Bhai, plot with your sidekick Boltu at your house"
+     },
+     "setup": {
+      "time": 20.5
+     },
+     "dialog": {
+      "id": "c3_kalu",
+      "lines": [
+       {
+        "s": "kalu",
+        "bn": "বল্টু, মারামারিতে কাম হয় নাই। এখন লাগবে আধুনিক অস্ত্র।",
+        "en": "Boltu, the fighting didn't work. Now we need modern weapons.",
+        "v": "c3_kalu_0"
+       },
+       {
+        "s": "bolta",
+        "bn": "বন্দুক, ভাই?",
+        "en": "A gun, bhai?",
+        "v": "c3_kalu_1"
+       },
+       {
+        "s": "kalu",
+        "bn": "না রে গাধা! ফেসবুক! ছড়াই দে, রহিম শহরে দশটা বাড়ি কিনছে।",
+        "en": "No, you donkey! Facebook! Spread it that Rahim bought ten houses in the city.",
+        "v": "c3_kalu_2"
+       },
+       {
+        "s": "bolta",
+        "bn": "ভাই, ছবি কই পামু?",
+        "en": "Bhai, where do I get a photo?",
+        "v": "c3_kalu_3"
+       },
+       {
+        "s": "kalu",
+        "bn": "এডিট কর! ক্যামেরা মিথ্যা বলে না, কিন্তু অ্যাপ বলে!",
+        "en": "Edit one! The camera doesn't lie, but the app does!",
+        "v": "c3_kalu_4"
+       }
+      ]
+     },
+     "done": {
+      "unlock": [
+       "kalu"
+      ],
+      "flags": [
+       "rumorStarted"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "title": {
+    "bn": "বড় সভা",
+    "en": "The Big Rally"
+   },
+   "tagline": {
+    "bn": "ঝুম বৃষ্টিতে মিছিল, মঞ্চে ভাষণ, আর ফেসবুকে গুজব।",
+    "en": "A procession in pouring rain, a speech on stage and a Facebook rumour."
+   },
+   "season": "borsha",
+   "objectives": [
+    {
+     "id": "c4_rumor",
+     "kind": "talk",
+     "npc": "mitu",
+     "at": [
+      -122,
+      124
+     ],
+     "as": "rahim",
+     "text": {
+      "bn": "মিতুর কাছে খারাপ খবর শোনো",
+      "en": "Hear the bad news from Mitu"
+     },
+     "setup": {
+      "time": 9,
+      "rain": 0.55,
+      "fog": 0.3,
+      "crowd": "none",
+      "spawnAt": [
+       -126,
+       128
+      ]
+     },
+     "dialog": {
+      "id": "c4_rumor",
+      "lines": [
+       {
+        "s": "mitu",
+        "bn": "ভাইয়া, সর্বনাশ! ফেসবুকে ছড়াইছে তুমি নাকি শহরে দশটা বাড়ি কিনছো! পাঁচ হাজার শেয়ার!",
+        "en": "Bhaiya, disaster! Facebook says you bought ten houses in the city! Five thousand shares!",
+        "v": "c4_rumor_0"
+       },
+       {
+        "s": "rahim",
+        "bn": "দশটা? আমার তো একটা মেসের সিটও নিজের ছিলো না!",
+        "en": "Ten? I didn't even own one bed in a mess!",
+        "v": "c4_rumor_1"
+       },
+       {
+        "s": "mitu",
+        "bn": "আমি গুজব ধরবো। যারা ছড়াইছে তাদের সাথে কথা বলবো, প্রমাণ দেখাবো।",
+        "en": "I'll catch the rumour. I'll talk to the people spreading it and show them proof.",
+        "v": "c4_rumor_2"
+       }
+      ]
+     }
+    },
+    {
+     "id": "c4_hunt",
+     "kind": "interact",
+     "what": "rumor",
+     "spots": "rumors",
+     "as": "mitu",
+     "text": {
+      "bn": "মিতু হয়ে তিনজন গুজব ছড়ানো লোককে খুঁজে বের করো, সত্য দেখাও",
+      "en": "As Mitu, find the three rumour-spreaders and show them the facts"
+     },
+     "done": {
+      "flags": [
+       "rumorDebunked"
+      ],
+      "fx": {
+       "astha": 6,
+       "sotota": 2
+      },
+      "note": "misinformation"
+     }
+    },
+    {
+     "id": "c4_live",
+     "kind": "minigame",
+     "game": "live",
+     "at": "upOffice",
+     "as": "mitu",
+     "hard": true,
+     "text": {
+      "bn": "ইউপি অফিসের সামনে থেকে সত্যটা লাইভে বলো",
+      "en": "Tell the truth live from outside the UP office"
+     },
+     "done": {
+      "fx": {
+       "astha": 4
+      }
+     }
+    },
+    {
+     "id": "c4_michil1",
+     "kind": "follow",
+     "route": [
+      [
+       4,
+       0
+      ],
+      [
+       30,
+       0
+      ],
+      [
+       44,
+       0
+      ]
+     ],
+     "radius": 13,
+     "as": "rahim",
+     "text": {
+      "bn": "বৃষ্টির মিছিলে পতাকাওয়ালার কাছাকাছি থাকো",
+      "en": "Stay close to the flag-bearer in the rain procession"
+     },
+     "setup": {
+      "time": 15.5,
+      "rain": 1,
+      "fog": 0.45,
+      "crowd": "michil"
+     },
+     "intro": {
+      "id": "c4_michil",
+      "lines": [
+       {
+        "s": "sumon",
+        "bn": "বৃষ্টি তো কী হইছে! আমরা ভিজবো, কিন্তু মিছিল থামবো না!",
+        "en": "So what if it rains! We'll get wet, but the procession won't stop!",
+        "v": "c4_michil_0"
+       },
+       {
+        "s": "rahim",
+        "bn": "সবাই একসাথে থাকো। কেউ পিছলে পড়লে তুলে নিও।",
+        "en": "Everyone stay together. If someone slips, pick them up.",
+        "v": "c4_michil_1"
+       }
+      ]
+     }
+    },
+    {
+     "id": "c4_ambush",
+     "kind": "fight",
+     "at": [
+      46,
+      0
+     ],
+     "enemies": 3,
+     "allies": 2,
+     "as": "sumon",
+     "text": {
+      "bn": "সেতুর মুখে কালুর লোকেরা পথ আটকেছে! সুমন হয়ে পথ খোলো",
+      "en": "Kalu's men block the bridge! As Sumon, clear the way"
+     },
+     "arrive": {
+      "id": "c4_ambush",
+      "lines": [
+       {
+        "s": "bolta",
+        "bn": "এই সেতু আজকে বন্ধ! মেরামতের কাজ চলতেছে!",
+        "en": "This bridge is closed today! Repairs in progress!",
+        "v": "c4_ambush_0"
+       },
+       {
+        "s": "sumon",
+        "bn": "মেরামত? তোদের হাতে তো ছাতা ছাড়া কিছু নাই!",
+        "en": "Repairs? You've got nothing but umbrellas!",
+        "v": "c4_ambush_1"
+       }
+      ]
+     },
+     "done": {
+      "fx": {
+       "bhoy": 3
+      }
+     }
+    },
+    {
+     "id": "c4_michil2",
+     "kind": "follow",
+     "route": [
+      [
+       62,
+       0
+      ],
+      [
+       80,
+       0
+      ],
+      [
+       110,
+       10
+      ],
+      [
+       122,
+       30
+      ]
+     ],
+     "radius": 13,
+     "as": "rahim",
+     "text": {
+      "bn": "মিছিল নিয়ে সেতু পার হয়ে বড় মাঠে চলো",
+      "en": "Lead the procession across the bridge to the Boro Math"
+     },
+     "done": {
+      "fx": {
+       "astha": 4
+      }
+     }
+    },
+    {
+     "id": "c4_speech",
+     "kind": "minigame",
+     "game": "speech",
+     "at": "stage",
+     "as": "rahim",
+     "text": {
+      "bn": "মঞ্চে উঠে ভাষণ দাও",
+      "en": "Take the stage and give your speech"
+     },
+     "setup": {
+      "rain": 0.35,
+      "crowd": "rally",
+      "time": 17.4
+     },
+     "done": {
+      "note": "rally"
+     }
+    },
+    {
+     "id": "c4_after",
+     "kind": "cutscene",
+     "at": "boroMath",
+     "text": {
+      "bn": "সভা শেষ",
+      "en": "The rally ends"
+     },
+     "dialog": {
+      "id": "c4_after",
+      "lines": [
+       {
+        "s": "villager",
+        "bn": "রহিম ভাই এক কথার মানুষ! ভিজা গায়েও ভাষণ শুকনা খটখটে!",
+        "en": "Rahim bhai is a man of his word! Wet clothes, but a bone-dry speech!",
+        "v": "c4_after_0"
+       },
+       {
+        "s": "kalu",
+        "bn": "হ্যালো বল্টু? মাঠে মানুষ কত? কী? আমাদের সভার চেয়ে বেশি? মাইক বন্ধ কর, শুনতে চাই না!",
+        "en": "Hello Boltu? How big is the crowd? What? Bigger than ours? Switch off the speaker, I don't want to hear it!",
+        "v": "c4_after_1"
+       },
+       {
+        "s": "murobbi",
+        "bn": "মানুষ আসে বৃষ্টি মাথায় নিয়া, তাদের আশা মাথায় রাইখো, রহিম।",
+        "en": "People came with rain on their heads. Keep their hopes on yours, Rahim.",
+        "v": "c4_after_2"
+       }
+      ]
+     },
+     "done": {
+      "time": 7
+     }
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "title": {
+    "bn": "ভোটের দিন",
+    "en": "Election Day"
+   },
+   "tagline": {
+    "bn": "কেন্দ্রে লাইন, ব্যালট পাহারা, ফলাফল আর বিজয় মিছিল।",
+    "en": "Queues at the centre, guarding the ballots, the result and the victory march."
+   },
+   "season": "shorat",
+   "objectives": [
+    {
+     "id": "c5_kendro",
+     "kind": "goto",
+     "at": "kendroLine",
+     "r": 10,
+     "as": "rahim",
+     "text": {
+      "bn": "স্কুলের ভোটকেন্দ্রে যাও",
+      "en": "Go to the polling centre at the school"
+     },
+     "setup": {
+      "time": 7.2,
+      "rain": 0,
+      "fog": 0.1,
+      "crowd": "kendro",
+      "spawnAt": [
+       -42,
+       -18
+      ]
+     },
+     "intro": {
+      "id": "c5_morning",
+      "lines": [
+       {
+        "s": "mitu",
+        "bn": "ভাইয়া, আজকে ভোট! ভোটকক্ষে ছবি তোলা নিষেধ, তাই আজ আমার লাইভ বন্ধ।",
+        "en": "Bhaiya, it's voting day! No photos inside the booth, so no livestream from me today.",
+        "v": "c5_morning_0"
+       },
+       {
+        "s": "rahim",
+        "bn": "বাহ, আমার বোন আইন মানে! চলো, কেন্দ্রে যাই।",
+        "en": "My sister follows the law! Let's go to the centre.",
+        "v": "c5_morning_1"
+       }
+      ]
+     },
+     "done": {
+      "note": "secretBallot"
+     }
+    },
+    {
+     "id": "c5_line",
+     "kind": "minigame",
+     "game": "line",
+     "at": "kendroLine",
+     "as": "rahim",
+     "text": {
+      "bn": "বয়স্ক ভোটারদের লাইনে পৌঁছে দাও, লাইন ভাঙা ঠেকাও",
+      "en": "Help elderly voters into the queue and stop line-cutters"
+     },
+     "done": {
+      "flags": [
+       "lineHelped"
+      ],
+      "fx": {
+       "astha": 6
+      }
+     }
+    },
+    {
+     "id": "c5_presiding",
+     "kind": "talk",
+     "npc": "presiding",
+     "at": [
+      -72,
+      -88
+     ],
+     "as": "rahim",
+     "text": {
+      "bn": "প্রিসাইডিং অফিসারের সাথে কথা বলো",
+      "en": "Speak with the presiding officer"
+     },
+     "dialog": {
+      "id": "c5_presiding",
+      "lines": [
+       {
+        "s": "presiding",
+        "bn": "প্রার্থী সাহেব, আপনার পোলিং এজেন্ট ভিতরে থাকবেন, আপনি বাইরে। ব্যালট গোপন, কেউ উঁকি দিবে না।",
+        "en": "Candidate, your polling agent stays inside, you stay outside. The ballot is secret, nobody peeks.",
+        "v": "c5_presiding_0"
+       },
+       {
+        "s": "rahim",
+        "bn": "ঠিক আছে স্যার। নিয়মই আমার এজেন্ট।",
+        "en": "Of course, sir. The rules are my agent.",
+        "v": "c5_presiding_1"
+       },
+       {
+        "s": "presiding",
+        "bn": "শুনলাম কিছু লোক ব্যালট বাক্সের দিকে নজর দিতেছে। ওসি সাহেবকে খবর দিছি।",
+        "en": "I hear some people are eyeing the ballot boxes. I've informed the OC.",
+        "v": "c5_presiding_2"
+       }
+      ]
+     }
+    },
+    {
+     "id": "c5_guard",
+     "kind": "minigame",
+     "game": "ballot",
+     "at": "ballotRoom",
+     "as": "oc",
+     "text": {
+      "bn": "ওসি সাহেব হয়ে ব্যালট বাক্স পাহারা দাও, দখলবাজদের ঠেকাও",
+      "en": "As OC Saheb, guard the ballot box and stop the grabbers"
+     },
+     "intro": {
+      "id": "c5_oc",
+      "lines": [
+       {
+        "s": "oc",
+        "bn": "আজকে আমি নিরপেক্ষ। একদম মাপা নিরপেক্ষ। দুই পক্ষরেই সমান ধাক্কা!",
+        "en": "Today I'm neutral. Precisely measured neutral. Equal shoves for both sides!",
+        "v": "c5_oc_0"
+       }
+      ]
+     },
+     "done": {
+      "flags": [
+       "ballotGuarded"
+      ],
+      "fx": {
+       "astha": 3
+      },
+      "note": "electoralOffence"
+     }
+    },
+    {
+     "id": "c5_count",
+     "kind": "minigame",
+     "game": "count",
+     "at": "ballotRoom",
+     "as": "rahim",
+     "text": {
+      "bn": "গণনা দেখো, ফলাফলের অপেক্ষা",
+      "en": "Watch the count and await the result"
+     },
+     "setup": {
+      "time": 18.5
+     }
+    },
+    {
+     "id": "c5_recount_guard",
+     "kind": "minigame",
+     "game": "ballot",
+     "at": "ballotRoom",
+     "as": "oc",
+     "hard": true,
+     "when": "needRecount",
+     "text": {
+      "bn": "পুনর্গণনা! ভুয়া ব্যালট ঢোকানো ঠেকাও",
+      "en": "Recount! Stop them from stuffing fake ballots"
+     }
+    },
+    {
+     "id": "c5_recount",
+     "kind": "minigame",
+     "game": "count",
+     "at": "ballotRoom",
+     "as": "rahim",
+     "when": "needRecount",
+     "text": {
+      "bn": "পুনর্গণনার ফলাফল দেখো",
+      "en": "Watch the recount result"
+     }
+    },
+    {
+     "id": "c5_bijoy",
+     "kind": "drive",
+     "vehicle": "van",
+     "start": [
+      -48,
+      -40
+     ],
+     "music": "song",
+     "route": [
+      [
+       -42,
+       -14
+      ],
+      [
+       4,
+       0
+      ],
+      [
+       24,
+       30
+      ],
+      [
+       4,
+       0
+      ],
+      [
+       62,
+       0
+      ],
+      [
+       120,
+       12
+      ],
+      [
+       124,
+       34
+      ]
+     ],
+     "text": {
+      "bn": "বিজয় মিছিল! ভ্যানে সমর্থকদের নিয়ে গ্রাম ঘোরো",
+      "en": "Victory march! Drive the van with your supporters around the village"
+     },
+     "setup": {
+      "time": 19.2,
+      "crowd": "michil"
+     },
+     "done": {
+      "fx": {
+       "astha": 3
+      },
+      "note": "graciousWinner"
+     }
+    },
+    {
+     "id": "c5_concede",
+     "kind": "cutscene",
+     "at": "boroMath",
+     "text": {
+      "bn": "কালুর প্রতিক্রিয়া",
+      "en": "Kalu reacts"
+     },
+     "dialog": {
+      "id": "c5_concede",
+      "lines": [
+       {
+        "s": "kalu",
+        "bn": "আমি হারি নাই। খালি জিতি নাই। এই দুইটা আলাদা জিনিস!",
+        "en": "I didn't lose. I just didn't win. Those are two different things!",
+        "v": "c5_concede_0"
+       },
+       {
+        "s": "rahim",
+        "bn": "কালু ভাই, আসেন একসাথে গ্রামের কাজ করি।",
+        "en": "Kalu bhai, come, let's work for the village together.",
+        "v": "c5_concede_1"
+       },
+       {
+        "s": "kalu",
+        "bn": "রাগ করলা? না না, আমি রাগ করি নাই। আমি খালি... হিসাব রাখতেছি।",
+        "en": "Are you angry? No, no, I'm not angry. I'm just... keeping count.",
+        "v": "c5_concede_2"
+       }
+      ]
+     },
+     "done": {
+      "time": 9
+     }
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "title": {
+    "bn": "চেয়ারম্যান",
+    "en": "Chairman"
+   },
+   "tagline": {
+    "bn": "বাজেট, ঠিকাদারের খাম, বন্যা, আর সেতু বানানো।",
+    "en": "The budget, the contractor's envelope, the flood and building the bridge."
+   },
+   "season": "borsha",
+   "objectives": [
+    {
+     "id": "c6_oath",
+     "kind": "goto",
+     "at": [
+      -42,
+      -18
+     ],
+     "r": 7,
+     "as": "rahim",
+     "text": {
+      "bn": "ইউপি অফিসে শপথ নিতে যাও",
+      "en": "Go to the UP office to take the oath"
+     },
+     "setup": {
+      "time": 10,
+      "rain": 0.2,
+      "fog": 0.2,
+      "crowd": "cha",
+      "spawnAt": [
+       -30,
+       -6
+      ]
+     },
+     "arrive": {
+      "id": "c6_oath",
+      "lines": [
+       {
+        "s": "kerani",
+        "bn": "চেয়ারম্যান সাহেব, আপনার চেয়ার। ঘুরানো চেয়ার, তবে ঘুরতে ঘুরতে মাথা ঘুরাইবেন না।",
+        "en": "Chairman Saheb, your chair. It swivels, but don't let it go to your head.",
+        "v": "c6_oath_0"
+       },
+       {
+        "s": "rahim",
+        "bn": "চেয়ারটা মানুষের, আমি শুধু বসছি পাঁচ বছরের জন্য।",
+        "en": "The chair belongs to the people, I just sit in it for five years.",
+        "v": "c6_oath_1"
+       }
+      ]
+     },
+     "done": {
+      "note": "upDuties"
+     }
+    },
+    {
+     "id": "c6_budget",
+     "kind": "minigame",
+     "game": "budget",
+     "at": [
+      -42,
+      -20
+     ],
+     "as": "rahim",
+     "text": {
+      "bn": "ইউনিয়নের এক কোটি টাকার বাজেট ভাগ করো",
+      "en": "Allocate the union's one-crore-taka budget"
+     },
+     "done": {
+      "note": "openBudget"
+     }
+    },
+    {
+     "id": "c6_contractor",
+     "kind": "talk",
+     "npc": "contractor",
+     "at": [
+      -36,
+      -20
+     ],
+     "as": "rahim",
+     "text": {
+      "bn": "ঠিকাদার মজনু সাহেব দেখা করতে এসেছেন",
+      "en": "Contractor Mojnu Saheb has come to see you"
+     },
+     "dialog": {
+      "id": "c6_contractor",
+      "lines": [
+       {
+        "s": "contractor",
+        "bn": "চেয়ারম্যান সাহেব, মিষ্টি আনছি। মিষ্টির নিচে একটু খাম আছে, পাঁচ লাখ। সেতুর কাজটা আমারে দেন।",
+        "en": "Chairman Saheb, I brought sweets. There's a small envelope under the sweets, five lakh. Give me the bridge job.",
+        "v": "c6_contractor_0"
+       },
+       {
+        "s": "contractor",
+        "bn": "রড একটু কম দিবো, সিমেন্ট একটু পাতলা, কেউ টের পাইবো না। সেতু তো পানির নিচেই থাকে!",
+        "en": "A little less steel, a little thinner cement, nobody will notice. A bridge mostly sits under water anyway!",
+        "v": "c6_contractor_1"
+       }
+      ],
+      "choices": [
+       {
+        "bn": "খামটা রাখেন... আচ্ছা দেন, কাউকে বলবেন না।",
+        "en": "Keep the... fine, give it. Tell nobody.",
+        "fx": {
+         "taka": 500000,
+         "sotota": -22,
+         "astha": -2
+        },
+        "flags": [
+         "tookBribe"
+        ],
+        "reply": [
+         {
+          "s": "contractor",
+          "bn": "আপনি বুদ্ধিমান মানুষ! সেতু হবে, একটু নাচবে, কিন্তু হবে!",
+          "en": "You're a smart man! The bridge will happen, it will dance a little, but it will happen!",
+          "v": "c6_contractor_c0_0"
+         }
+        ]
+       },
+       {
+        "bn": "মিষ্টি ফেরত নেন, খামও। টেন্ডার হবে খোলাখুলি।",
+        "en": "Take back the sweets and the envelope. The tender will be open.",
+        "fx": {
+         "sotota": 10,
+         "astha": 3
+        },
+        "flags": [
+         "refusedBribe"
+        ],
+        "reply": [
+         {
+          "s": "contractor",
+          "bn": "মিষ্টিও ফেরত? আপনি তো চেয়ারম্যান না, আপনি পরীক্ষার হলের গার্ড!",
+          "en": "Even the sweets? You're not a chairman, you're an exam hall invigilator!",
+          "v": "c6_contractor_c1_0"
+         }
+        ]
+       },
+       {
+        "bn": "আপনার কথাগুলো মোবাইলে রেকর্ড হইছে। দুদকে পাঠাচ্ছি।",
+        "en": "Your words were recorded on my phone. I'm sending them to the ACC.",
+        "fx": {
+         "sotota": 14,
+         "astha": 4,
+         "bhoy": 4
+        },
+        "flags": [
+         "refusedBribe",
+         "reportedContractor"
+        ],
+        "reply": [
+         {
+          "s": "contractor",
+          "bn": "রেকর্ড? আমি তো খালি মিষ্টির কথা কইছিলাম! মিষ্টি... মিষ্টি খুব ভালো জিনিস!",
+          "en": "Recorded? I was only talking about sweets! Sweets... sweets are lovely things!",
+          "v": "c6_contractor_c2_0"
+         }
+        ]
+       }
+      ]
+     },
+     "done": {
+      "note": "corruption"
+     }
+    },
+    {
+     "id": "c6_flood",
+     "kind": "talk",
+     "npc": "murobbi",
+     "at": [
+      -70,
+      -78
+     ],
+     "as": "rahim",
+     "text": {
+      "bn": "বন্যা! স্কুলের আশ্রয়কেন্দ্রে মুরুব্বি চাচার কাছে যাও",
+      "en": "Flood! Go to Murobbi Chacha at the school shelter"
+     },
+     "setup": {
+      "time": 8,
+      "rain": 1,
+      "fog": 0.55,
+      "flood": 1,
+      "crowd": "none",
+      "spawnAt": [
+       -56,
+       -40
+      ]
+     },
+     "dialog": {
+      "id": "c6_flood",
+      "lines": [
+       {
+        "s": "murobbi",
+        "bn": "রহিম, নদী ঘরে ঢুকছে। নিচু ওয়ার্ডগুলাতে মানুষ চালের উপর বইসা আছে।",
+        "en": "Rahim, the river is in the houses. In the low wards people are sitting on their roofs.",
+        "v": "c6_flood_0"
+       },
+       {
+        "s": "rahim",
+        "bn": "ত্রাণের বস্তা ভ্যানে তুলেন। আমি নিজে যাবো।",
+        "en": "Load the relief sacks onto the van. I'm going myself.",
+        "v": "c6_flood_1"
+       },
+       {
+        "s": "murobbi",
+        "bn": "আর আমার ছাগল বাহাদুররেও খুঁইজা পাইতেছি না!",
+        "en": "And I can't find my goat Bahadur either!",
+        "v": "c6_flood_2"
+       }
+      ]
+     },
+     "done": {
+      "note": "flood"
+     }
+    },
+    {
+     "id": "c6_relief",
+     "kind": "interact",
+     "what": "relief",
+     "spots": "relief",
+     "timeLimit": 330,
+     "as": "rahim",
+     "text": {
+      "bn": "সময় শেষ হওয়ার আগে পাঁচ ওয়ার্ডে ত্রাণ পৌঁছে দাও (ভ্যান নাও)",
+      "en": "Deliver relief to five wards before time runs out (take the van)"
+     },
+     "done": {
+      "fx": {
+       "astha": 8,
+       "sotota": 3
+      }
+     }
+    },
+    {
+     "id": "c6_goat",
+     "kind": "interact",
+     "what": "goat",
+     "spots": [
+      [
+       -96,
+       30
+      ]
+     ],
+     "as": "murobbi",
+     "text": {
+      "bn": "মুরুব্বি চাচা হয়ে পুকুরপাড়ে আটকে পড়া ছাগল বাহাদুরকে উদ্ধার করো",
+      "en": "As Murobbi Chacha, rescue Bahadur the goat by the pond"
+     },
+     "done": {
+      "fx": {
+       "astha": 3
+      }
+     }
+    },
+    {
+     "id": "c6_build",
+     "kind": "interact",
+     "what": "inaugurate",
+     "spots": "projects",
+     "as": "rahim",
+     "text": {
+      "bn": "বন্যা নেমেছে। নতুন প্রকল্পগুলো উদ্বোধন করো",
+      "en": "The flood is gone. Inaugurate the new projects"
+     },
+     "setup": {
+      "time": 10,
+      "rain": 0,
+      "fog": 0.1,
+      "flood": 0,
+      "season": "shorat"
+     },
+     "done": {
+      "note": "publicWorks"
+     }
+    },
+    {
+     "id": "c6_visit",
+     "kind": "interact",
+     "what": "visit",
+     "spots": "visit",
+     "as": "rahim",
+     "text": {
+      "bn": "নিজের গ্রাম ইসলামপুরে যাও: মুরুব্বির সাথে কোলাকুলি, কৃষকের সাথে হাত মেলাও, বাচ্চাদের চকলেট দাও",
+      "en": "Visit your village, Islampur: embrace the elder, shake hands with the farmer, give the children chocolate"
+     },
+     "done": {
+      "fx": {
+       "astha": 4
+      },
+      "flags": [
+       "homeVisit"
+      ]
+     }
+    },
+    {
+     "id": "c6_promises",
+     "kind": "talk",
+     "npc": "krishok",
+     "at": [
+      0,
+      10
+     ],
+     "as": "rahim",
+     "text": {
+      "bn": "চায়ের দোকানে মানুষ তোমার প্রতিশ্রুতি মনে করিয়ে দিচ্ছে",
+      "en": "At the tea stall, people remind you of your promises"
+     },
+     "setup": {
+      "crowd": "cha"
+     },
+     "dialog": {
+      "id": "c6_promises",
+      "lines": [
+       {
+        "s": "krishok",
+        "bn": "চেয়ারম্যান সাহেব, ভোটের আগে যা কইছিলেন, সব মনে আছে তো?",
+        "en": "Chairman Saheb, you remember everything you said before the vote, right?",
+        "v": "c6_promises_0"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "title": {
+    "bn": "শেষ বিচার",
+    "en": "The Final Judgment"
+   },
+   "tagline": {
+    "bn": "দুদকের তদন্ত। সৎ চেয়ারম্যান, টাকা মারা চেয়ারম্যান, নাকি জেল?",
+    "en": "The anti-corruption probe. Honest chairman, money-grabbing chairman, or jail?"
+   },
+   "season": "hemonto",
+   "objectives": [
+    {
+     "id": "c7_dudok",
+     "kind": "cutscene",
+     "at": [
+      -40,
+      -18
+     ],
+     "as": "rahim",
+     "text": {
+      "bn": "দুদকের তদন্ত দল এসেছে",
+      "en": "The anti-corruption team has arrived"
+     },
+     "setup": {
+      "time": 11,
+      "rain": 0,
+      "fog": 0.15,
+      "flood": 0,
+      "crowd": "cha",
+      "spawnAt": [
+       -34,
+       -10
+      ]
+     },
+     "dialog": {
+      "id": "c7_dudok",
+      "lines": [
+       {
+        "s": "dudok",
+        "bn": "দুর্নীতি দমন কমিশন থেকে এসেছি। ৪ নং নিজামপুর ইউনিয়নের প্রকল্পের সব হিসাব দেখবো।",
+        "en": "We are from the Anti-Corruption Commission. We will inspect every account of No. 4 Nijampur Union's projects.",
+        "v": "c7_dudok_0"
+       },
+       {
+        "s": "rahim",
+        "bn": "স্বাগতম। ফাইল, রশিদ, সব খোলা।",
+        "en": "Welcome. Files, receipts, all open.",
+        "v": "c7_dudok_1"
+       },
+       {
+        "s": "dudok",
+        "bn": "সবাই তাই বলে, চেয়ারম্যান সাহেব। তারপর আলমারির চাবি হারায়।",
+        "en": "Everyone says that, Chairman Saheb. Then the cupboard key goes missing.",
+        "v": "c7_dudok_2"
+       }
+      ]
+     },
+     "done": {
+      "note": "acc"
+     }
+    },
+    {
+     "id": "c7_conscience",
+     "kind": "talk",
+     "npc": "sumon",
+     "at": [
+      -30,
+      -14
+     ],
+     "as": "rahim",
+     "when": "tookBribe",
+     "text": {
+      "bn": "সুমন গোপনে কথা বলতে চায়",
+      "en": "Sumon wants a private word"
+     },
+     "dialog": {
+      "id": "c7_conscience",
+      "lines": [
+       {
+        "s": "sumon",
+        "bn": "ভাই, ঠিকাদারের খামটা... দুদক জানলে সব শেষ।",
+        "en": "Bhai, the contractor's envelope... if the ACC finds out, it's over.",
+        "v": "c7_conscience_0"
+       },
+       {
+        "s": "sumon",
+        "bn": "আমি মারামারি করি, কিন্তু চুরি করি না। আপনে কী করবেন?",
+        "en": "I fight, but I don't steal. What will you do?",
+        "v": "c7_conscience_1"
+       }
+      ],
+      "choices": [
+       {
+        "bn": "টাকা ফেরত দিবো, দুদকের কাছে সব স্বীকার করবো।",
+        "en": "I'll return the money and confess everything to the ACC.",
+        "fx": {
+         "taka": -500000,
+         "sotota": 28,
+         "astha": 4
+        },
+        "flags": [
+         "returnedBribe"
+        ],
+        "reply": [
+         {
+          "s": "sumon",
+          "bn": "এইটাই আমার রহিম ভাই!",
+          "en": "That's my Rahim bhai!",
+          "v": "c7_conscience_c0_0"
+         }
+        ]
+       },
+       {
+        "bn": "রাতে অফিসে গিয়ে কাগজগুলো সরিয়ে ফেলবো।",
+        "en": "I'll go to the office tonight and remove the papers.",
+        "fx": {
+         "sotota": -8
+        },
+        "flags": [
+         "planHide"
+        ],
+        "reply": [
+         {
+          "s": "sumon",
+          "bn": "ভাই... আমি পাহারা দিবো না। আপনে একাই যান।",
+          "en": "Bhai... I won't stand guard. You go alone.",
+          "v": "c7_conscience_c1_0"
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "id": "c7_stealth",
+     "kind": "minigame",
+     "game": "stealth",
+     "at": [
+      -42,
+      -24
+     ],
+     "as": "rahim",
+     "when": "planHide",
+     "text": {
+      "bn": "রাতে ইউপি অফিস থেকে ফাইল সরাও, তদন্তকারীর টর্চ এড়িয়ে",
+      "en": "At night, take the files from the UP office without getting caught in the torchlight"
+     },
+     "setup": {
+      "time": 23.2,
+      "fog": 0.3
+     }
+    },
+    {
+     "id": "c7_receipts",
+     "kind": "interact",
+     "what": "receipt",
+     "spots": [
+      [
+       -46,
+       -26
+      ],
+      [
+       40,
+       -6
+      ],
+      [
+       30,
+       38
+      ]
+     ],
+     "as": "mitu",
+     "when": "!tookBribe|returnedBribe",
+     "text": {
+      "bn": "মিতু হয়ে প্রকল্পের রশিদ জোগাড় করে দুদককে দাও",
+      "en": "As Mitu, collect the project receipts for the ACC"
+     },
+     "done": {
+      "flags": [
+       "evidenceGiven"
+      ],
+      "fx": {
+       "sotota": 6,
+       "astha": 3
+      }
+     }
+    },
+    {
+     "id": "c7_ambush",
+     "kind": "fight",
+     "at": [
+      40,
+      0
+     ],
+     "enemies": 3,
+     "boss": true,
+     "allies": 1,
+     "as": "sumon",
+     "text": {
+      "bn": "সেতুতে কালু ভাইয়ের শেষ হামলা! সুমন হয়ে কালুকে থামাও",
+      "en": "Kalu's last ambush on the bridge! As Sumon, stop Kalu"
+     },
+     "setup": {
+      "time": 16.8
+     },
+     "arrive": {
+      "id": "c7_kalu",
+      "lines": [
+       {
+        "s": "kalu",
+        "bn": "চেয়ারম্যান হইছস, এখন দুদকের সামনে নাচবি! তার আগে আমার সাথে একটু নাচ!",
+        "en": "You became chairman, now you'll dance for the ACC! But first, a little dance with me!",
+        "v": "c7_kalu_0"
+       },
+       {
+        "s": "sumon",
+        "bn": "কালু ভাই, নাচ জানি না, খালি লাঠি ঘুরাইতে জানি।",
+        "en": "Kalu bhai, I can't dance, I can only spin a lathi.",
+        "v": "c7_kalu_1"
+       }
+      ]
+     },
+     "outro": {
+      "id": "c7_kalu_out",
+      "lines": [
+       {
+        "s": "kalu",
+        "bn": "রাগ করলা? আচ্ছা, আজ প্রথমবার মাফ কইরা দিলাম... মানে, আমারে মাফ কইরা দাও!",
+        "en": "Angry? Fine, I'll forgive you this first time... I mean, please forgive me!",
+        "v": "c7_kalu_out_0"
+       },
+       {
+        "s": "oc",
+        "bn": "কালু সাহেব, সেতুতে মারামারি আর দুদকের তদন্তে বাধা। চলেন, থানার চা খাইবেন।",
+        "en": "Mr Kalu, fighting on the bridge and obstructing the ACC. Come, have some station tea.",
+        "v": "c7_kalu_out_1"
+       }
+      ]
+     },
+     "done": {
+      "flags": [
+       "kaluArrested"
+      ]
+     }
+    },
+    {
+     "id": "c7_verdict",
+     "kind": "cutscene",
+     "at": [
+      -40,
+      -16
+     ],
+     "as": "rahim",
+     "text": {
+      "bn": "দুদকের রায় শোনো",
+      "en": "Hear the ACC verdict"
+     },
+     "setup": {
+      "time": 17.4,
+      "crowd": "cha"
+     },
+     "dialog": {
+      "id": "c7_verdict",
+      "lines": [
+       {
+        "s": "dudok",
+        "bn": "তদন্ত শেষ। সব হিসাব, সব সাক্ষী, সব রশিদ দেখা হইছে।",
+        "en": "The investigation is complete. Every account, witness and receipt has been examined.",
+        "v": "c7_verdict_0"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "endings": {
+  "soth": [
+   {
+    "s": "dudok",
+    "bn": "হিসাব পরিষ্কার। নিজামপুরের চেয়ারম্যান সৎ। এমন রিপোর্ট লিখতে আমার কলম খুশি।",
+    "en": "The accounts are clean. Nijampur's chairman is honest. My pen is happy to write this report.",
+    "v": "end_soth_0"
+   },
+   {
+    "s": "murobbi",
+    "bn": "রহিম, তুমি পাহারাদার হইছো, মালিক হও নাই। দোয়া রইলো।",
+    "en": "Rahim, you became the watchman, not the master. My blessings.",
+    "v": "end_soth_1"
+   }
+  ],
+  "takamara": [
+   {
+    "s": "dudok",
+    "bn": "প্রমাণ যথেষ্ট না। কিন্তু হিসাবের খাতায় গন্ধ আছে। আমরা আবার আসবো।",
+    "en": "Not enough evidence. But the ledger smells. We will be back.",
+    "v": "end_takamara_0"
+   },
+   {
+    "s": "mitu",
+    "bn": "ভাইয়া, আমার পেজে কমেন্ট আসতেছে, টাকা মারা চেয়ারম্যান! আমি লাইভ বন্ধ কইরা দিলাম।",
+    "en": "Bhaiya, my page is full of comments calling you the money-grabbing chairman! I've stopped my lives.",
+    "v": "end_takamara_1"
+   }
+  ],
+  "jail": [
+   {
+    "s": "dudok",
+    "bn": "ঘুষের প্রমাণ মিলেছে। চেয়ারম্যান সাহেব, আপনাকে গ্রেপ্তার করা হলো।",
+    "en": "Evidence of bribery has been found. Chairman Saheb, you are under arrest.",
+    "v": "end_jail_0"
+   },
+   {
+    "s": "oc",
+    "bn": "চেয়ারম্যান সাহেব, নাচোল থানার চা আপনার জন্য স্পেশাল। আসেন, কালু সাহেব পাশের সেলেই আছেন।",
+    "en": "Chairman Saheb, the Nachole station tea is special for you. Come, Mr Kalu is in the next cell.",
+    "v": "end_jail_1"
+   }
+  ]
+ }
+}

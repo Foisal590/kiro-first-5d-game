@@ -1,4 +1,4 @@
-// All seven chapters of Village GTA — Vote Churi. Fictional village, fictional people, no real parties.
+// All seven chapters of UP Chairman (web prototype), Vote Churi. Fictional village, fictional people, no real parties.
 import type { Chapter, Choice, Dialog, Line, Speaker } from './types';
 
 const L = (s: Speaker, bn: string, en: string): Line => ({ s, bn, en });

@@ -1,3 +1,129 @@
+# UP Chairman: Godot 4 rebuild, session progress
+
+Branch `feat/godot-mobile`, PR into `main`. The Godot project lives in `godot/`. The old web version (`src/`, Vite, Three.js) is left untouched for reference. Each finished step is committed and pushed so a new session can continue from here.
+
+## How to resume
+
+Tools live outside the repo in `/projects/sandbox/.tools/` (each shell call gets a fresh `/tmp`, so nothing persists there):
+
+```bash
+T=/projects/sandbox/.tools
+# Godot 4.8 editor, self-contained mode (_sc_ file), web templates in editor_data/export_templates/4.8.stable/
+curl -sSL -o /tmp/g.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip && unzip -o -q /tmp/g.zip -d $T && touch $T/_sc_
+# ffmpeg static build: $T/ffmpeg, $T/ffprobe (johnvansickle.com release build)
+G=$T/Godot_v4.8-stable_linux.x86_64
+XDG_DATA_HOME=/tmp/xdg $G --headless --path godot --import          # import assets, prints script parse errors
+XDG_DATA_HOME=/tmp/xdg $G --headless --path godot -- --smoke        # scripted smoke test (see scripts/game/smoke.gd)
+$G --headless --path godot --export-release Web ../build/web/index.html
+```
+
+## Requirements (user brief plus live steering messages)
+
+- Godot 4 + GDScript, Android export ready (landscape, touch), web export ready. Stable 60 fps target on phones: low-poly, few draw calls, merged static meshes, MultiMesh, visibility ranges, pooling, no heavy shaders.
+- Name is **UP Chairman** (ইউপি চেয়ারম্যান) everywhere: title, menus, loading, posters, README.
+- Geography: **৪ নং নিজামপুর ইউনিয়ন পরিষদ**, thana **নাচোল**. Player home: **ইসলামপুর, ৯ নং ওয়ার্ড** (swapped with the web version, where Nijampur was ward 9). 11 villages: Islampur, Dogachi, Hatbakoil, Nijampur, Amritapur, Durgapur, Boro Bakoil, Gosaipur, Jagdoil, Laksmipur, Kendua. Map, signboards and dialogue use this.
+- Same content as the web version: 7 chapters (63 objectives), kolakuli / handshake / chocolate visits, sprint + stamina, swimming, fighting, police heat, vehicles (cycle, rickshaw, CNG, van, motorbike, nouka), side missions, lanterns, notes, 3 endings.
+- Map: full map screen, select any village/place, destination marker, route line along roads, distance, GPS arrow, mission markers.
+- Campaign chapters: election song plays in the background all the time, with miking (loudspeaker) lines.
+- Voices: fluent natural Bangla (edge-tts + ffmpeg), no halting, per-line emotion (rate/pitch/volume), funny delivery, QA'd with measurements, sample list below. Original generated voices only.
+- World checklist: 5D GTA-like village, clear graphics and animation, chairman in lungi + panjabi, rideable cycle / rickshaw / CNG / thela / gorur gari / motorbike / nouka (plus the miking van), monsoon (borsha) mud roads, Developers House with the **FS FOISAL IQBAL** sign, two-storey mud houses (dotola matir bari), kolakuli / handshake / chocolate for children **in every village**, sprint, swim, fights, long story, landscape 60 fps target. Full playable open world, not a card game.
+- Do not merge the PR without the owner's approval.
+- UI: premium, GTA-style but our own identity (see `godot/DESIGN.md`): cinematic village behind the menu, big chairman character, poster-style title, button animation, loading screen with village picture and tips, premium HUD. antislop rules apply; verify with screenshots.
+
+## Plan and status
+
+- [x] 0. Survey web version; export its content to `godot/data/*.json` (`scripts/godot/export-data.mjs`, one-time migration; the JSON is now the Godot source of truth and carries the geography edits).
+- [x] 1. Project skeleton: project.godot, export presets (Android + Web), fonts, autoloads, terrain data.
+- [x] 2. World: terrain chunks, river/pond/flood, roads, villages, landmarks, signboards, trees, day/night, rain.
+- [x] 3. Player, humanoid rig, camera, touch + keyboard controls, sprint, swim, jump.
+- [x] 4. UI: theme, HUD, minimap, full map + GPS route, title, loading, pause, settings.
+- [x] 5. Vehicles, traffic, parked vehicles, boats.
+- [x] 6. NPCs, fights, police chase, village visits (kolakuli, handshake, chocolate).
+- [x] 7. Story director, dialogue, chapter cards, notes, endings, save/load.
+- [x] 8. Mini-games and side missions, lanterns.
+- [x] 9. Voices regenerated with emotion + QA; campaign song and music.
+- [x] 10. Performance pass (villager LOD meshes, adaptive auto quality), web export screenshots in `artifacts/godot/`, README, CI job, PR.
+
+## Skills used
+
+- `godot-gdscript` (the catalogue id for the requested godot4-gdscript skill; targets Godot 4.x GDScript 2.0): typing, lifecycle, await patterns in every script.
+- `edge-tts`: voice generation workflow (step 9).
+- `godot-3d-essentials`: environment, lights, camera rig (step 2-3). The requested `scenario-godot-*` skills were not in this session's catalogue (skills load at session start), so they could not be used here.
+- `antislop` + `antislop-ui`: design direction in `godot/DESIGN.md`, delivery gate for the UI (step 4, 10).
+
+## Characters (realistic)
+
+- `scripts/godot/make-characters.py` builds 11 realistic skinned humans into `godot/assets/characters/*.glb` from MakeHuman CC0 data (base mesh, macro targets for age/gender/muscle/weight/height with a South Asian ethnic blend, 53-bone game_engine rig with finger bones, CC0 weights) fetched from the MPFB2 repo. Clothes are generated: panjabi + plaid lungi, genji, shirt, salwar kameez, sari with ghomta, police uniform, tupi, bun, mustache/beard by facial landmarks. Vertex colour alpha = tint zone so one shader recolours villagers.
+- Cast: rahim, sumon, mitu, kalu, oc, murobbi + villagers man, farmer, elder, woman, boy. ~14-15k verts each; Godot's importer generates mesh LODs.
+- `scripts/actors/humanoid.gd` animates the rig in code: walk/run/sprint gait with knee and foot roll, arm swing with elbow bend, winded pose, crouch, swim crawl/tread, pedal/drive/ride/row/carry seats, punches (jab, cross, hook), kick, push, lathi swing, stagger, knock-down, hug (kolakuli), handshake, give/receive, wave, cheer, phone, talk gestures, finger curl. Distance-based update rate.
+- Preview: `node scripts/godot/shot.mjs "/scripts/godot/preview-glb.html?c=rahim,mitu&view=face" out.png` (needs PLAYWRIGHT_BROWSERS_PATH=/projects/sandbox/.tools/pw, playwright in /projects/sandbox/.tools/pwnode).
+- Game screenshots: export Web to /build/web, then `node scripts/godot/shot.mjs "/build/web/index.html?shot=ghat" out.png` (views: ghat, village, bazar, office, home, dev).
+
+## Status for the next session
+
+- Done: every step above. Open PR from `feat/godot-mobile` into `main` (do not merge without the owner's approval).
+- Not done / ideas: real-phone profiling; the owner's attached song file (never reached the sandbox); more polish on close-up faces (texture-based skin would beat vertex colours).
+
+## Android APK
+
+Built a signed debug APK in the sandbox (`build/android/UPChairman.apk`, 69 MB, not committed): Godot 4.8 Android templates in `$T/editor_data/export_templates/4.8.stable/`, Android SDK in `$T/android-sdk` (cmdline-tools, `platform-tools`, `build-tools;36.1.0`, `platforms;android-36`), JDK from `java -XshowSettings:properties` java.home, debug keystore `$T/debug.keystore` (androiddebugkey / android), paths set in `$T/editor_data/editor_settings-4.8.tres`. `aapt dump badging`: com.foisal590.upchairman 2.0.0, minSdk 24, targetSdk 36, arm64-v8a + armeabi-v7a, VIBRATE only, landscape, GLES 3.
+
+## Smoke test
+
+`$G --headless --path godot -- --smoke` plays the whole campaign with forced objectives (auto mode skips dialog waits). Last run: all 7 chapters, ending `soth`, no script errors (exit-time leak warnings are from quitting mid-coroutine).
+
+## Decisions
+
+- Renderer: GL Compatibility for Android and Web (Vulkan drivers on cheap phones are the main crash/jank source; Web requires it anyway).
+- No physics engine for movement: analytic ground height from a baked grid (`data/terrain.bin`), static obstacles in a grid hash. Cheap on phones, same on every platform.
+- Static world merged into one vertex-coloured mesh per 100 m cell (near + far LOD via visibility ranges), one shared material.
+- Characters: one skinned mesh each (procedural rig, 11 bones, vertex colours), animation computed in code.
+
+## Vehicle song
+
+- Riding any land vehicle (cycle, rickshaw, CNG, van, bike, thela, gorur) starts the election song in a loop; getting off stops it (`Audio.set_vehicle_song`, toggle in Settings).
+- If `godot/assets/audio/music/campaign_song.mp3` (or `.ogg`) exists it is used; otherwise the original generated jingle `campaign.ogg`.
+- The owner said an mp3 ("Jamaat_Islami_Daripallah_gojol New Election song") was attached with permission, but no audio file reached the sandbox (searched the whole workspace). Drop it at that path to use it.
+
+## Voice QA samples
+
+Generated by `scripts/godot/gen-audio.py voices` (edge-tts neural voices bn-BD-Pradeep, bn-BD-Nabanita, bn-IN-Bashkar, bn-IN-Tanishaa, all original lines written for this game, no movie or copyrighted audio). Each line gets the character's base voice plus an emotion offset from its wording and punctuation (excited, angry, sad, question, funny, comic, miking, hushed, narration). ffmpeg trims the ends, caps every pause inside a line at about 0.28 s (this is what removed the halting "atke atke" delivery), normalises loudness to -16 LUFS and gives miking and jingle lines a loudspeaker EQ.
+
+Measured on all 193 clips (`godot/assets/voices/qa.json`): median speaking rate 11.9 Bangla characters per second (10th percentile 8.8, slowest are short shouted exclamations), clips with an internal pause over 0.4 s: 0 (first pass had 36 clips with 0.8 to 1.0 s gaps). Emotion mix: {'narration': 2, 'excited': 75, 'angry': 6, 'neutral': 51, 'funny': 7, 'question': 14, 'hushed': 1, 'sad': 4, 'comic': 20, 'miking': 13}. Nobody listened to them in this environment; the numbers are what was checked.
+
+| Clip | Speaker | Voice | Rate / pitch / volume | Emotion | Length | Chars/s | Line |
+|---|---|---|---|---|---|---|---|
+| `c1_arrive_0` | narrator | bn-BD-Nabanita | +4% / -2Hz / +0% | narration | 6.91s | 13.0 | শহরে বারো বছর চাকরি করে রহিম ফিরলো নিজের গ্রাম ইসলামপুরে। না |
+| `c1_sumon_0` | sumon | bn-BD-Pradeep | +29% / +0Hz / +5% | excited | 3.79s | 12.4 | রহিম ভাই! আপনে আইছেন! আজকের দিনটা ইতিহাসে লেইখা রাখা লাগবো। |
+| `c1_murobbi_0` | murobbi | bn-BD-Pradeep | +2% / -5Hz / +0% | funny | 4.37s | 12.6 | আসসালামু আলাইকুম, বাবা রহিম। শুনলাম তুমি নাকি চেয়ারম্যান হই |
+| `c1_kalu_2` | kalu | bn-IN-Bashkar | +15% / -3Hz / +5% | excited | 6.55s | 11.0 | আমি সবসময় ভালো থাকি। এই সেতুর যত বাঁশ, সব আমার দেওয়া। চেয় |
+| `c3_thana_0` | oc | bn-IN-Bashkar | +8% / -2Hz / +0% | funny | 5.81s | 10.2 | আসেন, আসেন। নাচোল থানায় চা আছে, বিস্কুট আছে, খালি ন্যায়বিচ |
+| `c4_rumor_0` | mitu | bn-BD-Nabanita | +27% / +10Hz / +5% | excited | 4.78s | 14.2 | ভাইয়া, সর্বনাশ! ফেসবুকে ছড়াইছে তুমি নাকি শহরে দশটা বাড়ি ক |
+| `c5_concede_2` | kalu | bn-IN-Bashkar | +8% / -7Hz / +0% | question | 4.94s | 8.5 | রাগ করলা? না না, আমি রাগ করি নাই। আমি খালি... হিসাব রাখতেছি। |
+| `c6_contractor_0` | contractor | bn-IN-Bashkar | +16% / +6Hz / +0% | neutral | 6.19s | 11.6 | চেয়ারম্যান সাহেব, মিষ্টি আনছি। মিষ্টির নিচে একটু খাম আছে, প |
+| `c7_verdict_0` | dudok | bn-BD-Pradeep | +4% / -2Hz / +0% | neutral | 4.08s | 9.1 | তদন্ত শেষ। সব হিসাব, সব সাক্ষী, সব রশিদ দেখা হইছে। |
+| `meme_rag` | kalu | bn-IN-Bashkar | +16% / -5Hz / +6% | comic | 3.79s | 9.8 | রাগ করলা? রাগ কইরো না, রাগ করলে চেহারা খারাপ হয়! |
+| `meme_maf` | murobbi | bn-BD-Pradeep | +2% / -9Hz / +3% | sad | 4.39s | 11.8 | আজ প্রথমবার মাফ কইরা দিলাম। দ্বিতীয়বার হইলে... আবার মাফ কইর |
+| `meme_live` | mitu | bn-BD-Nabanita | +26% / +11Hz / +6% | comic | 2.66s | 11.6 | হ্যালো গাইজ! লাইক, কমেন্ট, শেয়ার, আর ভোট! |
+| `g_elder_1` | elder | bn-BD-Pradeep | +5% / -5Hz / +5% | excited | 2.74s | 8.8 | আসো, বুকে আসো! ঈদের মতো লাগতেছে। |
+| `g_farmer_0` | krishok | bn-IN-Bashkar | +8% / +5Hz / +0% | question | 3.43s | 11.1 | হাত মিলাইলা, এখন কথাও রাখবা তো, চেয়ারম্যান সাব? |
+| `g_kid_0` | boy | bn-BD-Nabanita | +33% / +24Hz / +5% | funny | 1.92s | 15.1 | চকলেট! চেয়ারম্যান চাচা জিন্দাবাদ! |
+| `r_bachao` | bolta | bn-IN-Bashkar | +30% / +17Hz / +6% | comic | 1.85s | 11.4 | বাঁচাও! আমি শান্তিপ্রিয়! |
+| `mike_1` | sumon | bn-BD-Pradeep | +30% / -1Hz / +10% | miking | 4.92s | 15.0 | ভাই সব, বোন সব! আসন্ন ইউনিয়ন পরিষদ নির্বাচনে চেয়ারম্যান পদ |
+| `jingle_1` | sumon | bn-BD-Pradeep | +30% / -1Hz / +10% | miking | 2.45s | 14.3 | ভোট দিন, ভোট দিন, চায়ের কাপ মার্কায় ভোট দিন! |
+| `jingle_4` | villager | bn-IN-Bashkar | +22% / +6Hz / +10% | miking | 3.12s | 12.2 | কাদা রাস্তায় আর না পিছলাই, চায়ের কাপে ভোট চাই! |
+| `tea_milk` | villager | bn-IN-Bashkar | +19% / +7Hz / +5% | excited | 2.5s | 8.0 | মামা, এক কাপ দুধ চা, চিনি কম! |
+
+## Known issues
+
+- Real-phone frame rates are not measured here (software WebGL only). Quality presets and caps are in place; see step 10.
+- Title and dialogue close-ups look dark at golden hour; a camera fill light is added during cinematics.
+- The owner's attached election song never reached the sandbox (see Vehicle song).
+
+---
+
+# Web version log (legacy)
+
 # Village GTA — session progress
 
 Branch: `feat/graphics-upgrade` (PR into `main`). Each finished step is committed and pushed so a new session can continue from here.

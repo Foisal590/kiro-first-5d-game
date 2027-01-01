@@ -20,3 +20,21 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test e2e/input.spec.ts e2e/playthrough.spec.ts e2e/pwa.spec.ts -g "real keyboard|bribe|PWA|rotate hint"
+
+  godot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot 4.8 (headless editor)
+        run: |
+          curl -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          unzip -q godot.zip && mv Godot_v4.8-stable_linux.x86_64 godot-bin && chmod +x godot-bin
+      - name: Import and parse every script
+        run: |
+          ./godot-bin --headless --path godot --import 2>&1 | tee import.log
+          ! grep -E "SCRIPT ERROR|Parse Error" import.log
+      - name: Smoke test, all seven chapters
+        run: |
+          ./godot-bin --headless --path godot -- --smoke 2>&1 | tee smoke.log
+          grep -q "SMOKE DONE" smoke.log
+          ! grep -E "SCRIPT ERROR" smoke.log

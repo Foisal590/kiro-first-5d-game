@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Village GTA — Vote Churi: Gramer chairman howar 5D golpo. Open-world Bangladesh village satire game (Three.js)",
+  "description": "UP Chairman — Vote Churi: Gramer chairman howar 5D golpo. Open-world Bangladesh village satire game (Three.js)",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "voices": "node scripts/gen-voices.mjs",

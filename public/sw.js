@@ -1,4 +1,4 @@
-// Village GTA service worker: precaches the whole build (game, fonts, voices) so it plays offline,
+// UP Chairman web prototype service worker: precaches the whole build (game, fonts, voices) so it plays offline,
 // then serves same-origin files cache-first and the page network-first.
 // The build step (vite.config.ts) replaces the two placeholders below with the file list and a hash.
 const VERSION = '__SW_VERSION__';

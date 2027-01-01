@@ -1,0 +1,63 @@
+; Engine configuration file.
+; UP Chairman (ইউপি চেয়ারম্যান), Godot 4 mobile build.
+
+config_version=5
+
+[application]
+
+config/name="UP Chairman"
+config/description="ইউপি চেয়ারম্যান: নাচোলের ৪ নং নিজামপুর ইউনিয়নে চেয়ারম্যান হওয়ার গল্প"
+config/version="2.0.0"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+config/icon="res://assets/icons/icon-192.png"
+boot_splash/bg_color=Color(0.105882, 0.0823529, 0.0666667, 1)
+boot_splash/show_image=false
+config/use_custom_user_dir=true
+config/custom_user_dir_name="up_chairman"
+
+[autoload]
+
+DB="*res://scripts/autoload/db.gd"
+GS="*res://scripts/autoload/game_state.gd"
+Audio="*res://scripts/autoload/audio.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+window/energy_saving/keep_screen_on=true
+window/vsync/vsync_mode=1
+
+[gui]
+
+theme/custom_font="res://assets/fonts/HindSiliguri-Medium.ttf"
+common/drop_mouse_on_gui_input_disabled=true
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+pointing/emulate_mouse_from_touch=true
+
+[physics]
+
+common/physics_ticks_per_second=60
+common/max_physics_steps_per_frame=4
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/size.mobile=1024
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=0
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=0
+lights_and_shadows/positional_shadow/atlas_size=0
+anti_aliasing/quality/msaa_3d=0
+environment/defaults/default_clear_color=Color(0.105882, 0.0823529, 0.0666667, 1)
+textures/canvas_textures/default_texture_filter=1
+occlusion_culling/use_occlusion_culling=false
