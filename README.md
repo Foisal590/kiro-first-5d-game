@@ -16,6 +16,10 @@ Rahim comes home to **Islampur, Ward 9** of **No. 4 Nijampur Union Parishad, Nac
 | ![HUD on a phone](artifacts/godot/touch-hud.png) | ![Full map with GPS](artifacts/godot/map.png) |
 | ![Dialogue](artifacts/godot/dialog.png) | ![Islampur](artifacts/godot/village.png) |
 
+## Play in the browser
+
+**https://foisal590.github.io/kiro-first-5d-game/**: the Godot web build, deployed from `main` by `.github/workflows/pages.yml`. Works in Chrome, Edge, Firefox and Safari with WebGL 2, on desktop and phones (hold the phone in landscape; touch controls appear on touch screens). First load is about 25 MB; later visits load from the browser cache.
+
 ## Download (Android)
 
 **[UPChairman-v2.1.0.apk](https://github.com/Foisal590/kiro-first-5d-game/releases/download/v2.1.0/UPChairman-v2.1.0.apk)** from the [v2.1.0 release](https://github.com/Foisal590/kiro-first-5d-game/releases/tag/v2.1.0). Android 7.0 or newer, arm64 or armv7, OpenGL ES 3.0. Allow "install unknown apps" for your browser or file manager, then open the file.

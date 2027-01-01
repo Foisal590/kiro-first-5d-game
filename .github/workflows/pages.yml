@@ -1,8 +1,13 @@
-name: Deploy to GitHub Pages
+name: Deploy UP Chairman (Godot web) to GitHub Pages
 
+# Builds the Godot 4.8 web export (single-threaded, so no COOP/COEP headers are needed)
+# and publishes it at https://foisal590.github.io/kiro-first-5d-game/.
+# Pull requests only build, so a broken export is caught before it reaches main.
 on:
   push:
     branches: [main]
+  pull_request:
+    paths: ["godot/**", ".github/workflows/pages.yml", "scripts/godot/sw-retire.js"]
   workflow_dispatch:
 
 permissions:
@@ -11,7 +16,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -19,21 +24,35 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Install Godot 4.8 and the web export template
+        run: |
+          curl -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          unzip -q godot.zip && mv Godot_v4.8-stable_linux.x86_64 godot-bin && chmod +x godot-bin
+          curl -sSL -o tpl.tpz https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz
+          T=~/.local/share/godot/export_templates/4.8.stable
+          mkdir -p $T && unzip -q -j tpl.tpz templates/web_nothreads_release.zip templates/web_nothreads_debug.zip templates/version.txt -d $T
+          rm tpl.tpz
+      - name: Import assets
+        run: |
+          ./godot-bin --headless --path godot --import 2>&1 | tee import.log
+          ! grep -E "SCRIPT ERROR|Parse Error" import.log
+      - name: Export web build
+        run: |
+          mkdir -p build/web
+          ./godot-bin --headless --path godot --export-release Web ../build/web/index.html
+          test -s build/web/index.pck && test -s build/web/index.wasm
+          # Replaces the old Three.js site's service worker so returning players get this build.
+          cp scripts/godot/sw-retire.js build/web/sw.js
+          ls -la build/web
+      - if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
         with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      # Voice clips are committed; prebuild only regenerates changed lines when edge-tts is available.
-      - run: npm run build
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
+          path: build/web
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     environment:

@@ -41,6 +41,7 @@ var _fps_t := 0.0
 var _fps_n := 0
 var _up_block := 10.0
 var _drops := 0
+var _scale_base := 1.0
 
 
 func _ready() -> void:
@@ -242,7 +243,13 @@ func apply_quality() -> void:
 	if q == "auto":
 		q = "medium" if GS.is_mobile else "high"
 	var vp := get_viewport()
-	vp.scaling_3d_scale = 0.75 if (q == "low" and GS.is_mobile) else 1.0
+	# Phones (native or browser) render 3D near 1400 px wide; the HUD stays sharp at full DPI.
+	var base := 1.0
+	if GS.is_mobile:
+		var w := float(DisplayServer.window_get_size().x)
+		base = clampf(1400.0 / maxf(w, 1.0), 0.5, 1.0) * (0.85 if q == "low" else 1.0)
+	_scale_base = base
+	vp.scaling_3d_scale = base * [0.7, 0.85, 1.0][GS.perf_level]
 	vp.msaa_3d = Viewport.MSAA_2X if q == "high" else Viewport.MSAA_DISABLED
 	sky.apply_quality()
 	Engine.max_fps = 60 if GS.is_mobile else 0
@@ -503,7 +510,7 @@ func _adapt(delta: float) -> void:
 
 
 func _apply_perf() -> void:
-	get_viewport().scaling_3d_scale = [0.7, 0.85, 1.0][GS.perf_level]
+	get_viewport().scaling_3d_scale = _scale_base * [0.7, 0.85, 1.0][GS.perf_level]
 
 
 func hitstop(s: float) -> void:
