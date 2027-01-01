@@ -1,0 +1,126 @@
+{
+ "bones": [
+  "Root",
+  "pelvis",
+  "thigh_l",
+  "calf_l",
+  "foot_l",
+  "ball_l",
+  "thigh_r",
+  "calf_r",
+  "foot_r",
+  "ball_r",
+  "spine_01",
+  "spine_02",
+  "spine_03",
+  "clavicle_l",
+  "clavicle_r",
+  "upperarm_l",
+  "lowerarm_l",
+  "hand_l",
+  "upperarm_r",
+  "lowerarm_r",
+  "hand_r",
+  "neck_01",
+  "head",
+  "index_01_l",
+  "index_01_r",
+  "index_02_l",
+  "index_02_r",
+  "index_03_l",
+  "index_03_r",
+  "middle_01_l",
+  "middle_01_r",
+  "middle_02_l",
+  "middle_02_r",
+  "middle_03_l",
+  "middle_03_r",
+  "pinky_01_l",
+  "pinky_01_r",
+  "pinky_02_l",
+  "pinky_02_r",
+  "pinky_03_l",
+  "pinky_03_r",
+  "ring_01_l",
+  "ring_01_r",
+  "ring_02_l",
+  "ring_02_r",
+  "ring_03_l",
+  "ring_03_r",
+  "thumb_01_l",
+  "thumb_01_r",
+  "thumb_02_l",
+  "thumb_02_r",
+  "thumb_03_l",
+  "thumb_03_r"
+ ],
+ "characters": {
+  "rahim": {
+   "verts": 14783,
+   "tris": 28970,
+   "height_m": 1.689,
+   "left_x_sign": 1.0
+  },
+  "sumon": {
+   "verts": 13734,
+   "tris": 26918,
+   "height_m": 1.731,
+   "left_x_sign": 1.0
+  },
+  "mitu": {
+   "verts": 15140,
+   "tris": 29534,
+   "height_m": 1.486,
+   "left_x_sign": 1.0
+  },
+  "kalu": {
+   "verts": 14455,
+   "tris": 28286,
+   "height_m": 1.7,
+   "left_x_sign": 1.0
+  },
+  "oc": {
+   "verts": 14849,
+   "tris": 29118,
+   "height_m": 1.723,
+   "left_x_sign": 1.0
+  },
+  "murobbi": {
+   "verts": 14664,
+   "tris": 28758,
+   "height_m": 1.653,
+   "left_x_sign": 1.0
+  },
+  "man": {
+   "verts": 14171,
+   "tris": 27754,
+   "height_m": 1.667,
+   "left_x_sign": 1.0
+  },
+  "farmer": {
+   "verts": 13693,
+   "tris": 26842,
+   "height_m": 1.624,
+   "left_x_sign": 1.0
+  },
+  "elder": {
+   "verts": 14625,
+   "tris": 28674,
+   "height_m": 1.631,
+   "left_x_sign": 1.0
+  },
+  "woman": {
+   "verts": 15277,
+   "tris": 29572,
+   "height_m": 1.447,
+   "left_x_sign": 1.0
+  },
+  "boy": {
+   "verts": 14255,
+   "tris": 28050,
+   "height_m": 1.446,
+   "left_x_sign": 1.0
+  }
+ },
+ "source": "MakeHuman/MPFB2 CC0 base mesh, targets, game_engine rig and weights"
+}

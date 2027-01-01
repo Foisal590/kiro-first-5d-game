@@ -34,8 +34,8 @@ $G --headless --path godot --export-release Web ../build/web/index.html
 
 - [x] 0. Survey web version; export its content to `godot/data/*.json` (`scripts/godot/export-data.mjs`, one-time migration; the JSON is now the Godot source of truth and carries the geography edits).
 - [x] 1. Project skeleton: project.godot, export presets (Android + Web), fonts, autoloads, terrain data.
-- [ ] 2. World: terrain chunks, river/pond/flood, roads, villages, landmarks, signboards, trees, day/night, rain.
-- [ ] 3. Player, humanoid rig, camera, touch + keyboard controls, sprint, swim, jump.
+- [x] 2. World: terrain chunks, river/pond/flood, roads, villages, landmarks, signboards, trees, day/night, rain.
+- [~] 3. Player, humanoid rig, camera, touch + keyboard controls, sprint, swim, jump.
 - [ ] 4. UI: theme, HUD, minimap, full map + GPS route, title, loading, pause, settings.
 - [ ] 5. Vehicles, traffic, parked vehicles, boats.
 - [ ] 6. NPCs, fights, police chase, village visits (kolakuli, handshake, chocolate).
@@ -48,7 +48,16 @@ $G --headless --path godot --export-release Web ../build/web/index.html
 
 - `godot-gdscript` (the catalogue id for the requested godot4-gdscript skill; targets Godot 4.x GDScript 2.0): typing, lifecycle, await patterns in every script.
 - `edge-tts`: voice generation workflow (step 9).
+- `godot-3d-essentials`: environment, lights, camera rig (step 2-3). The requested `scenario-godot-*` skills were not in this session's catalogue (skills load at session start), so they could not be used here.
 - `antislop` + `antislop-ui`: design direction in `godot/DESIGN.md`, delivery gate for the UI (step 4, 10).
+
+## Characters (realistic)
+
+- `scripts/godot/make-characters.py` builds 11 realistic skinned humans into `godot/assets/characters/*.glb` from MakeHuman CC0 data (base mesh, macro targets for age/gender/muscle/weight/height with a South Asian ethnic blend, 53-bone game_engine rig with finger bones, CC0 weights) fetched from the MPFB2 repo. Clothes are generated: panjabi + plaid lungi, genji, shirt, salwar kameez, sari with ghomta, police uniform, tupi, bun, mustache/beard by facial landmarks. Vertex colour alpha = tint zone so one shader recolours villagers.
+- Cast: rahim, sumon, mitu, kalu, oc, murobbi + villagers man, farmer, elder, woman, boy. ~14-15k verts each; Godot's importer generates mesh LODs.
+- `scripts/actors/humanoid.gd` animates the rig in code: walk/run/sprint gait with knee and foot roll, arm swing with elbow bend, winded pose, crouch, swim crawl/tread, pedal/drive/ride/row/carry seats, punches (jab, cross, hook), kick, push, lathi swing, stagger, knock-down, hug (kolakuli), handshake, give/receive, wave, cheer, phone, talk gestures, finger curl. Distance-based update rate.
+- Preview: `node scripts/godot/shot.mjs "/scripts/godot/preview-glb.html?c=rahim,mitu&view=face" out.png` (needs PLAYWRIGHT_BROWSERS_PATH=/projects/sandbox/.tools/pw, playwright in /projects/sandbox/.tools/pwnode).
+- Game screenshots: export Web to /build/web, then `node scripts/godot/shot.mjs "/build/web/index.html?shot=ghat" out.png` (views: ghat, village, bazar, office, home, dev).
 
 ## Decisions
 

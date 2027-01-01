@@ -52,7 +52,7 @@ func _ready() -> void:
 	bridge = map.bridge
 	for ch in story.chapters:
 		for o in ch.objectives:
-			for key in ["intro", "arrive", "outro", "dialog"]:
+			for key: String in ["intro", "arrive", "outro", "dialog"]:
 				if o.has(key):
 					_index_dialog(o[key])
 	for group in cast.barks.values():

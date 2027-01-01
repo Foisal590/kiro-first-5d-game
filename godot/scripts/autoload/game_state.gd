@@ -198,7 +198,7 @@ func load_game() -> bool:
 	new_game()
 	for k in d:
 		s[k] = d[k]
-	for k in ["chapter", "objective", "heat", "arrests", "knockouts", "day", "greets", "chocolates"]:
+	for k: String in ["chapter", "objective", "heat", "arrests", "knockouts", "day", "greets", "chocolates"]:
 		s[k] = int(s[k])
 	return true
 
