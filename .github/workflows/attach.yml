@@ -15,6 +15,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           for f in UPChairman-v*.apk; do
-            v="${f#UPChairman-v}"; v="${v%.apk}"
+            v="${f#UPChairman-v}"; v="${v%.apk}"; v="${v%%-*}"
             gh release upload "v$v" "$f" --clobber -R "$GITHUB_REPOSITORY"
           done
