@@ -1,0 +1,80 @@
+{
+ "cow": {
+  "verts": 2602,
+  "tris": 5200,
+  "height_m": 1.419,
+  "bones": [
+   "root",
+   "hips",
+   "chest",
+   "neck",
+   "head",
+   "tail",
+   "tail2",
+   "fl_u",
+   "fl_l",
+   "fl_h",
+   "fr_u",
+   "fr_l",
+   "fr_h",
+   "hl_u",
+   "hl_l",
+   "hl_h",
+   "hr_u",
+   "hr_l",
+   "hr_h"
+  ]
+ },
+ "horse": {
+  "verts": 2602,
+  "tris": 5200,
+  "height_m": 1.747,
+  "bones": [
+   "root",
+   "hips",
+   "chest",
+   "neck",
+   "head",
+   "tail",
+   "tail2",
+   "fl_u",
+   "fl_l",
+   "fl_h",
+   "fr_u",
+   "fr_l",
+   "fr_h",
+   "hl_u",
+   "hl_l",
+   "hl_h",
+   "hr_u",
+   "hr_l",
+   "hr_h"
+  ]
+ },
+ "goat": {
+  "verts": 1302,
+  "tris": 2600,
+  "height_m": 0.971,
+  "bones": [
+   "root",
+   "hips",
+   "chest",
+   "neck",
+   "head",
+   "tail",
+   "tail2",
+   "fl_u",
+   "fl_l",
+   "fl_h",
+   "fr_u",
+   "fr_l",
+   "fr_h",
+   "hl_u",
+   "hl_l",
+   "hl_h",
+   "hr_u",
+   "hr_l",
+   "hr_h"
+  ]
+ }
+}

@@ -21,6 +21,11 @@ var _cine_t := 0.0
 var _heading := 0.0
 var auto_follow := true
 var _dist_eff := 3.8
+## Camera views cycled by the camera button (GTA style): normal, far, close.
+var view := 0
+var base_distance := 3.8
+var base_height := 1.55
+const VIEW_SCALE := [1.0, 1.6, 0.62]
 
 
 var fill: OmniLight3D
@@ -46,6 +51,23 @@ func look(delta_px: Vector2) -> void:
 	yaw -= delta_px.x * s
 	pitch = clampf(pitch - delta_px.y * s, -1.05, 0.45)
 	_manual_t = 1.6
+
+
+## Sets the follow distance for on-foot or a vehicle; the chosen view scales it.
+func set_base(dist: float, h: float) -> void:
+	base_distance = dist
+	base_height = h
+	_apply_view()
+
+
+func cycle_view() -> void:
+	view = (view + 1) % VIEW_SCALE.size()
+	_apply_view()
+
+
+func _apply_view() -> void:
+	want_distance = base_distance * VIEW_SCALE[view]
+	height = base_height * (1.0 + (VIEW_SCALE[view] - 1.0) * 0.35)
 
 
 func set_heading(h: float) -> void:
@@ -93,7 +115,8 @@ func _update(delta: float, instant: bool) -> void:
 	_manual_t = maxf(0.0, _manual_t - delta)
 	if auto_follow and moving and _manual_t <= 0.0 and not _cine:
 		var want := _heading + PI
-		yaw = lerp_angle(yaw, want, 1.0 - exp(-1.6 * delta))
+		var riding: bool = target.get("vehicle") != null
+		yaw = lerp_angle(yaw, want, 1.0 - exp(-(2.6 if riding else 1.6) * delta))
 		pitch = lerpf(pitch, -0.2, 1.0 - exp(-1.0 * delta))
 	var goal := target.global_position + Vector3(0, height, 0)
 	_focus = goal if instant else _focus.lerp(goal, 1.0 - exp(-12.0 * delta))

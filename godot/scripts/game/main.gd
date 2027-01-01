@@ -459,6 +459,8 @@ func _update_prompts() -> void:
 		return
 	var act := story_prompt
 	_interact_cb = Callable()
+	if controls.consume("camera"):
+		rig.cycle_view()
 	var ride := ""
 	if player.vehicle:
 		ride = GS.tt("নামো", "Get off")
@@ -867,7 +869,7 @@ func _shot_setup() -> void:
 	if shot == "night":
 		GS.s.time_of_day = 21.0
 		sky.set_hour(21.0)
-	if shot in ["cycle", "rickshaw", "bike", "nouka", "thela", "cng"]:
+	if shot in ["cycle", "rickshaw", "bike", "nouka", "thela", "cng", "gorur", "tomtom", "van"]:
 		var at: Vector2 = DB.loc.ghat + Vector2(8, 0) if shot == "nouka" else DB.loc.rickshawStand + Vector2(-14, -6)
 		if shot == "nouka":
 			at = Vector2(DB.river_x(30.0), 30.0)

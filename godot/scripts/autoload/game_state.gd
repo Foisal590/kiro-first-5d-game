@@ -306,6 +306,7 @@ func _setup_input() -> void:
 		"sprint": [KEY_SHIFT], "jump": [KEY_SPACE], "punch": [KEY_J], "push": [KEY_K],
 		"interact": [KEY_E], "ride": [KEY_F], "map": [KEY_N], "pause": [KEY_ESCAPE, KEY_P],
 		"horn": [KEY_H], "switch_char": [KEY_TAB], "memes": [KEY_M],
+		"handbrake": [KEY_SPACE], "camera": [KEY_C, KEY_V], "gas": [], "brake": [],
 		"choice_1": [KEY_1], "choice_2": [KEY_2], "choice_3": [KEY_3], "skip": [KEY_ENTER],
 	}
 	for action in keys:

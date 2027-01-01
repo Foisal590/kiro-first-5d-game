@@ -25,6 +25,7 @@ const page = await browser.newPage({ viewport: { width: +w, height: +h }, hasTou
 const logs = [];
 page.on('console', (m) => logs.push(`[${m.type()}] ${m.text()}`));
 page.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}`));
+page.on('crash', () => { console.log('CRASH; last logs:\n' + logs.slice(-30).join('\n')); });
 await page.goto(`http://127.0.0.1:${port}${path}`);
 try {
   await page.waitForFunction((t) => document.title.startsWith(t) || document.title.startsWith('error'), waitTitle, { timeout: +timeout });
@@ -41,8 +42,7 @@ if (process.env.ACTIONS) {
     else if (k === 'shot') await page.screenshot({ path: v[0] });
   }
 }
-await page.screenshot({ path: out });
-console.log('title:', await page.title());
+try { await page.screenshot({ path: out }); console.log('title:', await page.title()); } catch (e) { console.log('screenshot failed:', e.message.split('\n')[0]); }
 console.log(logs.slice(-25).join('\n'));
 await browser.close();
 srv.close();

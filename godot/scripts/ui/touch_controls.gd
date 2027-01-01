@@ -36,10 +36,21 @@ func _layout() -> void:
 		{"id": "push", "p": Vector2(W - 242, H - 236), "r": 42.0, "bn": "ধাক্কা", "en": "Push"},
 		{"id": "interact", "p": Vector2(W - 410, H - 104), "r": 58.0, "bn": "", "en": "", "accent": true},
 		{"id": "ride", "p": Vector2(W - 392, H - 262), "r": 46.0, "bn": "", "en": ""},
+		# driving cluster (GTA style): gas under the right thumb, brake / reverse beside it,
+		# handbrake and horn above, camera view in the corner
+		{"id": "gas", "p": Vector2(W - 108, H - 112), "r": 72.0, "bn": "গ্যাস", "en": "Gas", "drive": true},
+		{"id": "brake", "p": Vector2(W - 276, H - 88), "r": 58.0, "bn": "ব্রেক", "en": "Brake", "drive": true},
+		{"id": "handbrake", "p": Vector2(W - 250, H - 244), "r": 46.0, "bn": "হ্যান্ডব্রেক", "en": "Handbrake", "drive": true},
+		{"id": "horn", "p": Vector2(W - 100, H - 286), "r": 44.0, "bn": "হর্ন", "en": "Horn", "drive": true},
+		{"id": "camera", "p": Vector2(W - 252, H - 372), "r": 38.0, "bn": "ক্যামেরা", "en": "Camera", "drive": true},
 	]
 
 
 func _button_visible(b: Dictionary) -> bool:
+	if b.get("drive", false):
+		return in_vehicle
+	if in_vehicle and b.id in ["sprint", "punch", "push", "jump"]:
+		return false
 	match b.id:
 		"interact":
 			return act_label != ""
@@ -56,16 +67,19 @@ func _label(b: Dictionary) -> String:
 			return act_label
 		"ride":
 			return ride_label
-		"sprint":
-			return GS.tt("জোরে", "Boost") if in_vehicle else GS.tt(b.bn, b.en)
-		"push":
-			return GS.tt("হর্ন", "Horn") if in_vehicle else GS.tt(b.bn, b.en)
+
 	return GS.tt(b.bn, b.en)
+
+
+func _pos(b: Dictionary) -> Vector2:
+	if in_vehicle and b.id == "ride":
+		return b.p + Vector2(-4, -34)
+	return b.p
 
 
 func _hit(p: Vector2) -> Dictionary:
 	for b in _buttons:
-		if _button_visible(b) and p.distance_to(b.p) <= b.r + 14.0:
+		if _button_visible(b) and p.distance_to(_pos(b)) <= b.r + 14.0:
 			return b
 	return {}
 
@@ -79,8 +93,6 @@ func _input(e: InputEvent) -> void:
 			var b := _hit(p)
 			if not b.is_empty():
 				var id: String = b.id
-				if in_vehicle and id == "push":
-					id = "horn"
 				_btn_touch[e.index] = id
 				controls.held[id] = true
 				controls.tap(id)
@@ -138,22 +150,27 @@ func _draw() -> void:
 			continue
 		var down := false
 		for id in _btn_touch.values():
-			if id == b.id or (id == "horn" and b.id == "push"):
+			if id == b.id:
 				down = true
 		var r: float = b.r * (0.94 if down else 1.0)
+		var bp := _pos(b)
 		var accent: bool = b.get("accent", false)
 		var face := UITheme.MARIGOLD if accent else Color(UITheme.INK, 0.72)
 		var txt := UITheme.INK if accent else UITheme.PAPER
-		draw_circle(b.p + Vector2(4, 5), r, Color(UITheme.INK, 0.55))
-		draw_circle(b.p, r, face)
-		draw_arc(b.p, r - 2, 0, TAU, 48, UITheme.MARIGOLD if down else Color(UITheme.PAPER, 0.85), 3.0, true)
+		if b.id == "gas":
+			face = Color("2f6b3c") if not down else Color("3f8b4c")
+		elif b.id == "brake":
+			face = Color("8a2a24") if not down else Color("aa3a30")
+		draw_circle(bp + Vector2(4, 5), r, Color(UITheme.INK, 0.55))
+		draw_circle(bp, r, face)
+		draw_arc(bp, r - 2, 0, TAU, 48, UITheme.MARIGOLD if down else Color(UITheme.PAPER, 0.85), 3.0, true)
 		var label := _label(b)
 		var fs := 24 if r > 50 else 20
 		var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
 		if w > r * 1.8:
 			fs = int(fs * r * 1.8 / w)
 			w = f.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
-		draw_string(f, b.p + Vector2(-w * 0.5, fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, txt)
+		draw_string(f, bp + Vector2(-w * 0.5, fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, txt)
 
 
 func _process(_d: float) -> void:
