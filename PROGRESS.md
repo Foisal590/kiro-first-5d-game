@@ -35,12 +35,12 @@ $G --headless --path godot --export-release Web ../build/web/index.html
 - [x] 0. Survey web version; export its content to `godot/data/*.json` (`scripts/godot/export-data.mjs`, one-time migration; the JSON is now the Godot source of truth and carries the geography edits).
 - [x] 1. Project skeleton: project.godot, export presets (Android + Web), fonts, autoloads, terrain data.
 - [x] 2. World: terrain chunks, river/pond/flood, roads, villages, landmarks, signboards, trees, day/night, rain.
-- [~] 3. Player, humanoid rig, camera, touch + keyboard controls, sprint, swim, jump.
-- [ ] 4. UI: theme, HUD, minimap, full map + GPS route, title, loading, pause, settings.
-- [ ] 5. Vehicles, traffic, parked vehicles, boats.
-- [ ] 6. NPCs, fights, police chase, village visits (kolakuli, handshake, chocolate).
-- [ ] 7. Story director, dialogue, chapter cards, notes, endings, save/load.
-- [ ] 8. Mini-games and side missions, lanterns.
+- [x] 3. Player, humanoid rig, camera, touch + keyboard controls, sprint, swim, jump.
+- [x] 4. UI: theme, HUD, minimap, full map + GPS route, title, loading, pause, settings.
+- [x] 5. Vehicles, traffic, parked vehicles, boats.
+- [x] 6. NPCs, fights, police chase, village visits (kolakuli, handshake, chocolate).
+- [x] 7. Story director, dialogue, chapter cards, notes, endings, save/load.
+- [x] 8. Mini-games and side missions, lanterns.
 - [ ] 9. Voices regenerated with emotion + QA; campaign song and music.
 - [ ] 10. Performance pass, web export screenshots, README, PR.
 
@@ -65,6 +65,12 @@ $G --headless --path godot --export-release Web ../build/web/index.html
 - No physics engine for movement: analytic ground height from a baked grid (`data/terrain.bin`), static obstacles in a grid hash. Cheap on phones, same on every platform.
 - Static world merged into one vertex-coloured mesh per 100 m cell (near + far LOD via visibility ranges), one shared material.
 - Characters: one skinned mesh each (procedural rig, 11 bones, vertex colours), animation computed in code.
+
+## Vehicle song
+
+- Riding any land vehicle (cycle, rickshaw, CNG, van, bike, thela, gorur) starts the election song in a loop; getting off stops it (`Audio.set_vehicle_song`, toggle in Settings).
+- If `godot/assets/audio/music/campaign_song.mp3` (or `.ogg`) exists it is used; otherwise the original generated jingle `campaign.ogg`.
+- The owner said an mp3 ("Jamaat_Islami_Daripallah_gojol New Election song") was attached with permission, but no audio file reached the sandbox (searched the whole workspace). Drop it at that path to use it.
 
 ## Voice QA samples
 

@@ -17,7 +17,7 @@ const BN_DIGITS := "০১২৩৪৫৬৭৮৯"
 var s: Dictionary = {}
 var settings := {
 	"lang": "bn", "quality": "auto", "camera_motion": "full", "vibration": true,
-	"music": 0.7, "voice": 1.0, "sfx": 0.8, "sensitivity": 1.0, "show_fps": false,
+	"music": 0.7, "voice": 1.0, "sfx": 0.8, "sensitivity": 1.0, "show_fps": false, "vehicle_song": true,
 }
 var is_mobile := false
 

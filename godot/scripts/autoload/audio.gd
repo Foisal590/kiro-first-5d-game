@@ -18,6 +18,8 @@ var _duck := false
 var _campaign := false
 var _miking_timer := 18.0
 var listener_pos := Vector3.ZERO
+var _vehicle_song := false
+var _before_song := ""
 
 
 func _ready() -> void:
@@ -136,14 +138,17 @@ func music(kind: String) -> void:
 	if kind == _music_kind:
 		return
 	_music_kind = kind
+	if _vehicle_song and kind != "":
+		_before_song = kind
+		return
 	var st := _load(MUSIC_DIR + kind + ".ogg") if kind != "" else null
 	var old := _music
 	_music = _music_b
 	_music_b = old
-	var tw := create_tween().set_parallel()
 	if old.playing:
+		var tw := create_tween()
 		tw.tween_property(old, "volume_db", -40.0, 1.2)
-		tw.chain().tween_callback(old.stop)
+		tw.tween_callback(old.stop)
 	if st:
 		if st is AudioStreamOggVorbis:
 			st.loop = true
@@ -151,6 +156,45 @@ func music(kind: String) -> void:
 		_music.volume_db = -30.0
 		_music.play()
 		create_tween().tween_property(_music, "volume_db", 0.0, 1.5)
+
+
+## Election song loops while riding a land vehicle and stops on getting off.
+## A user-supplied track at music/campaign_song.mp3 (or .ogg) wins over the generated jingle.
+func set_vehicle_song(on: bool) -> void:
+	if not GS.settings.get("vehicle_song", true):
+		on = false
+	if on == _vehicle_song:
+		return
+	_vehicle_song = on
+	if on:
+		_before_song = _music_kind
+		_music_kind = ""
+		var user: AudioStream = _load(MUSIC_DIR + "campaign_song.mp3")
+		if user == null:
+			user = _load(MUSIC_DIR + "campaign_song.ogg")
+		if user:
+			_play_stream(user, "vehicle_song")
+		else:
+			music("campaign")
+	else:
+		_music_kind = ""
+		music(_before_song if _before_song not in ["", "vehicle_song"] else "explore")
+
+
+func _play_stream(st: AudioStream, kind: String) -> void:
+	_music_kind = kind
+	if st is AudioStreamMP3 or st is AudioStreamOggVorbis:
+		st.loop = true
+	var old := _music
+	_music = _music_b
+	_music_b = old
+	if old.playing:
+		var tw := create_tween()
+		tw.tween_property(old, "volume_db", -40.0, 0.8)
+		tw.tween_callback(old.stop)
+	_music.stream = st
+	_music.volume_db = 0.0
+	_music.play()
 
 
 func music_kind() -> String:
