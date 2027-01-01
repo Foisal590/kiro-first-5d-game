@@ -15,12 +15,13 @@ static var _tex: ImageTexture
 static func texture() -> ImageTexture:
 	if _tex:
 		return _tex
-	var n := 384
+	var n := 512
+	var H := DB.HALF
 	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
 	for j in n:
-		var z := -260.0 + (j + 0.5) * 520.0 / n
+		var z := -H + (j + 0.5) * 2.0 * H / n
 		for i in n:
-			var x := -260.0 + (i + 0.5) * 520.0 / n
+			var x := -H + (i + 0.5) * 2.0 * H / n
 			var g := DB.ground_type(x, z)
 			var c: Color = LAND.get(g, LAND[0])
 			if g != DB.G.WATER and DB.in_river(x, z, 1.0):
@@ -34,7 +35,7 @@ static func texture() -> ImageTexture:
 
 
 static func uv(world: Vector2) -> Vector2:
-	return (world + Vector2(260, 260)) / 520.0
+	return (world + Vector2(DB.HALF, DB.HALF)) / (2.0 * DB.HALF)
 
 
 ## Small vector marker icons drawn with primitives (no icon font, works everywhere).

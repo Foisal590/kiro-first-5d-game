@@ -230,7 +230,8 @@ func _animate(_delta: float) -> void:
 func mount(v: Node3D, seat: Node3D, pose: String) -> void:
 	vehicle = v
 	v.seat_model(model)
-	game.rig.want_distance = 5.6 if pose != "row" else 7.0
+	var r: float = v.spec.r
+	game.rig.set_base(3.6 + r * 1.9 if pose != "row" else 7.0, 1.55 + r * 0.35)
 	Audio.set_vehicle_song(v.kind != "nouka")
 
 
@@ -246,4 +247,4 @@ func dismount(at: Vector2) -> void:
 	vehicle = null
 	Audio.set_vehicle_song(false)
 	teleport(at, heading)
-	game.rig.want_distance = 3.8
+	game.rig.set_base(3.8, 1.55)

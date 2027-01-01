@@ -10,14 +10,58 @@ uniform vec3 top_tint : source_color = vec3(1.0);
 uniform vec3 bottom_tint : source_color = vec3(1.0);
 uniform vec3 hair_tint : source_color = vec3(1.0);
 uniform float wet = 0.0;
+uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D fabric : filter_linear_mipmap, repeat_enable;
+uniform bool has_atlas = false;
 global uniform float char_lift;
+global uniform vec3 amb_sky;
+global uniform vec3 amb_ground;
+varying vec3 wn;
+void vertex() {
+	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
 void fragment() {
 	float z = COLOR.a;
 	vec3 t = z > 0.87 ? vec3(1.0) : (z > 0.62 ? top_tint : (z > 0.37 ? bottom_tint : (z > 0.12 ? hair_tint : vec3(1.0))));
-	ALBEDO = COLOR.rgb * t * (1.0 - wet * 0.22);
-	ROUGHNESS = mix(0.72, 0.38, wet);
-	SPECULAR = 0.32;
-	EMISSION = ALBEDO * char_lift;
+	vec4 a = has_atlas ? texture(atlas, UV) : vec4(0.5, 0.5, 0.5, 1.0);
+	vec3 base = COLOR.rgb * t * a.rgb * 2.0;
+	float rough = 0.55;
+	float spec = 0.36;
+	if (z > 0.87) {
+		// skin: pull saturation down so warm sun and the tonemapper do not turn it orange
+		float l = dot(base, vec3(0.3, 0.59, 0.11));
+		base = mix(vec3(l), base, 0.72) * 0.92;
+	}
+	if (z > 0.37 && z < 0.87) {
+		vec2 u2 = UV2;
+		bool plaid = u2.x > 500.0;
+		if (plaid) { u2.x -= 1000.0; }
+		base *= texture(fabric, u2).r * 1.6;
+		if (plaid) {
+			vec2 q = fract(u2 * vec2(1.6, 1.8));
+			vec2 e = fwidth(u2 * vec2(1.6, 1.8)) * 1.5;
+			float bx = mix(0.55, 1.0, smoothstep(0.18 - e.x, 0.18 + e.x, q.x));
+			float by = mix(0.62, 1.0, smoothstep(0.18 - e.y, 0.18 + e.y, q.y));
+			float fx = 1.0 - 0.15 * (1.0 - smoothstep(0.05 - e.x, 0.05 + e.x, abs(q.x - 0.6)));
+			float fy = 1.0 - 0.15 * (1.0 - smoothstep(0.05 - e.y, 0.05 + e.y, abs(q.y - 0.6)));
+			base *= bx * by * fx * fy;
+		}
+		base = min(base, vec3(0.68));
+		rough = 0.86;
+		spec = 0.22;
+	} else if (z > 0.12 && z <= 0.37) {
+		rough = 0.5;
+		spec = 0.45;
+	}
+	ALBEDO = base * (1.0 - wet * 0.22);
+	ALPHA = a.a;
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
+	ROUGHNESS = mix(rough, 0.35, wet);
+	SPECULAR = spec;
+	RIM = 0.22;
+	RIM_TINT = 0.6;
+	vec3 hemi = mix(amb_ground, amb_sky, clamp(wn.y * 0.5 + 0.5, 0.0, 1.0));
+	EMISSION = ALBEDO * (char_lift + hemi);
 }
 """
 const USED := ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head", "clavicle_l", "clavicle_r",
@@ -26,6 +70,8 @@ const USED := ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head", 
 const FINGERS := ["index", "middle", "ring", "pinky"]
 
 static var _scenes: Dictionary = {}
+static var _atlases: Dictionary = {}
+static var _fabric: Texture2D
 
 
 ## Lifts character shading so faces and dark skin never read as black silhouettes.
@@ -87,6 +133,15 @@ func _build(tints: Dictionary, lod: bool) -> void:
 		_shader.code = SHADER
 	mat = ShaderMaterial.new()
 	mat.shader = _shader
+	if not _atlases.has(kind):
+		var tp := "res://assets/characters/tex/%s.png" % kind
+		_atlases[kind] = load(tp) if ResourceLoader.exists(tp) else null
+	if _fabric == null:
+		_fabric = load("res://assets/textures/fabric.png")
+	if _atlases[kind]:
+		mat.set_shader_parameter("atlas", _atlases[kind])
+		mat.set_shader_parameter("has_atlas", true)
+	mat.set_shader_parameter("fabric", _fabric)
 	for k in tints:
 		mat.set_shader_parameter(k, tints[k])
 	body.material_override = mat

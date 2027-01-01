@@ -23,6 +23,10 @@ var marchers: Array[NPC] = []
 var greeters: Dictionary = {}
 var vehicles: Array[Vehicle] = []
 var traffic: Array[Vehicle] = []
+## Grazing cattle, goats and tethered horses around villages and paddy (pooled near the player).
+var animals: Array[Dictionary] = []
+const HERD_KINDS := ["cow", "cow", "cow", "goat", "goat", "horse"]
+const COW_COATS := [["ece8e0", "8e8a84"], ["c9bfb0", "6e665c"], ["b07a4a", "5a3a22"], ["3a3430", "1c1816"], ["d8cfc0", "a0968a"]]
 var rng := RandomNumberGenerator.new()
 var chase_on := false
 var caught_flag := false
@@ -126,6 +130,17 @@ func _park_vehicles() -> void:
 	_park("thela", DB.ward_hubs[4].x + 8, DB.ward_hubs[4].y - 8, 2.0)
 	_park("gorur", DB.ward_hubs[8].x + 14, DB.ward_hubs[8].y - 18, 0.6)
 	_park("gorur", DB.ward_hubs[3].x + 12, DB.ward_hubs[3].y + 14, 2.2)
+	_park("tomtom", L.bazar.x + 18, L.bazar.y + 8, 2.6)
+	_park("tomtom", L.thana.x - 14, L.thana.y + 6, 1.2)
+	_park("van", L.upOffice.x - 14, L.upOffice.y + 16, 0.4)
+	for v in DB.villages:
+		if v.get("outer", false):
+			var c := Vector2(v.at[0], v.at[1])
+			var kinds: Array = ["gorur", "tomtom", "cng", "rickshaw", "bike", "cycle"]
+			var k: String = kinds[absi(hash(v.id)) % kinds.size()]
+			var q := c + Vector2(16, -12).rotated(float(absi(hash(v.id + "p")) % 628) / 100.0)
+			if not game.world.obstacles.blocked(q, 2.0) and DB.water_depth(q.x, q.y) < -0.3:
+				_park(k, q.x, q.y, float(absi(hash(v.id)) % 314) / 100.0)
 	_park("nouka", 63, 19, 0.3)
 	_park("nouka", DB.river_x(150) - 5, 150, PI)
 	_park("nouka", DB.river_x(-120) + 3, -120, 0.1)
@@ -155,8 +170,8 @@ func nearest_vehicle(p: Vector2, r: float, swimming: bool) -> Vehicle:
 
 func _traffic_tick() -> void:
 	var me: Vector2 = game.player_pos()
-	var want := 0 if GS.settings.quality == "low" else (4 if GS.settings.quality == "medium" or GS.is_mobile else 6)
-	want = mini(want, [1, 3, 6][GS.perf_level])
+	var want := 2 if GS.settings.quality == "low" else (6 if GS.settings.quality == "medium" or GS.is_mobile else 10)
+	want = mini(want, [2, 5, 10][GS.perf_level])
 	for v in traffic.duplicate():
 		if Vector2(v.position.x, v.position.z).distance_to(me) > 170.0 and v.rider == null:
 			traffic.erase(v)
@@ -172,7 +187,7 @@ func _traffic_tick() -> void:
 	var d := p.distance_to(me)
 	if d < 60.0 or d > 140.0 or DB.on_bridge(p.x, p.y):
 		return
-	var kind: String = ["rickshaw", "cycle", "cng", "rickshaw", "thela", "gorur", "bike"][rng.randi() % 7]
+	var kind: String = ["rickshaw", "cycle", "cng", "rickshaw", "thela", "gorur", "bike", "tomtom", "cng", "bike", "van"][rng.randi() % 11]
 	var v := _park(kind, p.x, p.y, 0.0, [Color.WHITE, Color("ffd8d8"), Color("d8ffd8"), Color("d8e0ff")][rng.randi() % 4])
 	v.parked = false
 	var route := r.duplicate()
@@ -191,8 +206,8 @@ func _traffic_tick() -> void:
 
 func _ambient_tick() -> void:
 	var me: Vector2 = game.player_pos()
-	var cap := 4 if GS.settings.quality == "low" else (8 if GS.is_mobile or GS.settings.quality == "medium" else 12)
-	cap = mini(cap, [4, 7, 12][GS.perf_level])
+	var cap := 6 if GS.settings.quality == "low" else (12 if GS.is_mobile or GS.settings.quality == "medium" else 20)
+	cap = mini(cap, [6, 11, 20][GS.perf_level])
 	for n in ambient.duplicate():
 		if n.ground_pos().distance_to(me) > 95.0:
 			ambient.erase(n)
@@ -261,15 +276,76 @@ func _greeter_tick() -> void:
 			greeters.erase(id)
 
 
+## Cattle graze in the paddy and yards, goats near homesteads, horses stand tethered.
+func _animal_tick() -> void:
+	var me: Vector2 = game.player_pos()
+	var cap := 4 if GS.settings.quality == "low" else (9 if GS.is_mobile or GS.settings.quality == "medium" else 16)
+	cap = mini(cap, [4, 8, 16][GS.perf_level])
+	for a in animals.duplicate():
+		var n: Animal = a.node
+		if Vector2(n.position.x, n.position.z).distance_to(me) > 140.0:
+			animals.erase(a)
+			n.queue_free()
+	if animals.size() >= cap:
+		return
+	for t in 6:
+		var ang := rng.randf() * TAU
+		var p := me + Vector2(cos(ang), sin(ang)) * rng.randf_range(45.0, 110.0)
+		var g := DB.ground_type(p.x, p.y)
+		if g == DB.G.WATER or g == DB.G.ROAD or game.world.obstacles.blocked(p, 1.2) or DB.water_depth(p.x, p.y) > -0.25:
+			continue
+		var kind: String = HERD_KINDS[rng.randi() % HERD_KINDS.size()]
+		# a small herd: two to four together
+		var herd := 1 if kind == "horse" else rng.randi_range(2, 4)
+		for h in herd:
+			var q := p + Vector2(rng.randf_range(-5, 5), rng.randf_range(-5, 5))
+			if game.world.obstacles.blocked(q, 1.0) or DB.water_depth(q.x, q.y) > -0.25:
+				continue
+			var coat: Array = COW_COATS[rng.randi() % COW_COATS.size()] if kind == "cow" else (["7a4a2a", "1c1410"] if kind == "horse" else [["f2efe8", "2a2624"], ["2a2624", "2a2624"], ["8a5a3a", "2a2624"]][rng.randi() % 3])
+			var an := Animal.create(kind, Color(coat[0]), Color(coat[1]))
+			an.mode = "graze"
+			an.position = Vector3(q.x, DB.ground_at(q.x, q.y), q.y)
+			an.rotation.y = rng.randf() * TAU
+			add_child(an)
+			animals.append({"node": an, "home": q, "target": q, "wait": rng.randf_range(2.0, 12.0)})
+		return
+
+
+func _animals_move(delta: float) -> void:
+	for a in animals:
+		var n: Animal = a.node
+		var pos := Vector2(n.position.x, n.position.z)
+		if a.wait > 0.0:
+			a.wait -= delta
+			n.speed = move_toward(n.speed, 0.0, delta * 1.5)
+			if a.wait <= 0.0:
+				var tether := 3.0 if n.kind == "horse" else 14.0
+				a.target = a.home + Vector2(rng.randf_range(-tether, tether), rng.randf_range(-tether, tether))
+		else:
+			var d: Vector2 = a.target - pos
+			if d.length() < 0.5 or game.world.obstacles.blocked(a.target, 0.8) or DB.water_depth(a.target.x, a.target.y) > -0.25:
+				a.wait = rng.randf_range(4.0, 16.0)
+				continue
+			var want := atan2(d.x, d.y)
+			n.rotation.y = lerp_angle(n.rotation.y, want, 1.0 - exp(-2.0 * delta))
+			var sp := 0.55 if n.kind != "goat" else 0.5
+			n.speed = move_toward(n.speed, sp, delta * 0.8)
+			var fwd := Vector2(sin(n.rotation.y), cos(n.rotation.y))
+			var np := pos + fwd * n.speed * delta
+			n.position = Vector3(np.x, DB.ground_at(np.x, np.y), np.y)
+
+
 func _process(delta: float) -> void:
 	if game == null or not game.playing:
 		return
+	_animals_move(delta)
 	_spawn_t -= delta
 	if _spawn_t <= 0.0:
 		_spawn_t = 0.6
 		_ambient_tick()
 		_traffic_tick()
 		_greeter_tick()
+		_animal_tick()
 		if GS.s.heat >= 2 and not chase_on and not game.director.chase_active():
 			start_chase()
 		elif GS.s.heat == 0 and chase_on and not game.director.chase_active():

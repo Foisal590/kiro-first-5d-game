@@ -65,15 +65,15 @@ func _ready() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_white = 3.4
-	env.tonemap_exposure = 1.0
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_white = 6.0
+	env.tonemap_exposure = 0.95
 	env.fog_enabled = true
 	env.fog_density = 0.0026
 	env.fog_sky_affect = 0.0
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.12
-	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.0
+	env.adjustment_contrast = 1.04
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -202,8 +202,13 @@ func _process(delta: float) -> void:
 	sun.transform.basis = Basis.looking_at(-sp, Vector3.UP)
 	sun.light_color = lc
 	sun.light_energy = le + flash * 2.5
+	# split ambient: half flat, half hemispheric in the world and character shaders
 	env.ambient_light_color = amb
-	env.ambient_light_energy = ae + flash * 1.5
+	env.ambient_light_energy = ae * 0.6 + flash * 1.5
+	var sky_amb := zen.lerp(hor, 0.5).lerp(amb, 0.4).srgb_to_linear()
+	var ground_amb := (Color("8c7a55").lerp(amb, 0.35) * (1.0 if day else 0.45)).srgb_to_linear()
+	RenderingServer.global_shader_parameter_set("amb_sky", Vector3(sky_amb.r, sky_amb.g, sky_amb.b) * ae * 0.62)
+	RenderingServer.global_shader_parameter_set("amb_ground", Vector3(ground_amb.r, ground_amb.g, ground_amb.b) * ae * 0.42)
 	env.background_color = hor
 	env.fog_light_color = hor
 	env.fog_density = (0.0014 if day else 0.0022) + fog_level * 0.012 + wet * 0.004

@@ -170,6 +170,7 @@ func commit(mesh: ArrayMesh = null) -> ArrayMesh:
 
 static var _mat: ShaderMaterial
 static var _mat_vertex: ShaderMaterial
+static var _mat_local: ShaderMaterial
 
 
 ## Shared world material: vertex colour + detail texture array (one material for the world).
@@ -183,9 +184,18 @@ static func material(per_vertex := false) -> ShaderMaterial:
 	return _mat
 
 
-static func _make(per_vertex: bool) -> ShaderMaterial:
+## Same look for moving things (vehicles): detail texture in object space, so it does not swim.
+static func material_local() -> ShaderMaterial:
+	if _mat_local == null:
+		_mat_local = _make(false, true)
+	return _mat_local
+
+
+static func _make(per_vertex: bool, local := false) -> ShaderMaterial:
 	var sh := Shader.new()
 	var code: String = load("res://shaders/world.gdshader").code
+	if local:
+		code = code.replace("wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;", "wpos = VERTEX;").replace("wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);", "wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);\n\tonrm = NORMAL;").replace("vec3 an = abs(wnrm);", "vec3 an = abs(onrm);").replace("varying vec3 wnrm;", "varying vec3 wnrm;\nvarying vec3 onrm;")
 	if per_vertex:
 		code = code.replace("shader_type spatial;", "shader_type spatial;\nrender_mode vertex_lighting;")
 	sh.code = code
@@ -197,6 +207,6 @@ static func _make(per_vertex: bool) -> ShaderMaterial:
 
 ## Night and shade lift for the world (keeps dark corners readable on phones).
 static func set_lift(v: float) -> void:
-	for m in [_mat, _mat_vertex]:
+	for m in [_mat, _mat_vertex, _mat_local]:
 		if m:
 			m.set_shader_parameter("lift", v)

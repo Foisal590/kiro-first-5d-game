@@ -1,9 +1,11 @@
 class_name Vehicle
 extends Node3D
-## Rideable vehicles with arcade handling and a posed rider: wheels spin with speed, pedals
-## turn at a real cadence, the fork and handlebar steer, two-wheelers lean into turns and the
-## rider's feet and hands are placed on pedals, pegs, grips, oar or cart handles by IK.
-## Kinds: cycle, rickshaw, cng, van, bike, nouka, thela, gorur.
+## Rideable vehicles: detailed glTF models from scripts/godot/make-vehicles.py (wheel, fork,
+## crank and oar pivots plus rider anchors in assets/vehicles/vehicles.json), GTA-style
+## handling (gas, brake then reverse, handbrake slide, speed-sensitive steering, lateral grip),
+## yoked bullocks and horse that walk at the cart's speed, and a posed rider whose feet and
+## hands are placed on pedals, pegs, grips, oar or cart handles by IK.
+## Kinds: cycle, rickshaw, cng, van, bike, nouka, thela, gorur, tomtom.
 
 const SPEC := {
 	"cycle": {"max": 9.0, "acc": 6.0, "turn": 2.6, "r": 0.7, "pose": "pedal", "bell": "bell", "bn": "সাইকেল", "en": "cycle", "gear": 2.2},
@@ -14,13 +16,19 @@ const SPEC := {
 	"nouka": {"max": 3.4, "acc": 1.4, "turn": 0.85, "r": 1.5, "pose": "row", "bell": "none", "water": true, "bn": "নৌকা", "en": "boat"},
 	"thela": {"max": 3.0, "acc": 1.6, "turn": 1.3, "r": 1.1, "pose": "carry", "bell": "none", "bn": "ঠেলাগাড়ি", "en": "push cart"},
 	"gorur": {"max": 2.6, "acc": 1.0, "turn": 0.9, "r": 1.7, "pose": "sit", "bell": "bell", "bn": "গরুর গাড়ি", "en": "bullock cart"},
+	"tomtom": {"max": 6.5, "acc": 2.2, "turn": 1.2, "r": 1.5, "pose": "sit", "bell": "bell", "bn": "টমটম (ঘোড়ার গাড়ি)", "en": "horse cart"},
 }
+## Lateral grip per second (higher = less sliding) and how strongly the handbrake frees the rear.
+const GRIP := {"cycle": 9.0, "bike": 8.0, "rickshaw": 7.0, "cng": 7.5, "van": 7.0, "nouka": 1.4, "thela": 12.0, "gorur": 14.0, "tomtom": 10.0}
+const FOUR_WHEEL := ["cng", "van", "rickshaw"]
 const C := Builders.C
 const TYRE := Color("1d1d1d")
 const STEEL := Color("9aa1a8")
 const CHROME := Color("d0d4d8")
 
 static var _cache: Dictionary = {}
+static var _meta: Dictionary = {}
+static var _glb: Dictionary = {}
 
 var kind := "cycle"
 var spec: Dictionary
@@ -48,6 +56,12 @@ var _stuck_push := 0.0
 var _last_throttle := 0.0
 var _bob := 0.0
 var _stroke := 0.0
+var vel := Vector2.ZERO
+var slip := 0.0
+var brake_in := 0.0
+var handbrake := false
+var pullers: Array[Animal] = []
+var _dust: CPUParticles3D
 
 
 static func create(k: String, g: Node, tint := Color.WHITE) -> Vehicle:
@@ -63,272 +77,117 @@ func display_name() -> String:
 	return GS.tt(spec.bn, spec.en)
 
 
-static func _mat() -> Material:
-	return MeshKit.material()
-
-
-func _mi(k: MeshKit, key: String, parent: Node3D, range_end := 140.0) -> MeshInstance3D:
-	if not _cache.has(key):
-		_cache[key] = k.commit()
-	var m := MeshInstance3D.new()
-	m.mesh = _cache[key]
-	m.material_override = _mat()
-	m.visibility_range_end = range_end
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if GS.settings.quality != "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(m)
-	return m
-
-
-static func wheel_kit(r: float, w: float, spokes: int, hub: Color) -> MeshKit:
-	var k := MeshKit.new()
-	var seg := 16
-	for i in seg:
-		var a0 := TAU * i / seg
-		var a1 := TAU * (i + 1) / seg
-		for side: float in [-1.0, 1.0]:
-			var x := side * w * 0.5
-			var o0 := Vector3(x, sin(a0) * r, cos(a0) * r)
-			var o1 := Vector3(x, sin(a1) * r, cos(a1) * r)
-			var i0 := Vector3(x, sin(a0) * r * 0.82, cos(a0) * r * 0.82)
-			var i1 := Vector3(x, sin(a1) * r * 0.82, cos(a1) * r * 0.82)
-			if side > 0:
-				k.quad(i0, o0, o1, i1, TYRE)
-			else:
-				k.quad(o0, i0, i1, o1, TYRE)
-		k.quad(Vector3(-w * 0.5, sin(a0) * r, cos(a0) * r), Vector3(w * 0.5, sin(a0) * r, cos(a0) * r), Vector3(w * 0.5, sin(a1) * r, cos(a1) * r), Vector3(-w * 0.5, sin(a1) * r, cos(a1) * r), TYRE.lightened(0.05))
-	for i in spokes:
-		var a := PI * i / maxf(1, spokes)
-		k.beam(Vector3(0, sin(a) * r * 0.82, cos(a) * r * 0.82), Vector3(0, -sin(a) * r * 0.82, -cos(a) * r * 0.82), 0.012 if spokes > 6 else 0.06, CHROME if spokes > 6 else hub)
-	k.cyl(Vector3(-w * 0.45, 0, 0), r * 0.12, r * 0.12, 0.001, hub, 8)
-	var hubk := MeshKit.new()
-	hubk.cyl(Vector3.ZERO, r * 0.13, r * 0.13, w * 0.9, hub, 8)
-	k.append(hubk, Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(w * 0.45, 0, 0)))
-	return k
-
-
-func _add_wheel(center: Vector3, r: float, w: float, spokes: int, parent: Node3D, hub := STEEL) -> void:
-	var piv := Node3D.new()
-	piv.position = center
-	parent.add_child(piv)
-	_mi(wheel_kit(r, w, spokes, hub), "wheel_%.2f_%.2f_%d_%s" % [r, w, spokes, hub.to_html(false)], piv, 70.0)
-	wheels.append(piv)
-	wheel_r.append(r)
-
-
-func _build(tint: Color) -> void:
+func _build(_tint: Color) -> void:
 	seat = Node3D.new()
 	add_child(seat)
-	var b := MeshKit.new()
-	var f := MeshKit.new()
-	var fork_at := Vector3.ZERO
-	var frame: Color = Color("1f3b6f") * tint
-	match kind:
-		"cycle":
-			var rear := Vector3(0, 0.34, -0.52)
-			var bb := Vector3(0, 0.31, 0.02)
-			var st := Vector3(0, 0.88, -0.2)
-			var ht := Vector3(0, 0.86, 0.38)
-			b.beam(rear, bb, 0.028, frame)
-			b.beam(rear, st, 0.025, frame)
-			b.beam(bb, st, 0.034, frame)
-			b.beam(bb, ht + Vector3(0, -0.1, 0), 0.036, frame)
-			b.beam(st, ht, 0.03, frame)
-			b.box(st + Vector3(0, 0.05, 0.02), Vector3(0.14, 0.05, 0.27), Color("2a2a2a"))
-			b.box(Vector3(0, 0.62, -0.62), Vector3(0.16, 0.02, 0.32), STEEL)
-			b.box(Vector3(0.05, 0.34, -0.24), Vector3(0.01, 0.06, 0.55), Color("333333"))
-			fork_at = ht
-			f.beam(Vector3(0, -0.52, 0.17), Vector3(0, 0.0, 0.0), 0.028, frame)
-			f.beam(Vector3(0, 0.0, 0.0), Vector3(0, 0.14, -0.02), 0.03, STEEL)
-			f.beam(Vector3(-0.28, 0.14, 0.0), Vector3(0.28, 0.14, 0.0), 0.025, STEEL)
-			for s: float in [-1.0, 1.0]:
-				f.box(Vector3(s * 0.25, 0.14, 0.0), Vector3(0.09, 0.035, 0.035), Color("151515"))
-			f.box(Vector3(0, 0.06, 0.08), Vector3(0.18, 0.12, 0.1), Color("6b4a2e"))
-			anchors = {"seat": st + Vector3(0, 0.08, -0.03), "bb": bb, "crank_r": 0.17, "pedal_x": 0.13,
-				"grip_l": Vector3(0.25, 0.14, 0.0), "grip_r": Vector3(-0.25, 0.14, 0.0)}
-			_add_wheel(rear, 0.34, 0.05, 12, self)
-			crank = _crank(bb, 0.17, 0.13)
-		"rickshaw":
-			var art: Color = C.poster_red * tint
-			b.box(Vector3(0, 0.55, -0.35), Vector3(1.2, 0.22, 0.7), art)
-			b.box(Vector3(0, 0.78, -0.3), Vector3(1.1, 0.12, 0.6), Color("8a1c2c"))
-			b.box(Vector3(0, 1.05, -0.62), Vector3(1.1, 0.5, 0.08), Color("8a1c2c"))
-			for i in 3:
-				b.box(Vector3(-0.38 + i * 0.38, 0.55, 0.02), Vector3(0.3, 0.18, 0.03), [C.marigold, C.tin_green, C.tin_pink][i])
-			var hood := Color("1f3b8f") * tint
-			for i in 6:
-				var a0 := PI * i / 6.0
-				var a1 := PI * (i + 1) / 6.0
-				var r := 0.62
-				b.quad(Vector3(-0.58, 0.95 + sin(a0) * r, -0.35 - cos(a0) * r * 0.75), Vector3(0.58, 0.95 + sin(a0) * r, -0.35 - cos(a0) * r * 0.75),
-					Vector3(0.58, 0.95 + sin(a1) * r, -0.35 - cos(a1) * r * 0.75), Vector3(-0.58, 0.95 + sin(a1) * r, -0.35 - cos(a1) * r * 0.75), hood if i % 2 == 0 else hood.lightened(0.15))
-			b.beam(Vector3(0, 0.36, -0.1), Vector3(0, 0.42, 0.9), 0.05, Color("3a3a3a"))
-			b.beam(Vector3(0, 0.42, 0.55), Vector3(0, 0.9, 0.42), 0.045, Color("3a3a3a"))
-			b.box(Vector3(0, 0.93, 0.42), Vector3(0.2, 0.06, 0.3), Color("2a2a2a"))
-			b.beam(Vector3(0, 0.42, 0.9), Vector3(0, 0.96, 0.95), 0.045, Color("3a3a3a"))
-			fork_at = Vector3(0, 0.98, 0.98)
-			f.beam(Vector3(0, -0.64, 0.08), Vector3(0, 0.0, 0.0), 0.04, Color("3a3a3a"))
-			f.beam(Vector3(-0.32, 0.04, -0.04), Vector3(0.32, 0.04, -0.04), 0.03, STEEL)
-			anchors = {"seat": Vector3(0, 1.0, 0.4), "bb": Vector3(0, 0.38, 0.72), "crank_r": 0.16, "pedal_x": 0.14,
-				"grip_l": Vector3(0.3, 0.04, -0.04), "grip_r": Vector3(-0.3, 0.04, -0.04)}
-			_add_wheel(Vector3(-0.62, 0.36, -0.35), 0.36, 0.06, 12, self)
-			_add_wheel(Vector3(0.62, 0.36, -0.35), 0.36, 0.06, 12, self)
-			crank = _crank(anchors.bb, 0.16, 0.14)
-		"cng":
-			var g := Color("2e8b57") * tint
-			b.box(Vector3(0, 0.55, 0.0), Vector3(1.35, 0.45, 2.4), g)
-			b.box(Vector3(0, 1.55, -0.1), Vector3(1.4, 0.1, 2.3), g.darkened(0.1))
-			for x: float in [-0.66, 0.66]:
-				for z: float in [-1.05, 0.4, 1.1]:
-					b.beam(Vector3(x, 0.78, z), Vector3(x * 0.98, 1.52, z * 0.96), 0.045, Color("2a2a2a"))
-			b.box(Vector3(0, 1.1, 1.18), Vector3(1.2, 0.5, 0.04), Color(0.2, 0.26, 0.3))
-			b.box(Vector3(0, 0.9, -0.35), Vector3(1.2, 0.15, 0.7), Color("5a3a2a"))
-			b.box(Vector3(0, 0.72, 0.42), Vector3(0.42, 0.12, 0.38), Color("2a2a2a"))
-			fork_at = Vector3(0, 1.02, 0.9)
-			f.beam(Vector3(0, -0.76, 0.25), Vector3(0, 0, 0), 0.05, Color("2a2a2a"))
-			f.beam(Vector3(-0.32, 0.03, 0), Vector3(0.32, 0.03, 0), 0.03, STEEL)
-			anchors = {"seat": Vector3(0, 0.86, 0.36), "foot_l": Vector3(0.14, 0.42, 0.88), "foot_r": Vector3(-0.14, 0.42, 0.88),
-				"grip_l": Vector3(0.3, 0.03, 0.0), "grip_r": Vector3(-0.3, 0.03, 0.0)}
-			_add_wheel(Vector3(-0.62, 0.26, -0.5), 0.26, 0.12, 5, self, Color("2a2a2a"))
-			_add_wheel(Vector3(0.62, 0.26, -0.5), 0.26, 0.12, 5, self, Color("2a2a2a"))
-		"van":
-			var body_c := Color("e6e1d4") * tint
-			b.box(Vector3(0, 0.75, 0.0), Vector3(1.7, 0.6, 3.6), body_c)
-			b.box(Vector3(0, 1.35, 1.1), Vector3(1.65, 0.75, 1.3), body_c)
-			b.box(Vector3(0, 1.4, 1.76), Vector3(1.5, 0.5, 0.04), Color(0.2, 0.26, 0.3))
-			b.box(Vector3(0, 1.3, -0.7), Vector3(1.5, 0.9, 0.06), C.paper)
-			b.box(Vector3(0, 1.62, -0.68), Vector3(1.5, 0.22, 0.05), C.poster_red)
-			for s: float in [-1.0, 1.0]:
-				b.box(Vector3(s * 0.86, 1.0, -0.5), Vector3(0.04, 0.45, 2.2), C.paper)
-				b.box(Vector3(s * 0.87, 1.15, -0.5), Vector3(0.03, 0.12, 2.2), C.poster_red)
-				b.cyl(Vector3(s * 0.35, 1.75, 1.1), 0.08, 0.32, 0.55, Color("8c939a"), 8)
-			b.box(Vector3(-0.38, 0.95, 0.9), Vector3(0.5, 0.1, 0.45), Color("3a3a3a"))
-			fork_at = Vector3(-0.38, 1.28, 1.32)
-			for i in 10:
-				var a0 := TAU * i / 10.0
-				var a1 := TAU * (i + 1) / 10.0
-				f.beam(Vector3(cos(a0) * 0.17, sin(a0) * 0.17, 0), Vector3(cos(a1) * 0.17, sin(a1) * 0.17, 0), 0.025, Color("202020"))
-			f.beam(Vector3(0, 0, 0), Vector3(0, -0.2, 0.2), 0.03, Color("202020"))
-			anchors = {"seat": Vector3(-0.38, 1.05, 0.86), "foot_l": Vector3(-0.26, 0.5, 1.48), "foot_r": Vector3(-0.5, 0.5, 1.48),
-				"grip_l": Vector3(0.16, 0.03, 0), "grip_r": Vector3(-0.16, 0.03, 0), "wheel_tilt": -0.45}
-			for x: float in [-0.8, 0.8]:
-				for z: float in [-1.2, 1.2]:
-					_add_wheel(Vector3(x, 0.32, z), 0.32, 0.16, 5, self, Color("2a2a2a"))
-		"bike":
-			var bc := Color("a11d2c") * tint
-			b.box(Vector3(0, 0.6, 0.0), Vector3(0.26, 0.3, 0.8), Color("2b2b2b"))
-			b.box(Vector3(0, 0.82, 0.24), Vector3(0.32, 0.22, 0.5), bc)
-			b.box(Vector3(0, 0.78, -0.26), Vector3(0.26, 0.1, 0.55), Color("1c1c1c"))
-			b.box(Vector3(0.12, 0.42, -0.35), Vector3(0.07, 0.07, 0.5), CHROME)
-			b.beam(Vector3(0, 0.32, -0.62), Vector3(0, 0.55, -0.05), 0.05, Color("3a3a3a"))
-			for s: float in [-1.0, 1.0]:
-				b.box(Vector3(s * 0.2, 0.36, 0.02), Vector3(0.1, 0.03, 0.05), Color("222222"))
-			fork_at = Vector3(0, 0.95, 0.5)
-			f.beam(Vector3(0, -0.63, 0.12), Vector3(0, 0, 0), 0.05, CHROME)
-			f.beam(Vector3(-0.36, 0.07, -0.03), Vector3(0.36, 0.07, -0.03), 0.035, Color("333333"))
-			f.box(Vector3(0, -0.02, 0.16), Vector3(0.18, 0.16, 0.08), Color("fff2b0"))
-			anchors = {"seat": Vector3(0, 0.9, -0.22), "foot_l": Vector3(0.2, 0.4, 0.02), "foot_r": Vector3(-0.2, 0.4, 0.02),
-				"grip_l": Vector3(0.33, 0.07, -0.03), "grip_r": Vector3(-0.33, 0.07, -0.03)}
-			_add_wheel(Vector3(0, 0.32, -0.62), 0.32, 0.1, 5, self, CHROME)
-		"nouka":
-			var wood := Color(Color("6b4a2e") * tint, 0.4)
-			var n := 10
-			for i in n:
-				var z0 := -2.6 + 5.2 * i / n
-				var z1 := -2.6 + 5.2 * (i + 1) / n
-				var w0 := 0.75 * sin(PI * i / n) + 0.08
-				var w1 := 0.75 * sin(PI * (i + 1) / n) + 0.08
-				var y0 := 0.35 + 0.35 * pow(absf(z0) / 2.6, 3.0)
-				var y1 := 0.35 + 0.35 * pow(absf(z1) / 2.6, 3.0)
-				b.quad(Vector3(-w0, y0, z0), Vector3(-w1, y1, z1), Vector3(-w1 * 0.6, -0.25, z1), Vector3(-w0 * 0.6, -0.25, z0), wood)
-				b.quad(Vector3(w1, y1, z1), Vector3(w0, y0, z0), Vector3(w0 * 0.6, -0.25, z0), Vector3(w1 * 0.6, -0.25, z1), wood.darkened(0.12))
-				b.quad(Vector3(-w1, y1 - 0.06, z1), Vector3(-w0, y0 - 0.06, z0), Vector3(w0, y0 - 0.06, z0), Vector3(w1, y1 - 0.06, z1), wood.lightened(0.08))
-			for i in 4:
-				var a0 := PI * i / 4.0
-				var a1 := PI * (i + 1) / 4.0
-				b.quad(Vector3(-0.62 * cos(a0), 0.35 + 0.62 * sin(a0), 0.6), Vector3(-0.62 * cos(a1), 0.35 + 0.62 * sin(a1), 0.6),
-					Vector3(-0.62 * cos(a1), 0.35 + 0.62 * sin(a1), -0.4), Vector3(-0.62 * cos(a0), 0.35 + 0.62 * sin(a0), -0.4), C.thatch)
-			oar = Node3D.new()
-			oar.position = Vector3(0.58, 0.5, -2.05)
-			add_child(oar)
-			var ok := MeshKit.new()
-			ok.beam(Vector3(0, 0, 0), Vector3(-0.35, 0.75, 0.55), 0.045, C.wood)
-			ok.beam(Vector3(0, 0, 0), Vector3(0.25, -0.9, -0.55), 0.045, C.wood)
-			ok.box(Vector3(0.3, -1.05, -0.66), Vector3(0.05, 0.38, 0.2), C.wood)
-			_mi(ok, "oar", oar, 80.0)
-			anchors = {"seat": Vector3(0, 0.3 + 0.95, -1.62)}
-		"thela":
-			_add_wheel(Vector3(-0.7, 0.35, 0.2), 0.35, 0.08, 8, self, C.wood)
-			_add_wheel(Vector3(0.7, 0.35, 0.2), 0.35, 0.08, 8, self, C.wood)
-			b.box(Vector3(0, 0.65, 0.2), Vector3(1.3, 0.08, 2.0), C.wood * tint)
-			b.beam(Vector3(-0.45, 0.65, -0.8), Vector3(-0.45, 0.86, -1.5), 0.05, C.wood)
-			b.beam(Vector3(0.45, 0.65, -0.8), Vector3(0.45, 0.86, -1.5), 0.05, C.wood)
-			for i in 3:
-				b.box(Vector3(-0.35 + i * 0.35, 0.85, 0.3), Vector3(0.3, 0.32, 0.4), [C.straw, C.banana, C.marigold][i])
-			anchors = {"walk": Vector3(0, 0, -2.0), "hand_l": Vector3(0.45, 0.88, -1.5), "hand_r": Vector3(-0.45, 0.88, -1.5)}
-		"gorur":
-			_add_wheel(Vector3(-0.85, 0.7, -0.4), 0.7, 0.12, 8, self, C.wood)
-			_add_wheel(Vector3(0.85, 0.7, -0.4), 0.7, 0.12, 8, self, C.wood)
-			b.box(Vector3(0, 1.0, -0.4), Vector3(1.6, 0.1, 2.2), C.wood * tint)
-			b.gable(Vector3(0, 1.05, -0.7), 1.6, 1.3, 0.7, C.thatch)
-			b.beam(Vector3(0, 1.0, 0.6), Vector3(0, 0.95, 2.6), 0.08, C.wood)
-			for s: float in [-1.0, 1.0]:
-				var c := Vector3(s * 0.5, 0, 2.4)
-				b.box(c + Vector3(0, 0.95, 0), Vector3(0.55, 0.6, 1.35), Color(Color("e8e2d4"), 0.9))
-				b.box(c + Vector3(0, 1.1, 0.8), Vector3(0.35, 0.35, 0.45), Color("ded7c6"))
-				b.cyl(c + Vector3(0, 1.2, 0.2), 0.15, 0.1, 0.35, Color("d0c8b5"), 5)
-				for lx: float in [-0.18, 0.18]:
-					for lz: float in [-0.5, 0.5]:
-						b.box(c + Vector3(lx, 0.33, lz), Vector3(0.12, 0.66, 0.12), Color("cfc7b4"))
-				b.beam(c + Vector3(-0.12, 1.3, 0.95), c + Vector3(-0.22, 1.55, 0.9), 0.04, Color("3a3a3a"))
-				b.beam(c + Vector3(0.12, 1.3, 0.95), c + Vector3(0.22, 1.55, 0.9), 0.04, Color("3a3a3a"))
-			anchors = {"seat": Vector3(0, 1.15, 0.72), "foot_l": Vector3(0.16, 0.6, 1.15), "foot_r": Vector3(-0.16, 0.6, 1.15),
-				"hand_l": Vector3(0.14, 1.12, 1.15), "hand_r": Vector3(-0.14, 1.12, 1.15)}
-	body = _mi(b, "%s_body_%s" % [kind, tint.to_html(false)], self)
-	if not f.is_empty() or kind in ["cycle", "bike", "rickshaw", "cng", "van"]:
-		fork = Node3D.new()
-		fork.position = fork_at
-		if anchors.has("wheel_tilt"):
-			fork.rotation.x = anchors.wheel_tilt
-		add_child(fork)
-		_mi(f, "%s_fork_%s" % [kind, tint.to_html(false)], fork)
-		match kind:
-			"cycle":
-				_add_wheel(Vector3(0, 0.34 - fork_at.y, 0.55 - fork_at.z), 0.34, 0.05, 12, fork)
-			"rickshaw":
-				_add_wheel(Vector3(0, 0.34 - fork_at.y, 1.06 - fork_at.z), 0.34, 0.05, 12, fork)
-			"bike":
-				_add_wheel(Vector3(0, 0.32 - fork_at.y, 0.62 - fork_at.z), 0.32, 0.1, 5, fork, CHROME)
-			"cng":
-				_add_wheel(Vector3(0, 0.26 - fork_at.y, 1.15 - fork_at.z), 0.26, 0.12, 5, fork, Color("2a2a2a"))
-	var sh := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(spec.r * 1.6, spec.r * 2.6)
-	q.orientation = PlaneMesh.FACE_Y
-	sh.mesh = q
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(0, 0, 0, 0.26)
-	sh.material_override = m
-	sh.position.y = 0.05
-	sh.visibility_range_end = 50.0
-	sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if kind != "nouka":
+	if _meta.is_empty():
+		_meta = JSON.parse_string(FileAccess.get_file_as_string("res://assets/vehicles/vehicles.json"))
+	var m: Dictionary = _meta[kind]
+	if not _glb.has(kind):
+		_glb[kind] = load("res://assets/vehicles/%s.glb" % kind)
+	var inst: Node3D = _glb[kind].instantiate()
+	add_child(inst)
+	_dress(inst)
+	for w: Dictionary in m.wheels:
+		wheels.append(_part(inst, w.node))
+		wheel_r.append(float(w.r))
+	fork = _part(inst, "Fork")
+	crank = _part(inst, "Crank")
+	oar = _part(inst, "Oar")
+	for k: String in m.anchors:
+		var v: Variant = m.anchors[k]
+		anchors[k] = Vector3(v[0], v[1], v[2]) if v is Array else v
+	if fork and anchors.has("wheel_tilt"):
+		fork.rotation.x = anchors.wheel_tilt
+	for a: Dictionary in m.get("animals", []):
+		var an := Animal.create(a.kind, Color(a.coat), Color(a.coat2))
+		an.mode = "pull"
+		an.position = Vector3(a.at[0], a.at[1], a.at[2])
+		add_child(an)
+		pullers.append(an)
+	var sz: Variant = m.get("shadow")
+	if sz != null:
+		var sh := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(sz[0], sz[1])
+		q.orientation = PlaneMesh.FACE_Y
+		sh.mesh = q
+		sh.material_override = _shadow_mat()
+		sh.position.y = 0.04
+		sh.visibility_range_end = 50.0
+		sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(sh)
+	if kind in ["cng", "van", "bike", "rickshaw", "tomtom", "gorur", "cycle"]:
+		_dust = CPUParticles3D.new()
+		_dust.amount = 24
+		_dust.lifetime = 0.9
+		_dust.emitting = false
+		_dust.local_coords = false
+		_dust.direction = Vector3(0, 1, 0)
+		_dust.spread = 50.0
+		_dust.initial_velocity_min = 0.4
+		_dust.initial_velocity_max = 1.2
+		_dust.gravity = Vector3(0, 0.3, 0)
+		_dust.scale_amount_min = 0.5
+		_dust.scale_amount_max = 1.2
+		var dm := QuadMesh.new()
+		dm.size = Vector2(0.45, 0.45)
+		var mm := StandardMaterial3D.new()
+		mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		mm.albedo_color = Color(0.62, 0.52, 0.4, 0.28)
+		mm.vertex_color_use_as_albedo = true
+		dm.material = mm
+		_dust.mesh = dm
+		var fade := Gradient.new()
+		fade.set_color(0, Color(1, 1, 1, 0.9))
+		fade.set_color(1, Color(1, 1, 1, 0))
+		_dust.color_ramp = fade
+		_dust.position = Vector3(0, 0.1, -0.5)
+		add_child(_dust)
 
 
-func _crank(bb: Vector3, r: float, px: float) -> Node3D:
-	var n := Node3D.new()
-	n.position = bb
-	add_child(n)
-	var k := MeshKit.new()
-	k.cyl(Vector3(-0.06, 0, 0), 0.09, 0.09, 0.001, Color("2a2a2a"), 10)
-	for s: float in [-1.0, 1.0]:
-		var end := Vector3(s * px * 0.8, 0, r * s)
-		k.beam(Vector3(s * 0.05, 0, 0), end, 0.022, STEEL)
-		k.box(end + Vector3(s * 0.05, 0, 0), Vector3(0.1, 0.025, 0.06), Color("151515"))
-	_mi(k, "crank_%.2f" % r, n, 60.0)
-	return n
+static var _shadow_m: StandardMaterial3D
+
+
+## Finds "Name" or "Parent/Name" anywhere under the imported glTF scene.
+static func _part(root: Node, path: String) -> Node3D:
+	var bits := path.split("/")
+	var n: Node = root.find_child(bits[0], true, false)
+	for i in range(1, bits.size()):
+		if n == null:
+			return null
+		n = n.get_node_or_null(NodePath(bits[i]))
+	return n as Node3D
+
+
+static func _shadow_mat() -> StandardMaterial3D:
+	if _shadow_m == null:
+		_shadow_m = StandardMaterial3D.new()
+		_shadow_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_shadow_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var g := GradientTexture2D.new()
+		g.fill = GradientTexture2D.FILL_RADIAL
+		g.fill_from = Vector2(0.5, 0.5)
+		g.fill_to = Vector2(0.5, 0.0)
+		var gr := Gradient.new()
+		gr.set_color(0, Color(0, 0, 0, 0.42))
+		gr.set_color(1, Color(0, 0, 0, 0))
+		g.gradient = gr
+		_shadow_m.albedo_texture = g
+	return _shadow_m
+
+
+func _dress(n: Node) -> void:
+	if n is MeshInstance3D:
+		var mi: MeshInstance3D = n
+		mi.material_override = MeshKit.material_local()
+		var wheel := String(mi.get_parent().name).begins_with("W")
+		mi.visibility_range_end = 70.0 if wheel else 150.0
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if GS.settings.quality != "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for c in n.get_children():
+		_dress(c)
 
 
 # ---------------------------------------------------------------- riding
@@ -437,7 +296,7 @@ func _update_rider(delta: float) -> void:
 		"thela":
 			t.hand_l = _to_model(anchors.hand_l)
 			t.hand_r = _to_model(anchors.hand_r)
-		"gorur":
+		"gorur", "tomtom":
 			t.foot_l = _to_model(anchors.foot_l)
 			t.foot_r = _to_model(anchors.foot_r)
 			t.hand_l = _to_model(anchors.hand_l)
@@ -451,15 +310,19 @@ func _update_rider(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	var throttle := 0.0
+	var gas := 0.0
+	var brk := 0.0
 	var turn := 0.0
 	var boost := false
+	handbrake = false
 	if rider:
 		var c: Controls = game.controls
 		var mv := c.move_vec()
-		throttle = mv.y
+		gas = clampf(maxf(mv.y, 0.0) + (1.0 if c.is_held("gas") else 0.0), 0.0, 1.0)
+		brk = clampf(maxf(-mv.y, 0.0) + (1.0 if c.is_held("brake") else 0.0), 0.0, 1.0)
 		turn = -mv.x
 		boost = c.is_held("sprint")
+		handbrake = c.is_held("handbrake")
 	elif driver_npc and ai_route.size() > 1:
 		var tgt := ai_route[ai_i]
 		var me := Vector2(position.x, position.z)
@@ -471,26 +334,35 @@ func _process(delta: float) -> void:
 			tgt = ai_route[ai_i]
 		var want := atan2(tgt.x - me.x, tgt.y - me.y)
 		turn = clampf(angle_difference(rotation.y, want) * 2.0, -1.0, 1.0)
-		throttle = 0.55
+		gas = 0.55 * (1.0 - absf(turn) * 0.4)
 		var pp: Vector2 = game.player_pos()
 		var fwd := Vector2(sin(rotation.y), cos(rotation.y))
 		var rel := pp - me
 		if rel.length() < 7.0 and rel.dot(fwd) > 0.0:
-			throttle = 0.0
+			gas = 0.0
+			brk = 0.6
 			if randf() < 0.01:
 				honk()
-	throttle_in = throttle
+	throttle_in = gas
+	brake_in = brk
 	if parked and rider == null and driver_npc == null:
 		speed = move_toward(speed, 0.0, delta * 6.0)
+		vel = vel.move_toward(Vector2.ZERO, delta * 6.0)
 		if speed == 0.0 and rider_model == null:
+			for an in pullers:
+				an.speed = 0.0
 			return
-	_drive(delta, throttle, turn, boost)
+	_drive(delta, gas, brk, turn, boost)
 	_animate(delta)
 
 
 func _animate(delta: float) -> void:
 	for i in wheels.size():
 		wheels[i].rotation.x += speed / wheel_r[i] * delta
+	for an in pullers:
+		an.speed = absf(speed) * (1.0 if kind == "gorur" else 0.85)
+	if _dust:
+		_dust.emitting = (absf(slip) > 1.6 or (absf(speed) > 7.0 and not game.world.muddy)) and GS.settings.quality != "low"
 	if crank:
 		var rr: float = wheel_r[0] if not wheel_r.is_empty() else 0.34
 		var cad := speed / rr / float(spec.get("gear", 2.2))
@@ -514,48 +386,76 @@ func _animate(delta: float) -> void:
 		elif kind == "cycle":
 			lean += 0.025 * sin(crank_angle) * clampf(throttle_in, 0.0, 1.0)
 		rotation.z = lerpf(rotation.z, lean, 1.0 - exp(-6.0 * delta))
+	elif kind in ["cng", "van", "rickshaw"]:
+		# body roll against the turn and pitch under braking
+		var roll := steer * clampf(absf(speed) / float(spec.max), 0.0, 1.0) * 0.05
+		rotation.z = lerpf(rotation.z, roll, 1.0 - exp(-4.0 * delta))
 	_update_rider(delta)
 
 
-func _drive(delta: float, throttle: float, turn: float, boost: bool) -> void:
+func _drive(delta: float, gas: float, brk: float, turn: float, boost: bool) -> void:
 	var mx: float = spec.max * (1.25 if boost and kind in ["cng", "bike", "van"] else 1.0)
 	var mud: float = game.world.mud_factor(position.x, position.z)
-	if kind in ["cycle", "rickshaw", "thela", "gorur"]:
+	if kind in ["cycle", "rickshaw", "thela", "gorur", "tomtom"]:
 		mx *= mud
 	elif kind != "nouka":
 		mx *= lerpf(1.0, mud, 0.5)
 	if stuck > 0.0:
-		if throttle > 0.6 and _last_throttle <= 0.6:
+		if gas > 0.6 and _last_throttle <= 0.6:
 			_stuck_push += 1.0
 			Audio.sfx("squelch", 0.6)
 		if _stuck_push >= 6.0:
 			stuck = 0.0
 			game.toast({"bn": "ছাড়া পেয়েছেন! এগিয়ে চলুন।", "en": "Free! Keep going."})
-		_last_throttle = throttle
+		_last_throttle = gas
 		speed = 0.0
+		vel = Vector2.ZERO
 		return
-	_last_throttle = throttle
-	if throttle > 0.05:
-		speed = move_toward(speed, mx * throttle, spec.acc * delta)
-	elif throttle < -0.05:
-		speed = move_toward(speed, -mx * 0.35 * -throttle, spec.acc * 1.4 * delta)
+	_last_throttle = gas
+	var acc: float = spec.acc
+	var brake_dec := acc * 2.6 + 3.0
+	var fwd := Vector2(sin(rotation.y), cos(rotation.y))
+	var right := Vector2(fwd.y, -fwd.x)
+	var vf := vel.dot(fwd)
+	var vl := vel.dot(right)
+	if gas > 0.05:
+		vf = move_toward(vf, 0.0, brake_dec * delta) if vf < -0.3 else move_toward(vf, mx * gas, acc * delta * (1.0 - 0.5 * clampf(vf / mx, 0.0, 1.0)))
+	elif brk > 0.05:
+		# brake to a stop, then reverse (GTA style)
+		vf = move_toward(vf, 0.0, brake_dec * brk * delta) if vf > 0.3 else move_toward(vf, -mx * 0.35 * brk, acc * delta)
 	else:
-		speed = move_toward(speed, 0.0, spec.acc * 0.6 * delta)
-	var sf := clampf(absf(speed) / 3.0, 0.0, 1.0) * signf(speed) if kind != "nouka" else clampf(absf(speed) / 1.2, 0.3, 1.0) * (signf(speed) if speed != 0.0 else 1.0)
+		vf = move_toward(vf, 0.0, acc * 0.45 * delta)
+	if handbrake:
+		vf = move_toward(vf, 0.0, brake_dec * 0.55 * delta)
+	var grip: float = GRIP.get(kind, 8.0) * (0.18 if handbrake and kind not in ["gorur", "thela", "nouka"] else 1.0)
+	vl *= exp(-grip * delta)
 	steer = lerpf(steer, turn, 1.0 - exp(-8.0 * delta))
-	rotation.y += steer * spec.turn * sf * delta
-	var fwd3 := Vector3(sin(rotation.y), 0, cos(rotation.y))
-	var p := Vector2(position.x, position.z) + Vector2(fwd3.x, fwd3.z) * speed * delta
+	var sf := clampf(absf(vf) / 3.0, 0.0, 1.0) * signf(vf) if kind != "nouka" else clampf(absf(vf) / 1.2, 0.3, 1.0) * (signf(vf) if vf != 0.0 else 1.0)
+	var rate: float = spec.turn * sf * (1.0 - 0.4 * clampf(absf(vf) / maxf(1.0, mx), 0.0, 1.0))
+	if handbrake and absf(vf) > 3.0 and kind not in ["gorur", "thela", "nouka"]:
+		rate *= 1.7
+	rotation.y += steer * rate * delta
+	fwd = Vector2(sin(rotation.y), cos(rotation.y))
+	right = Vector2(fwd.y, -fwd.x)
+	vel = fwd * vf + right * vl
+	speed = vf
+	slip = vl
+	var fwd3 := Vector3(fwd.x, 0, fwd.y)
+	var p := Vector2(position.x, position.z) + vel * delta
 	var water: bool = spec.get("water", false)
 	var depth := DB.water_depth(p.x, p.y)
 	if water and depth < 0.7 or not water and depth > 0.45:
 		speed = 0.0
+		vel = Vector2.ZERO
 		return
 	var q: Vector2 = game.world.obstacles.resolve(p, spec.r * 0.8, water)
 	if q.distance_to(p) > 0.05:
-		if absf(speed) > 4.0 and rider:
+		if vel.length() > 4.0 and rider:
 			Audio.sfx("bump", 0.7)
 			game.rig.shake(0.2)
+			if GS.settings.vibration and GS.is_mobile:
+				Input.vibrate_handheld(40)
+		vel *= 0.6
 		speed *= 0.6
 	p = q
 	if rider and game.world.muddy and kind in ["cycle", "rickshaw", "thela"] and absf(speed) > 3.0 and mud < 0.9 and randf() < 0.0025:
@@ -568,6 +468,7 @@ func _drive(delta: float, throttle: float, turn: float, boost: bool) -> void:
 	if not water:
 		var fy := DB.ground_at(p.x + fwd3.x, p.y + fwd3.z)
 		var by := DB.ground_at(p.x - fwd3.x, p.y - fwd3.z)
-		rotation.x = lerpf(rotation.x, atan2(by - fy, 2.0), 0.2)
+		var pitch := atan2(by - fy, 2.0) + (0.025 * brk if speed > 1.0 and kind in ["cng", "van"] else 0.0)
+		rotation.x = lerpf(rotation.x, pitch, 0.2)
 	else:
 		rotation.z = sin(_bob * 0.7) * 0.03
