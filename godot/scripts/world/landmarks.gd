@@ -84,7 +84,7 @@ static func gate(w: World, at: Vector2, yaw: float, title: String, sub: String) 
 
 
 static func up_office(w: World, at: Vector2) -> void:
-	var p := off_road(at, 9.0)
+	var p := off_road(at, 13.0)
 	var k := MeshKit.new()
 	k.box(Vector3(0, 0.3, 0), Vector3(15, 0.6, 9), C.concrete)
 	k.box(Vector3(0, 2.1, 0), Vector3(14, 3.0, 8), C.plaster)
@@ -154,7 +154,7 @@ static func mosque(w: World, at: Vector2) -> void:
 
 
 static func thana(w: World, at: Vector2) -> void:
-	var p := off_road(at, 8.5)
+	var p := off_road(at, 12.0)
 	var yaw := _face(p, at + Vector2(-12, 0))
 	var k := MeshKit.new()
 	k.box(Vector3(0, 0.3, 0), Vector3(13, 0.6, 9), C.concrete)
@@ -208,9 +208,9 @@ static func bazar(w: World, at: Vector2) -> void:
 		t.box(c + Vector3(0, 2.35, 0), Vector3(3.4, 0.06, 3.0), awnings[(i + 1) % 4])
 		t.box(c + Vector3(0, 0.55, 0), Vector3(2.4, 0.5, 1.6), C.wood)
 		t.blob(c + Vector3(-0.5, 0.95, 0), Vector3(0.6, 0.3, 0.5), [C.leaf_light, C.marigold, C.poster_red, C.banana][i], 6, 2)
-	w.place(t, at.x, at.y + 2.0, 0.0)
+	w.place(t, at.x, at.y + 5.0, 0.0)
 	for i in 4:
-		var c := Vector2(at.x - 5 + (i % 2) * 10, at.y + 2.0 - 3 + (i / 2) * 6)
+		var c := Vector2(at.x - 5 + (i % 2) * 10, at.y + 5.0 - 3 + (i / 2) * 6)
 		w.obstacles.add_box(c.x, c.y, 1.3, 0.9)
 	w.signboard(off_road(at + Vector2(-14, -8), 4.0), 0.6, "নিজামপুর হাট", "হাটবার: শনি ও মঙ্গল", C.poster_red)
 
@@ -284,7 +284,7 @@ static func rahim_home(w: World, at: Vector2) -> void:
 	_put(w, shed, sq, 0.3, false)
 	w.obstacles.add_circle(sq.x, sq.y, 1.6)
 	for hs: Vector2 in [Vector2(-8, 8), Vector2(-11, 5)]:
-		var q: Vector2 = at + hs
+		var q: Vector2 = off_road(at + hs, 6.0)
 		w.place(Builders.haystack(rr), q.x, q.y, 0.0)
 		w.obstacles.add_circle(q.x, q.y, 1.4)
 	var tw: Vector2 = at + Vector2(3, 4)

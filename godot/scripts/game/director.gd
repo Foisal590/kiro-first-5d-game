@@ -91,6 +91,7 @@ func _start_objective() -> void:
 	GS.s.objective = idx
 	var ch := chapter()
 	obj = ch.objectives[idx]
+	GS.s.objective_id = obj.id
 	phase = "busy"
 	stage = 0
 	forced = false
@@ -167,6 +168,14 @@ func _activate() -> void:
 			if obj.has("timeLimit"):
 				time_left = obj.timeLimit
 			_progress(0, total_spots)
+		"round":
+			remaining = round_spots(obj)
+			total_spots = remaining.size() + GS.s.rounds.get(obj.id, []).size()
+			round_done = GS.s.rounds.get(obj.id, []).size()
+			if "--smoke" in OS.get_cmdline_user_args():
+				print("SMOKE round %s stops=%d" % [obj.id, remaining.size()])
+			game.mission_markers = remaining.duplicate()
+			_progress(round_done, total_spots)
 		"drive":
 			var st := _place(obj.start)
 			game.pop.spawn_vehicle(obj.vehicle, st)
@@ -189,6 +198,108 @@ func _activate() -> void:
 				pr.append(p)
 			game.pop.start_procession(pr)
 			game.mission_markers = []
+
+
+var round_done := 0
+var _round_npc_t := 0.0
+
+
+## Stops of a long round that are not done yet: village bazars by ring, or house doors.
+func round_spots(o: Dictionary) -> Array:
+	var spec: String = o.spots
+	var out: Array = []
+	var parts := spec.split(":", true, 1)
+	if parts[0] == "bazars":
+		var rings := parts[1].split(",")
+		for b: Dictionary in DB.bazars:
+			var v := DB.village_by_id(b.village)
+			var ring := "union" if not v.get("outer", false) else ("ring2" if int(v.get("ring", 1)) == 2 else "ring1")
+			if "all" in rings or ring in rings:
+				out.append(b.at)
+	elif parts[0] == "doors":
+		for item in parts[1].split(","):
+			var vc := item.split(":")
+			var list: Array = game.world.doors.get(vc[0], [])
+			var want := mini(int(vc[1]), list.size())
+			var step := maxf(1.0, float(list.size()) / maxf(1.0, want))
+			for i in want:
+				out.append(list[int(i * step)])
+	var done: Array = GS.s.rounds.get(o.id, [])
+	var left: Array = []
+	for p: Vector2 in out:
+		if not done.has(_key(p)):
+			left.append(p)
+	# visit order: nearest-neighbour tour from the player, so the markers read as a route
+	var tour: Array = []
+	var cur: Vector2 = game.player_pos()
+	while not left.is_empty():
+		var bi := 0
+		for i in left.size():
+			if (left[i] as Vector2).distance_to(cur) < (left[bi] as Vector2).distance_to(cur):
+				bi = i
+		cur = left[bi]
+		tour.append(cur)
+		left.remove_at(bi)
+	return tour
+
+
+static func _key(p: Vector2) -> String:
+	return "%d,%d" % [int(round(p.x)), int(round(p.y))]
+
+
+func _round_speaker(i: int) -> Dictionary:
+	var pool: Array = obj.local
+	return pool[i % pool.size()]
+
+
+func _tick_round(delta: float) -> void:
+	# a speaker waits at the next few stops (spawned near the player only)
+	_round_npc_t -= delta
+	if _round_npc_t <= 0.0:
+		_round_npc_t = 0.8
+		game.pop.drop_story(game.player_pos(), 70.0)
+		for j in mini(4, remaining.size()):
+			var p: Vector2 = remaining[j]
+			if _near(p, 45.0):
+				var l := _round_speaker(round_done + j)
+				game.pop.story_npc(l.s, p)
+	var i := -1
+	for j in remaining.size():
+		if _near(remaining[j], 3.6):
+			i = j
+			break
+	game.story_prompt = GS.t(obj.label) if i >= 0 else ""
+	if forced:
+		_run(func() -> void:
+			for p: Vector2 in remaining:
+				_mark_round(p)
+			remaining = [])
+		return
+	if i >= 0 and game.controls.consume("interact"):
+		game.story_prompt = ""
+		var spot: Vector2 = remaining[i]
+		phase = "busy"
+		var local := _round_speaker(round_done)
+		var reply: Dictionary = obj.reply[round_done % obj.reply.size()]
+		await game.lines([local, reply], spot)
+		remaining.remove_at(i)
+		_mark_round(spot)
+		game.pop.drop_story(spot, 1.5, true)
+		GS.apply_fx(obj.get("fx", {}))
+		game.interact_fx("round", spot)
+		game.mission_markers = remaining.duplicate()
+		_progress(round_done, total_spots)
+		GS.save_game()
+		phase = "active"
+		if remaining.is_empty():
+			_run(func() -> void: pass)
+
+
+func _mark_round(p: Vector2) -> void:
+	if not GS.s.rounds.has(obj.id):
+		GS.s.rounds[obj.id] = []
+	GS.s.rounds[obj.id].append(_key(p))
+	round_done += 1
 
 
 func resolve_spots(spots: Variant) -> Array:
@@ -275,6 +386,8 @@ func _process(delta: float) -> void:
 					_run(_fight_end)
 		"interact":
 			_tick_interact(delta)
+		"round":
+			_tick_round(delta)
 		"drive":
 			_tick_drive()
 		"escape":

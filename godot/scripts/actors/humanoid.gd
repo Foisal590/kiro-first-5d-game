@@ -108,6 +108,9 @@ var _frame := 0
 ## Limb targets in this model's local space (foot_l, foot_r, hand_l, hand_r), set by vehicles.
 var ik: Dictionary = {}
 var pedal_phase := 0.0
+## Getting on or off vehicles: 0..1 right leg swinging over a saddle, or left leg stepping up.
+var leg_over := 0.0
+var step_up := 0.0
 var _rest_g: Dictionary = {}
 const IK_BONES := ["pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r", "thigh_l", "thigh_r", "calf_l", "calf_r",
 	"foot_l", "foot_r", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r"]
@@ -469,6 +472,17 @@ func _pose(dt: float) -> void:
 			t.calf_r = Vector3(0.6, 0, 0)
 			t.thigh_r = Vector3(-0.5, 0, -0.1)
 			t.head = Vector3(0, 0.6, 0)
+	if leg_over > 0.0:
+		t.thigh_r = t.thigh_r.lerp(Vector3(0.35, 0, -1.15), leg_over)
+		t.calf_r = t.calf_r.lerp(Vector3(0.9, 0, 0), leg_over)
+		t.spine_01 = t.spine_01 + Vector3(0.35, 0, 0.12) * leg_over
+		t.upperarm_l = t.upperarm_l.lerp(Vector3(-0.9, 0, -dn + 0.3), leg_over)
+		t.upperarm_r = t.upperarm_r.lerp(Vector3(-0.9, 0, dn - 0.3), leg_over)
+	if step_up > 0.0:
+		t.thigh_l = t.thigh_l.lerp(Vector3(-1.25, 0, 0.1), step_up)
+		t.calf_l = t.calf_l.lerp(Vector3(1.35, 0, 0), step_up)
+		t.spine_01 = t.spine_01 + Vector3(0.4, 0, 0) * step_up
+		t.upperarm_r = t.upperarm_r.lerp(Vector3(-1.1, 0, dn - 0.45), step_up)
 	_apply_action(t, dn)
 	var k := clampf(dt * (18.0 if action != "" else 11.0), 0.0, 1.0)
 	for b in _cur:

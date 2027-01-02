@@ -78,11 +78,39 @@ def dist_to_road(x, z):
     return d
 
 
+def make_ponds():
+    """One village pond (pukur) per village, on the side away from the nearest road."""
+    ponds = [dict(M["pond"])]
+    for v in M["villages"]:
+        cx, cz = v["at"]
+        r0 = v.get("radius", 24 if v["id"] in ("laksmipur", "kendua") else 34)
+        best = None
+        for k in range(16):
+            a = 2 * np.pi * k / 16
+            for dist in (r0 * 0.75, r0 * 0.95, r0 * 1.15):
+                x, z = cx + np.cos(a) * dist, cz + np.sin(a) * dist
+                pr = 9.0 + (sum(map(ord, v["id"])) % 4)
+                rdist = float(dist_to_road(np.array([x]), np.array([z]))[0])
+                if rdist < pr + 9 or abs(x - river_x(z)) < RIVER_HALF_WIDTH + pr + 20 or max(abs(x), abs(z)) > WORLD_HALF - pr - 20:
+                    continue
+                if any(np.hypot(x - q["x"], z - q["z"]) < q["r"] + pr + 12 for q in ponds):
+                    continue
+                if any(np.hypot(x - L[0], z - L[1]) < pr + 24 for L in M["loc"].values()):
+                    continue
+                score = rdist
+                if best is None or score > best[0]:
+                    best = (score, x, z, pr)
+        if best:
+            ponds.append({"x": round(best[1], 1), "z": round(best[2], 1), "r": best[3], "village": v["id"]})
+    return ponds
+
+
 HUBS = M["ward_hubs"]
 HAMLETS = [v["at"] for v in M["villages"] if v["id"] in ("laksmipur", "kendua")]
 OUTER = [v for v in M["villages"] if v.get("outer")]
 LOC = M["loc"]
 POND = M["pond"]
+PONDS = []
 
 
 def near_settlement(x, z, pad=0.0):
@@ -96,12 +124,18 @@ def near_settlement(x, z, pad=0.0):
     for v in OUTER:
         r = v.get("radius", 34)
         m |= (v["at"][0] - x) ** 2 + (v["at"][1] - z) ** 2 < (r + pad) ** 2
-    m |= (x - POND["x"]) ** 2 + (z - POND["z"]) ** 2 < (POND["r"] + 8) ** 2
+    for q in PONDS or [POND]:
+        m |= (x - q["x"]) ** 2 + (z - q["z"]) ** 2 < (q["r"] + 8) ** 2
     m |= (np.abs(x - LOC["field"][0]) < 40) & (np.abs(z - LOC["field"][1]) < 50)
     return m
 
 
 def main():
+    global PONDS
+    PONDS = make_ponds()
+    M["ponds"] = PONDS
+    with open(os.path.join(DATA, "map.json"), "w") as f:
+        json.dump(M, f, ensure_ascii=False, separators=(",", ":"))
     xs = -HALF + np.arange(N) * STEP
     X, Z = np.meshgrid(xs, xs)  # rows = z (j), cols = x (i)
     rd = dist_to_road(X, Z)
@@ -126,9 +160,13 @@ def main():
     h = h * smooth(2.6, 6, rd) + 0.35 * (1 - smooth(2.6, 6, rd))
     ch = 1 - smooth(RIVER_HALF_WIDTH - 6, RIVER_HALF_WIDTH + 2.5, dr)
     h = h * (1 - ch) + RIVER_BED * ch
-    dp = np.hypot(X - POND["x"], Z - POND["z"])
-    pc = 1 - smooth(POND["r"] - 5, POND["r"] + 1.5, dp)
-    h = h * (1 - pc) + -2.4 * pc
+    dp = np.full(X.shape, 1e9)
+    for q in PONDS:
+        dq = np.hypot(X - q["x"], Z - q["z"])
+        pc = 1 - smooth(q["r"] - 5, q["r"] + 1.5, dq)
+        h = h * (1 - pc) + -2.4 * pc
+        dp = np.minimum(dp, dq - q["r"])
+    dp = dp + POND["r"]
     edge = np.maximum(np.abs(X), np.abs(Z))
     h += smooth(HALF - 30, HALF, edge) * 3
     water = in_river_m = (dr < RIVER_HALF_WIDTH - 1) | (dp < POND["r"] - 1)

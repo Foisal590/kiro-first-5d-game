@@ -134,6 +134,78 @@ static func shop(rng: RandomNumberGenerator, awning: Color) -> MeshKit:
 	return k
 
 
+## Open market stall: bamboo posts, a tarpaulin or tin sheet, a wooden chouki and goods.
+## kind: veg, fish, fruit, rice, pots, cloth.
+static func stall(rng: RandomNumberGenerator, kind: String, cover: Color) -> MeshKit:
+	var k := MeshKit.new()
+	var w := rng.randf_range(2.2, 2.8)
+	var d := 1.8
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			k.beam(Vector3(sx * w * 0.5, 0, sz * d * 0.5), Vector3(sx * w * 0.5, 2.1 + (0.25 if sz < 0 else 0.0), sz * d * 0.5), 0.05, C.bamboo_dark)
+	k.quad(Vector3(-w * 0.5 - 0.2, 2.35, -d * 0.5 - 0.2), Vector3(w * 0.5 + 0.2, 2.35, -d * 0.5 - 0.2),
+		Vector3(w * 0.5 + 0.2, 2.1, d * 0.5 + 0.35), Vector3(-w * 0.5 - 0.2, 2.1, d * 0.5 + 0.35), cover)
+	k.quad(Vector3(-w * 0.5 - 0.2, 2.1, d * 0.5 + 0.35), Vector3(w * 0.5 + 0.2, 2.1, d * 0.5 + 0.35),
+		Vector3(w * 0.5 + 0.2, 2.35, -d * 0.5 - 0.2), Vector3(-w * 0.5 - 0.2, 2.35, -d * 0.5 - 0.2), cover.darkened(0.25))
+	k.box(Vector3(0, 0.55, 0.15), Vector3(w - 0.3, 0.08, 1.1), C.wood)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			k.box(Vector3(sx * (w * 0.5 - 0.25), 0.26, 0.15 + sz * 0.45), Vector3(0.07, 0.52, 0.07), C.wood)
+	var goods: Array = []
+	match kind:
+		"veg":
+			goods = [Color("3f7a2a"), Color("c23b22"), Color("d9822b"), Color("5b2a5a"), Color("8cbf4e"), Color("e0c060")]
+		"fish":
+			goods = [Color(Color("b9c2c6"), 0.1), Color(Color("9aa4a8"), 0.1), Color(Color("c8cfd2"), 0.1)]
+		"fruit":
+			goods = [C.banana, C.marigold, Color("e8d35a"), Color("3f7a2a"), Color("d94a2a")]
+		"rice":
+			goods = [C.straw, Color("efe6cf"), Color("c99a3a")]
+		"pots":
+			goods = [Color(Color("b5604a"), 0.6), Color(Color("a2543e"), 0.6), Color(Color("c06a50"), 0.6)]
+		_:
+			goods = [Color("c2416f"), Color("2e8b57"), Color("d9822b"), Color("6a3d9a"), Color("1f6f8b"), Color("f2e4c4")]
+	var n := rng.randi_range(4, 7)
+	for i in n:
+		var x := -w * 0.5 + 0.35 + (w - 0.7) * (i + 0.5) / n
+		var c: Color = goods[i % goods.size()]
+		match kind:
+			"rice":
+				k.cyl(Vector3(x, 0.59, 0.15), 0.22, 0.18, 0.5, c, 7)
+				k.cyl(Vector3(x, 1.09, 0.15), 0.16, 0.04, 0.12, c.darkened(0.1), 7)
+			"pots":
+				k.blob(Vector3(x, 0.78, 0.15), Vector3(0.19, 0.2, 0.19), c, 7, 3)
+				k.cyl(Vector3(x, 0.95, 0.15), 0.08, 0.1, 0.08, c.darkened(0.15), 7)
+			"fish":
+				k.cyl(Vector3(x, 0.6, 0.15), 0.24, 0.24, 0.05, Color(Color("3a3a3a"), 0.1), 8)
+				for f in 3:
+					k.box(Vector3(x + (f - 1) * 0.07, 0.67, 0.15 + (f - 1) * 0.05), Vector3(0.06, 0.04, 0.3), c, 0.3 * f)
+			"cloth":
+				for f in 3:
+					k.box(Vector3(x, 0.63 + f * 0.07, 0.15), Vector3(0.32, 0.07, 0.5), goods[(i + f) % goods.size()])
+			_:
+				k.blob(Vector3(x, 0.66, 0.15), Vector3(0.2, 0.12 + rng.randf() * 0.05, 0.28), c, 6, 2)
+	return k
+
+
+## Concrete road bridge: deck, parapets and piers (local x across the river, origin at the centre).
+static func road_bridge(length: float, hw: float) -> MeshKit:
+	var k := MeshKit.new()
+	k.box(Vector3(0, 0.95, 0), Vector3(length, 0.35, hw * 2.0 + 0.4), Color(Color("9a978f"), 0.9))
+	k.box(Vector3(0, 1.13, 0), Vector3(length, 0.02, hw * 2.0 - 0.2), Color(Color("3a3b3d"), 1.0))
+	for s: float in [-1.0, 1.0]:
+		k.box(Vector3(0, 1.55, s * (hw + 0.1)), Vector3(length, 0.8, 0.22), Color(Color("e8e4da"), 0.9))
+		var x := -length * 0.5 + 2.0
+		while x < length * 0.5:
+			k.box(Vector3(x, 1.55, s * (hw + 0.25)), Vector3(0.3, 0.85, 0.12), Color(Color("d8d2c4"), 0.9))
+			x += 4.0
+	var px := -length * 0.5 + 6.0
+	while px < length * 0.5 - 4.0:
+		k.box(Vector3(px, -1.3, 0), Vector3(1.1, 4.2, hw * 2.0), Color(Color("8f8c84"), 0.9))
+		px += 9.0
+	return k
+
+
 # ---------------------------------------------------------------- trees
 
 static func coconut(rng: RandomNumberGenerator, lod := false) -> MeshKit:
