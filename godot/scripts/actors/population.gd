@@ -11,7 +11,7 @@ const SPEAKER_KIND := {
 	"rahim": "rahim", "sumon": "sumon", "mitu": "mitu", "kalu": "kalu", "oc": "oc", "murobbi": "murobbi",
 	"nani": "woman", "krishok": "farmer", "jele": "man", "contractor": "man", "dudok": "man", "bolta": "man",
 	"hashem": "man", "villager": "man", "presiding": "man", "teacher": "elder", "kerani": "man", "boy": "boy",
-	"elder": "elder", "woman": "woman",
+	"elder": "elder", "woman": "woman", "dokandar": "man",
 }
 
 var game: Node
@@ -25,6 +25,8 @@ var vehicles: Array[Vehicle] = []
 var traffic: Array[Vehicle] = []
 ## Grazing cattle, goats and tethered horses around villages and paddy (pooled near the player).
 var animals: Array[Dictionary] = []
+## Shopkeepers and shoppers at the village bazars near the player: bazar id -> NPCs.
+var bazar_people: Dictionary = {}
 const HERD_KINDS := ["cow", "cow", "cow", "goat", "goat", "horse"]
 const COW_COATS := [["ece8e0", "8e8a84"], ["c9bfb0", "6e665c"], ["b07a4a", "5a3a22"], ["3a3430", "1c1816"], ["d8cfc0", "a0968a"]]
 var rng := RandomNumberGenerator.new()
@@ -276,6 +278,46 @@ func _greeter_tick() -> void:
 			greeters.erase(id)
 
 
+func _bazar_tick() -> void:
+	var me: Vector2 = game.player_pos()
+	var keepers := 4 if GS.settings.quality == "low" or GS.perf_level == 0 else (7 if GS.is_mobile or GS.perf_level == 1 else 10)
+	var shoppers := 2 if GS.settings.quality == "low" or GS.perf_level == 0 else (4 if GS.is_mobile or GS.perf_level == 1 else 7)
+	for b: Dictionary in DB.bazars:
+		var at: Vector2 = b.at
+		var d := at.distance_to(me)
+		var id: String = b.id
+		if d < 85.0 and not bazar_people.has(id):
+			var group: Array[NPC] = []
+			var spots: Array = b.shops
+			for i in mini(keepers, spots.size()):
+				var q: Vector2 = spots[i]
+				var face := atan2(at.x - q.x, at.y - q.y)
+				var kind: String = ["man", "man", "elder", "farmer", "man", "woman"][(i + hash(id)) % 6]
+				var n := make_npc(kind, {"woman": "woman", "elder": "elder", "farmer": "krishok"}.get(kind, "villager"), q, face)
+				n.role = "keeper"
+				n.state = "idle"
+				n._idle_t = 9999.0
+				if rng.randf() < 0.25:
+					n.model.play("talk", 9999.0)
+				group.append(n)
+			var along := Vector2(cos(b.yaw), -sin(b.yaw))
+			for i in shoppers:
+				var q: Vector2 = at + along * rng.randf_range(-14.0, 14.0)
+				if game.world.obstacles.blocked(q, 0.5):
+					continue
+				var kind: String = ["man", "woman", "boy", "elder", "farmer", "man"][rng.randi() % 6]
+				var n := make_npc(kind, {"woman": "woman", "boy": "boy", "elder": "elder", "farmer": "krishok"}.get(kind, "villager"), q, rng.randf() * TAU)
+				n.role = "ambient"
+				n.walk_speed = rng.randf_range(0.8, 1.2)
+				group.append(n)
+			bazar_people[id] = group
+		elif d > 120.0 and bazar_people.has(id):
+			for n in bazar_people[id]:
+				if is_instance_valid(n):
+					n.queue_free()
+			bazar_people.erase(id)
+
+
 ## Cattle graze in the paddy and yards, goats near homesteads, horses stand tethered.
 func _animal_tick() -> void:
 	var me: Vector2 = game.player_pos()
@@ -346,6 +388,7 @@ func _process(delta: float) -> void:
 		_traffic_tick()
 		_greeter_tick()
 		_animal_tick()
+		_bazar_tick()
 		if GS.s.heat >= 2 and not chase_on and not game.director.chase_active():
 			start_chase()
 		elif GS.s.heat == 0 and chase_on and not game.director.chase_active():
@@ -522,6 +565,19 @@ func story_npc(id: String, at: Vector2, variant := "") -> NPC:
 		n.role = "greet_story"
 	story[key] = n
 	return n
+
+
+## Frees story NPCs farther than r from p (or within r when inside is true).
+func drop_story(p: Vector2, r: float, inside := false) -> void:
+	for k in story.keys():
+		var n: NPC = story[k]
+		if not is_instance_valid(n):
+			story.erase(k)
+			continue
+		var d := n.ground_pos().distance_to(p)
+		if (d < r) == inside:
+			n.queue_free()
+			story.erase(k)
 
 
 func clear_story() -> void:

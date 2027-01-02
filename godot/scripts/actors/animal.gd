@@ -25,7 +25,7 @@ void fragment() {
 	vec3 an = abs(wn);
 	vec2 uv = an.x > an.z ? opos.zy : opos.xy;
 	float g = texture(grain, uv * 3.1).r * 1.6;
-	vec3 base = COLOR.rgb * t * mix(1.0, g, 0.55) * (1.0 - wet * 0.2);
+	vec3 base = COLOR.rgb * t * mix(1.0, g, 0.22) * (1.0 - wet * 0.2);
 	ALBEDO = base;
 	ROUGHNESS = z > 0.25 ? 0.82 : 0.5;
 	SPECULAR = 0.28;

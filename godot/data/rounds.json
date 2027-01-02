@@ -1,0 +1,193 @@
+{
+ "_doc": "Long village rounds merged into story chapters at load (DB._merge_rounds). spots: bazars:union|ring1|ring2|all, or doors:<village>:<count>[,<village>:<count>]. Each stop plays one local line (cycling through 'local') and one reply; voices are <id>_l<i> and <id>_r<i>.",
+ "rounds": [
+  {
+   "id": "c1r_bazars", "chapter": 1, "after": "c1_murobbi", "spots": "bazars:union", "fx": {"astha": 1},
+   "text": {"bn": "ইউনিয়নের সব বাজারে গিয়ে দোকানদারদের সাথে পরিচিত হও", "en": "Visit every bazar in the union and meet the shopkeepers"},
+   "label": {"bn": "সালাম দাও", "en": "Greet"},
+   "intro": {"id": "c1r_bazars_in", "lines": [{"s": "murobbi", "bn": "ভোট চাইতে হলে আগে মানুষ চিনতে হয়। ইউনিয়নের প্রত্যেক বাজারে যাও, দোকানদারের হাতের চা খাও।", "en": "To ask for votes you must first know people. Go to every bazar in the union and drink the shopkeeper's tea.", "v": "c1r_bazars_in_0"}]},
+   "local": [
+    {"s": "dokandar", "bn": "আরে রহিম! বারো বছর পর! শুনলাম শহরে বড় চাকরি করতা। এক কাপ চা খাও, পয়সা লাগবে না।", "en": "Hey Rahim! After twelve years! Heard you had a big city job. Have a tea, it's free."},
+    {"s": "dokandar", "bn": "এই বাজারে বিদ্যুৎ যায় দিনে দশবার। চেয়ারম্যান হইলে আগে এইটা দেখবা।", "en": "The power goes ten times a day here. If you become chairman, look at this first."},
+    {"s": "dokandar", "bn": "রাস্তার কাদায় আমার দোকানের মাল নষ্ট হয়। বর্ষায় কাস্টমার আসে না।", "en": "The road mud spoils my goods. In the monsoon no customers come."},
+    {"s": "dokandar", "bn": "চাঁদা দিতে দিতে শেষ। কালু ভাইয়ের লোক প্রতি হাটবারে আসে।", "en": "We're finished paying extortion. Kalu Bhai's men come every market day."},
+    {"s": "dokandar", "bn": "আপনে নাকি ভোটে দাঁড়াবেন? সত্যি? তাইলে আমার দোকানে পোস্টার লাগায় দিবেন।", "en": "You're standing for election? Really? Then put a poster on my shop."},
+    {"s": "dokandar", "bn": "বাজারে একটা টয়লেট নাই, একটা টিউবওয়েল নাই। মানুষ কই যাবে?", "en": "The bazar has no toilet, no tube well. Where do people go?"}
+   ],
+   "reply": [
+    {"s": "rahim", "bn": "চা খাইলাম, কথাও মনে রাখলাম। আবার আসবো।", "en": "I drank the tea and I'll remember what you said. I'll be back."},
+    {"s": "rahim", "bn": "লিখে রাখলাম। কাজ না করলে আমার কলার ধরবেন।", "en": "Noted. If I don't deliver, grab me by the collar."},
+    {"s": "rahim", "bn": "দোয়া রাখবেন, চাচা। আগে সবার কথা শুনি।", "en": "Keep me in your prayers, uncle. First I'll listen to everyone."}
+   ]
+  },
+  {
+   "id": "c1r_doors", "chapter": 1, "after": "c1_mitu", "spots": "doors:islampur:10", "fx": {"astha": 1},
+   "text": {"bn": "ইসলামপুরের বাড়ি বাড়ি গিয়ে খোঁজখবর নাও", "en": "Go door to door in Islampur and ask how people are"},
+   "label": {"bn": "খোঁজ নাও", "en": "Check in"},
+   "local": [
+    {"s": "woman", "bn": "রহিম! মাশাআল্লাহ কত বড় হইছো। আসো, পিঠা খাইয়া যাও।", "en": "Rahim! Look how grown you are. Come, have some pitha."},
+    {"s": "elder", "bn": "তোর বাপ ভালো মানুষ আছিল। তুইও ভালো থাকিস।", "en": "Your father was a good man. You be good too."},
+    {"s": "villager", "bn": "ভাই, আমার পোলার স্কুলের বেতন দিতে পারতেছি না।", "en": "Brother, I can't pay my son's school fees."},
+    {"s": "krishok", "bn": "সারের দাম দ্বিগুণ। ধান বেইচা খরচই ওঠে না।", "en": "Fertiliser costs double. Selling paddy doesn't even cover costs."},
+    {"s": "woman", "bn": "বিধবা ভাতার কার্ড তিন বছর ধইরা ঘুরতেছি, পাই নাই।", "en": "I've been chasing a widow allowance card for three years."}
+   ],
+   "reply": [
+    {"s": "rahim", "bn": "চিন্তা কইরেন না, খালা। আমি দেখতেছি।", "en": "Don't worry, auntie. I'll look into it."},
+    {"s": "rahim", "bn": "আপনার কথাটা আমার খাতায় লিখলাম।", "en": "I've written your problem in my notebook."}
+   ]
+  },
+  {
+   "id": "c1r_signatures", "chapter": 1, "after": "c1_fight", "spots": "bazars:ring1", "fx": {"astha": 1},
+   "text": {"bn": "পাশের গ্রামের বাজারগুলো থেকে আত্মীয়দের সমর্থনের সই জোগাড় করো", "en": "Collect supporters' signatures from relatives at the neighbouring villages' bazars"},
+   "label": {"bn": "সই নাও", "en": "Get signature"},
+   "intro": {"id": "c1r_sig_in", "lines": [{"s": "sumon", "bn": "রহিম ভাই, মনোনয়নের আগে আশেপাশের গ্রামের আত্মীয়স্বজনরে জানাইতে হবে। নাচোল বাজার থেকে শুরু করেন!", "en": "Rahim bhai, before the nomination we must tell our relatives in the nearby villages. Start at Nachole Bazar!", "v": "c1r_sig_in_0"}]},
+   "local": [
+    {"s": "dokandar", "bn": "তুমি আমার ফুপাতো ভাইয়ের শালার ছেলে না? দাও, সই কইরা দেই।", "en": "Aren't you my cousin's brother-in-law's son? Give it here, I'll sign."},
+    {"s": "dokandar", "bn": "সই দিমু, কিন্তু জিতলে আমার দোকানের সামনের ড্রেনটা ঠিক করবা।", "en": "I'll sign, but if you win, fix the drain in front of my shop."},
+    {"s": "dokandar", "bn": "নিজামপুরের চেয়ারম্যান হইলে আমাগো গ্রামের কী লাভ? আচ্ছা, সই দিলাম।", "en": "What do we gain if you're Nijampur's chairman? All right, I signed."},
+    {"s": "dokandar", "bn": "কালু ভাই শুনলে রাগ করবে। আস্তে সই দেই, কাউরে কইয়ো না।", "en": "Kalu Bhai will be angry if he hears. I'll sign quietly, don't tell anyone."}
+   ],
+   "reply": [
+    {"s": "rahim", "bn": "ধন্যবাদ মামা। আপনাদের দোয়াই আমার শক্তি।", "en": "Thank you, mama. Your blessing is my strength."},
+    {"s": "rahim", "bn": "এক সইয়ের দাম এক ভোটের চেয়ে কম না।", "en": "One signature is worth no less than one vote."}
+   ]
+  },
+  {
+   "id": "c2r_posters", "chapter": 2, "after": "c2_miking", "spots": "bazars:all", "fx": {"astha": 1},
+   "text": {"bn": "সব বাজারে চায়ের কাপ মার্কার পোস্টার লাগাও", "en": "Put up tea cup posters in every bazar"},
+   "label": {"bn": "পোস্টার লাগাও", "en": "Put up poster"},
+   "intro": {"id": "c2r_post_in", "lines": [{"s": "sumon", "bn": "ভাই, ছাপাখানা থেকে পাঁচ হাজার পোস্টার আনছি। নাচোলের প্রত্যেক বাজারে লাগাইতে হবে। সাইকেল নেন, মোটরসাইকেল নেন, যা পান!", "en": "Bhai, I brought five thousand posters from the press. We must put them up in every bazar in Nachole. Take a cycle, a motorbike, anything!", "v": "c2r_post_in_0"}]},
+   "local": [
+    {"s": "dokandar", "bn": "আমার দোকানের ঝাপে লাগান। কালুর পোস্টার ছিঁড়া ফালাইছি আগেই।", "en": "Stick it on my shop shutter. I already tore Kalu's poster off."},
+    {"s": "dokandar", "bn": "পোস্টারে আপনারে তো নায়কের মতো লাগতেছে! বাস্তবে একটু শুকনা।", "en": "You look like a film hero on the poster! A bit thinner in real life."},
+    {"s": "dokandar", "bn": "আঠা কম দিছেন, বাতাসে উইড়া যাবে। দাঁড়ান, আমার ভাতের মাড় দেই।", "en": "Not enough glue, the wind will take it. Wait, I'll give you some rice starch."},
+    {"s": "dokandar", "bn": "চায়ের কাপ মার্কা? চা খাইতে খাইতে ভোট দিমু।", "en": "The tea cup symbol? I'll vote while drinking tea."},
+    {"s": "dokandar", "bn": "এইখানে লাগাইলে সবাই দেখবে। হাটবারে দশ গ্রামের মানুষ আসে।", "en": "Everyone will see it here. On market day people from ten villages come."},
+    {"s": "dokandar", "bn": "লাগান, কিন্তু রাতে পাহারা দিবে কে? কালুর পোলাপান রাতে ঘোরে।", "en": "Put it up, but who guards it at night? Kalu's boys prowl at night."}
+   ],
+   "reply": [
+    {"s": "rahim", "bn": "চায়ের কাপে ভোট দিবেন, ভাই!", "en": "Vote for the tea cup, brother!"},
+    {"s": "rahim", "bn": "পোস্টার লাগলো, এবার দোয়াটাও লাগান।", "en": "The poster's up, now add your prayers too."},
+    {"s": "rahim", "bn": "হাটবারে আবার আসবো, সবার সাথে কথা বলবো।", "en": "I'll come again on market day and talk to everyone."}
+   ]
+  },
+  {
+   "id": "c2r_doors", "chapter": 2, "after": "c2_ward9", "spots": "doors:dogachi:8,hatbakoil:8,amritapur:8", "fx": {"astha": 1},
+   "text": {"bn": "দোগাছী, হাটবাকৈল আর অমৃতপুরে বাড়ি বাড়ি ভোট চাও", "en": "Ask for votes door to door in Dogachi, Hatbakoil and Amritapur"},
+   "label": {"bn": "ভোট চাও", "en": "Ask for vote"},
+   "local": [
+    {"s": "woman", "bn": "গতবার যে জিতছে সে একবারও আসে নাই। তুমি তো অন্তত আসলা।", "en": "Whoever won last time never came once. At least you came."},
+    {"s": "elder", "bn": "ভোট দিমু, কিন্তু আমারে কেন্দ্রে নিয়া যাবে কে? হাঁটতে পারি না।", "en": "I'll vote, but who takes me to the centre? I can't walk."},
+    {"s": "villager", "bn": "কালু ভাই পাঁচশো টাকা দিছে। তুমি কত দিবা?", "en": "Kalu Bhai gave five hundred taka. How much will you give?"},
+    {"s": "krishok", "bn": "সেচের পাম্পটা ঠিক করাইয়া দিলে পুরা পাড়া তোমারে ভোট দিবে।", "en": "Get the irrigation pump fixed and the whole neighbourhood votes for you."},
+    {"s": "woman", "bn": "আমার মাইয়ার জন্য একটা সেলাই মেশিনের ব্যবস্থা হয়?", "en": "Could you arrange a sewing machine for my daughter?"},
+    {"s": "boy", "bn": "চাচা, চকলেট আনছেন? আব্বারে কমু আপনারে ভোট দিতে!", "en": "Uncle, did you bring chocolate? I'll tell dad to vote for you!"}
+   ],
+   "reply": [
+    {"s": "rahim", "bn": "টাকা দিয়া ভোট কিনি না, কাজ দিয়া ভোট চাই।", "en": "I don't buy votes with money, I ask for them with work."},
+    {"s": "rahim", "bn": "ভোটের দিন সকালে ভ্যান পাঠাবো, চিন্তা নাই।", "en": "I'll send a van on voting morning, don't worry."},
+    {"s": "rahim", "bn": "আপনার কথাটা ইশতেহারে তুলবো।", "en": "I'll put your point in the manifesto."}
+   ]
+  },
+  {
+   "id": "c3r_witness", "chapter": 3, "after": "c3_thana", "spots": "bazars:union", "fx": {"sotota": 1},
+   "text": {"bn": "সালিশের আগে ইউনিয়নের বাজারগুলো থেকে মারামারির সাক্ষী জোগাড় করো", "en": "Before the salish, find witnesses of the brawl at the union's bazars"},
+   "label": {"bn": "সাক্ষী নাও", "en": "Take statement"},
+   "intro": {"id": "c3r_wit_in", "lines": [{"s": "oc", "bn": "সালিশে শুধু মুখের কথা চলবে না। কারা দেখছে, নাম ঠিকানা সহ আনেন।", "en": "Words alone won't do at the salish. Bring who saw it, with names and addresses.", "v": "c3r_wit_in_0"}]},
+   "local": [
+    {"s": "dokandar", "bn": "আমি দেখছি! কালুর পোলাপান আগে লাঠি তুলছে।", "en": "I saw it! Kalu's boys raised the sticks first."},
+    {"s": "dokandar", "bn": "সাক্ষী দিমু, কিন্তু পরে আমার দোকানে আগুন দিলে?", "en": "I'll testify, but what if they burn my shop later?"},
+    {"s": "dokandar", "bn": "আমি তো তখন নামাজে আছিলাম। তবে আমার ভাগ্নে সব ভিডিও করছে।", "en": "I was at prayer then. But my nephew filmed everything."},
+    {"s": "dokandar", "bn": "দুই পক্ষই মারছে, ভাই। আমি সত্য কথাই কমু।", "en": "Both sides hit, brother. I'll only tell the truth."}
+   ],
+   "reply": [
+    {"s": "rahim", "bn": "সত্যটাই বলবেন। আমার পক্ষে মিথ্যা বলার দরকার নাই।", "en": "Just tell the truth. No need to lie for my side."},
+    {"s": "rahim", "bn": "আপনার নিরাপত্তার দায়িত্ব আমার।", "en": "Your safety is my responsibility."}
+   ]
+  },
+  {
+   "id": "c3r_doors", "chapter": 3, "after": "c3_salish", "spots": "doors:durgapur:8,jagdoil:8", "fx": {"astha": 1},
+   "text": {"bn": "দুর্গাপুর আর জগদইলে বাড়ি বাড়ি গিয়ে শান্তির বার্তা দাও", "en": "Go door to door in Durgapur and Jagdoil with a message of peace"},
+   "label": {"bn": "কথা বলো", "en": "Talk"},
+   "local": [
+    {"s": "woman", "bn": "মারামারির পর থেকে পোলাপান স্কুলে যাইতে ভয় পায়।", "en": "Since the brawl the children are scared to go to school."},
+    {"s": "elder", "bn": "ভোট আসলেই মারামারি। এই নিয়ম কবে বদলাবে?", "en": "Every election brings fights. When will this change?"},
+    {"s": "villager", "bn": "তুমি মারামারি করো নাই শুনছি। ভালো কথা।", "en": "I heard you didn't join the fight. Good."},
+    {"s": "krishok", "bn": "রাজনীতি রাজনীতির জায়গায়, আমাগো ধান কাটার লোক পাইনা।", "en": "Politics is fine, but we can't find anyone to cut the paddy."}
+   ],
+   "reply": [
+    {"s": "rahim", "bn": "আর একটা লাঠিও উঠবে না, কথা দিলাম।", "en": "Not one more stick will be raised, I promise."},
+    {"s": "rahim", "bn": "ভোট হবে চায়ের টেবিলে, মাঠে না।", "en": "The vote will be won at the tea table, not in the field."}
+   ]
+  },
+  {
+   "id": "c4r_invite", "chapter": 4, "after": "c4_live", "spots": "bazars:ring1,ring2", "fx": {"astha": 1},
+   "text": {"bn": "বড় সভার দাওয়াত দিতে আশেপাশের সব গ্রামের বাজারে যাও", "en": "Invite every surrounding village's bazar to the big rally"},
+   "label": {"bn": "দাওয়াত দাও", "en": "Invite"},
+   "intro": {"id": "c4r_inv_in", "lines": [{"s": "mitu", "bn": "ভাইয়া, সভায় মানুষ না আসলে লাইভে খালি চেয়ার দেখাবে। দূরের গ্রামগুলোতেও দাওয়াত দাও!", "en": "Brother, if people don't come, the live stream will show empty chairs. Invite the far villages too!", "v": "c4r_inv_in_0"}]},
+   "local": [
+    {"s": "dokandar", "bn": "সভায় খিচুড়ি দিবেন? তাইলে পুরা বাজার বন্ধ কইরা আসমু।", "en": "Will there be khichuri? Then we'll shut the whole bazar and come."},
+    {"s": "dokandar", "bn": "বৃষ্টি হইলে কী করবেন? প্যান্ডেল আছে তো?", "en": "What if it rains? Is there a tent?"},
+    {"s": "dokandar", "bn": "এত দূর থেকে যামু কেমনে? ভ্যান পাঠাইলে যামু।", "en": "How do we get there from so far? Send a van and we'll come."},
+    {"s": "dokandar", "bn": "আমাগো গ্রাম তো আপনার ইউনিয়নে না, তাও আসমু। ভালো কথা শুনতে ভালো লাগে।", "en": "Our village isn't in your union, but we'll come. Good words are nice to hear."},
+    {"s": "dokandar", "bn": "মাইকে গান বাজাইবেন? আমার পোলায় গান গাইতে পারে!", "en": "Will there be songs on the mic? My son can sing!"}
+   ],
+   "reply": [
+    {"s": "rahim", "bn": "বৃহস্পতিবার বিকালে, বড় মাঠে। অবশ্যই আসবেন।", "en": "Thursday afternoon, at the big field. Do come."},
+    {"s": "rahim", "bn": "ভ্যান আর নৌকা দুইটাই থাকবে।", "en": "There'll be vans and boats both."}
+   ]
+  },
+  {
+   "id": "c5r_slips", "chapter": 5, "after": "", "spots": "doors:islampur:8,nijampur:8,gosaipur:8,borobakoil:8", "fx": {"astha": 1},
+   "text": {"bn": "ভোটের আগের দিন বাড়ি বাড়ি ভোটার স্লিপ বিলি করো", "en": "The day before the vote, hand out voter slips door to door"},
+   "label": {"bn": "স্লিপ দাও", "en": "Give slip"},
+   "intro": {"id": "c5r_slip_in", "lines": [{"s": "sumon", "bn": "ভাই, স্লিপ ছাড়া মুরুব্বিরা ভোটকেন্দ্রে নিজের নাম খুঁজে পাবে না। চার গ্রামে বাড়ি বাড়ি দিতে হবে, আজকেই!", "en": "Bhai, without slips the elders won't find their names at the centre. Four villages, door to door, today!", "v": "c5r_slip_in_0"}]},
+   "local": [
+    {"s": "elder", "bn": "আমার ভোটার নম্বর কত? চশমা ছাড়া পড়তে পারিনা।", "en": "What's my voter number? I can't read without my glasses."},
+    {"s": "woman", "bn": "কালকে সকালে রান্না শেষ কইরাই ভোট দিতে যামু।", "en": "Tomorrow morning I'll go vote as soon as the cooking's done."},
+    {"s": "villager", "bn": "কালুর লোক কইছে কেন্দ্রে গেলে ঝামেলা হবে। সত্যি?", "en": "Kalu's men said there'll be trouble at the centre. True?"},
+    {"s": "krishok", "bn": "মাঠে কাজ আছে, তবু ভোট দিয়াই মাঠে যামু।", "en": "There's field work, but I'll vote first and then go."},
+    {"s": "woman", "bn": "ভোট গোপন তো? কেউ জানবে না কারে দিছি?", "en": "The vote is secret, right? Nobody will know who I chose?"}
+   ],
+   "reply": [
+    {"s": "rahim", "bn": "ভোট আপনার অধিকার। যারে খুশি তারে দেন, কিন্তু দেন।", "en": "The vote is your right. Give it to whoever you like, but do vote."},
+    {"s": "rahim", "bn": "কেন্দ্রে পুলিশ থাকবে, ভয় নাই।", "en": "There'll be police at the centre, no need to fear."}
+   ]
+  },
+  {
+   "id": "c6r_complaints", "chapter": 6, "after": "c6_build", "spots": "bazars:all", "fx": {"astha": 1, "sotota": 1},
+   "text": {"bn": "চেয়ারম্যান হিসেবে প্রত্যেক বাজারে গিয়ে অভাব-অভিযোগ শোনো", "en": "As chairman, hear people's complaints at every bazar"},
+   "label": {"bn": "অভিযোগ শোনো", "en": "Hear complaint"},
+   "intro": {"id": "c6r_comp_in", "lines": [{"s": "murobbi", "bn": "চেয়ারম্যান হইছো, এখন অফিসে বইসা থাকলে চলবে না। যে বাজারে ভোট চাইছিলা, সেই বাজারে আবার যাও।", "en": "You're chairman now, you can't sit in the office. Go back to every bazar where you asked for votes.", "v": "c6r_comp_in_0"}]},
+   "local": [
+    {"s": "dokandar", "bn": "ভোটের আগে প্রতিদিন আসতেন, এখন তো দেখি না! যাক, আসছেন।", "en": "Before the vote you came daily, now we never see you! Anyway, you came."},
+    {"s": "dokandar", "bn": "ত্রাণের চাল ওজনে কম দিছে, মেম্বার সাহেব নিজে মাপছে।", "en": "The relief rice was short-weighted, the member measured it himself."},
+    {"s": "dokandar", "bn": "বাজারের ড্রেন বন্ধ, পানি জমে মশা হইছে।", "en": "The bazar drain is blocked, standing water breeds mosquitoes."},
+    {"s": "dokandar", "bn": "কালুর লোক এখনো চাঁদা চায়, খালি নাম বদলাইছে।", "en": "Kalu's men still demand extortion, they just changed their name."},
+    {"s": "dokandar", "bn": "স্কুলের মাঠে বাজার বসে, পোলাপান খেলবে কই?", "en": "The market sits on the school field, where will the kids play?"},
+    {"s": "dokandar", "bn": "ধন্যবাদ চেয়ারম্যান সাব, রাস্তাটা পাকা হওয়ায় ব্যবসা বাড়ছে।", "en": "Thank you, chairman, business has grown since the road was paved."}
+   ],
+   "reply": [
+    {"s": "rahim", "bn": "লিখে নিলাম। সাত দিনের মধ্যে পরিষদ থেকে লোক আসবে।", "en": "Noted. Someone from the parishad will come within seven days."},
+    {"s": "rahim", "bn": "কেউ চাঁদা চাইলে সরাসরি আমারে ফোন দিবেন।", "en": "If anyone demands extortion, call me directly."},
+    {"s": "rahim", "bn": "যা কথা দিছিলাম, সব হিসাব আপনাদের সামনে দিবো।", "en": "I'll put every promise I made to account in front of you."}
+   ]
+  },
+  {
+   "id": "c7r_witness", "chapter": 7, "after": "c7_conscience", "spots": "bazars:union,ring2", "fx": {"sotota": 1},
+   "text": {"bn": "দুদকের তদন্তের জন্য বাজারে বাজারে সাক্ষী আর রসিদ খোঁজো", "en": "For the ACC inquiry, look for witnesses and receipts bazar by bazar"},
+   "label": {"bn": "সাক্ষ্য নাও", "en": "Take statement"},
+   "intro": {"id": "c7r_wit_in", "lines": [{"s": "dudok", "bn": "চেয়ারম্যান সাহেব, প্রতিটা প্রকল্পের মালামাল কোন দোকান থেকে কেনা হইছে, তাদের সাক্ষ্য লাগবে।", "en": "Chairman, we need statements from the shops where each project's materials were bought.", "v": "c7r_wit_in_0"}]},
+   "local": [
+    {"s": "dokandar", "bn": "রডের রসিদ আমার খাতায় আছে। যা কিনছেন, তাই লেখা।", "en": "The rebar receipt is in my ledger. What you bought is what's written."},
+    {"s": "dokandar", "bn": "ঠিকাদার আমারে বেশি দাম লিখতে কইছিল, আমি লিখি নাই।", "en": "The contractor asked me to write a higher price. I didn't."},
+    {"s": "dokandar", "bn": "দুদকের লোক আসছিল? আমি সত্যি কথাই কইছি, ভয় পাই নাই।", "en": "The ACC people came? I told the truth, I wasn't afraid."},
+    {"s": "dokandar", "bn": "সিমেন্টের বস্তা গুনে দিছিলাম, একশো বিশটা। লিখা আছে।", "en": "I counted the cement bags, a hundred and twenty. It's written down."}
+   ],
+   "reply": [
+    {"s": "rahim", "bn": "যা সত্যি তাই বলবেন, আমার বিপক্ষে গেলেও।", "en": "Say what's true, even if it goes against me."},
+    {"s": "rahim", "bn": "হিসাব পরিষ্কার থাকলে ভয়ের কিছু নাই।", "en": "If the accounts are clean there's nothing to fear."}
+   ]
+  }
+ ]
+}

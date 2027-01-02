@@ -62,6 +62,16 @@ var brake_in := 0.0
 var handbrake := false
 var pullers: Array[Animal] = []
 var _dust: CPUParticles3D
+## Boarding animation: +1 getting on, -1 getting off, 0 idle. Times in seconds.
+var _board := 0
+var _board_t := 0.0
+var _board_from := Vector3.ZERO
+var _board_side := Vector3.ZERO
+var _board_seat := Vector3.ZERO
+var _board_exit := Vector2.ZERO
+const WALK_T := 0.45
+const CLIMB_T := 0.75
+const STRADDLE := ["cycle", "bike"]
 
 
 static func create(k: String, g: Node, tint := Color.WHITE) -> Vehicle:
@@ -217,7 +227,20 @@ func unseat_model() -> Humanoid:
 	return m
 
 
-func enter_player(p: Player) -> void:
+func boarding() -> bool:
+	return _board != 0
+
+
+## Where a rider stands to get on or off: beside the seat on the left (+x), on the ground.
+func _side_point() -> Vector3:
+	var s: Vector3 = anchors.get("seat", Vector3(0, 1, 0))
+	var out := float(spec.r) * 0.55 + 0.45
+	if kind in ["cng", "van", "tomtom", "gorur", "rickshaw"]:
+		out = float(spec.r) * 0.75 + 0.5
+	return Vector3(out, 0, s.z - (0.15 if kind in STRADDLE else 0.0))
+
+
+func enter_player(p: Player, animated := false) -> void:
 	if driver_npc and is_instance_valid(driver_npc):
 		var d: Node3D = driver_npc
 		driver_npc = null
@@ -225,22 +248,101 @@ func enter_player(p: Player) -> void:
 	rider = p
 	parked = false
 	ai_route = PackedVector2Array()
+	var start := p.global_position
 	p.mount(self, seat, spec.pose)
 	Audio.sfx("bell" if spec.bell == "bell" else "engine_start", 0.6)
+	if animated and kind not in ["thela", "nouka"] and rider_model:
+		_board = 1
+		_board_t = 0.0
+		_board_seat = rider_model.position
+		_board_side = _side_point() - rider_model.pelvis_rest() * Vector3(0, 0, 0)
+		_board_side.y = 0.0
+		_board_from = to_local(start)
+		_board_from.y = 0.0
+		if _board_from.distance_to(_board_side) > 3.0:
+			_board_from = _board_side + (_board_from - _board_side).normalized() * 3.0
+		rider_model.ik = {}
+		rider_model.state = "move"
 
 
-func exit_player() -> void:
-	if rider == null:
+func exit_player(animated := false) -> void:
+	if rider == null or _board != 0:
 		return
+	if animated and kind not in ["thela", "nouka"] and rider_model and absf(speed) < 2.5:
+		var sp := _side_point()
+		var w := to_global(sp)
+		if not game.world.obstacles.blocked(Vector2(w.x, w.z), 0.4) and DB.water_depth(w.x, w.z) < 0.3:
+			_board = -1
+			_board_t = 0.0
+			_board_seat = rider_model.position
+			_board_side = sp
+			_board_exit = Vector2(w.x, w.z)
+			rider_model.ik = {}
+			return
+	_finish_exit(Vector2.INF)
+
+
+func _finish_exit(at_pt: Vector2) -> void:
 	var p: Player = rider
 	rider = null
 	var side := Basis(Vector3.UP, rotation.y) * Vector3(-spec.r - 0.6, 0, 0)
 	var at := Vector2(position.x + side.x, position.z + side.z)
 	if kind == "nouka":
 		at = _bank_point()
+	if at_pt != Vector2.INF:
+		at = at_pt
 	speed = 0.0
+	vel = Vector2.ZERO
 	parked = true
+	_board = 0
 	p.dismount(at)
+
+
+## Steps the boarding animation: walk to the side of the seat, then climb on (straddle
+## two-wheelers swing the right leg over, the rest step up), or the reverse when getting off.
+func _tick_board(delta: float) -> void:
+	var m := rider_model
+	if m == null:
+		_board = 0
+		return
+	_board_t += delta
+	if _board > 0:
+		if _board_t < WALK_T:
+			var k := _board_t / WALK_T
+			m.state = "move"
+			m.speed = 1.3
+			m.position = _board_from.lerp(_board_side, k)
+			var d := _board_side - _board_from
+			m.rotation.y = lerp_angle(atan2(d.x, d.z) if d.length() > 0.05 else 0.0, 0.0, k * k)
+		else:
+			var k := clampf((_board_t - WALK_T) / CLIMB_T, 0.0, 1.0)
+			var e := k * k * (3.0 - 2.0 * k)
+			m.state = spec.pose
+			m.speed = 0.0
+			m.rotation.y = 0.0
+			var arc := sin(k * PI) * (0.18 if kind in STRADDLE else 0.28)
+			m.position = _board_side.lerp(_board_seat, e) + Vector3(0, arc, 0)
+			m.leg_over = sin(k * PI) if kind in STRADDLE else 0.0
+			m.step_up = sin(k * PI) if kind not in STRADDLE else 0.0
+			if k >= 1.0:
+				_board = 0
+				m.leg_over = 0.0
+				m.step_up = 0.0
+				m.position = _board_seat
+	else:
+		var k := clampf(_board_t / CLIMB_T, 0.0, 1.0)
+		var e := k * k * (3.0 - 2.0 * k)
+		m.state = "move" if k > 0.55 else spec.pose
+		m.speed = 0.0
+		var arc := sin(k * PI) * (0.18 if kind in STRADDLE else 0.25)
+		m.position = _board_seat.lerp(_board_side - Vector3(0, 0, 0), e) + Vector3(0, arc, 0)
+		m.position.y = lerpf(_board_seat.y, 0.0, e) + arc
+		m.leg_over = sin(k * PI) if kind in STRADDLE else 0.0
+		m.step_up = sin(k * PI) if kind not in STRADDLE else 0.0
+		if k >= 1.0:
+			m.leg_over = 0.0
+			m.step_up = 0.0
+			_finish_exit(_board_exit)
 
 
 func _bank_point() -> Vector2:
@@ -343,6 +445,11 @@ func _process(delta: float) -> void:
 			brk = 0.6
 			if randf() < 0.01:
 				honk()
+	if _board != 0:
+		_tick_board(delta)
+		speed = move_toward(speed, 0.0, delta * 8.0)
+		vel = vel.move_toward(Vector2.ZERO, delta * 8.0)
+		return
 	throttle_in = gas
 	brake_in = brk
 	if parked and rider == null and driver_npc == null:

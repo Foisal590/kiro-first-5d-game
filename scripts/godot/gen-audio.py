@@ -235,6 +235,7 @@ CAST = {
     "hashem": ("bn-BD-PradeepNeural", 16, 8), "villager": ("bn-IN-BashkarNeural", 12, 3), "presiding": ("bn-BD-PradeepNeural", 6, -6),
     "narrator": ("bn-BD-NabanitaNeural", 4, -2), "teacher": ("bn-IN-BashkarNeural", 2, -2), "kerani": ("bn-BD-PradeepNeural", 14, 10),
     "boy": ("bn-BD-NabanitaNeural", 20, 18), "woman": ("bn-IN-TanishaaNeural", 12, 3), "elder": ("bn-BD-PradeepNeural", -2, -9),
+    "dokandar": ("bn-IN-BashkarNeural", 14, 6),
 }
 ANGRY = re.compile(r"মনে রাখিস|সাবধান|খবর আছে|চুপ|থাম|ধরা পড়|মাইরা|মারমু|ভাগ এখান|ভুয়া|চোর")
 SAD = re.compile(r"দুঃখিত|মাফ|হায়|কষ্ট|কান্না|দুঃখ|বন্যা|ডুব")
@@ -310,6 +311,13 @@ def collect_lines():
     for i, q in enumerate(mini["live_q"]):
         out[f"live_{i}_good"] = ("mitu", q["good"][0], "story")
         out[f"live_{i}_bad"] = ("mitu", q["bad"][0], "story")
+    rpath = os.path.join(G, "data", "rounds.json")
+    if os.path.exists(rpath):
+        for r in json.load(open(rpath))["rounds"]:
+            for key in ("local", "reply"):
+                for i, l in enumerate(r[key]):
+                    out[f"{r['id']}_{key[0]}{i}"] = (l["s"], l["bn"], "story")
+            walk(r.get("intro", {}))
     for vid, bn, _en in JINGLE:
         out[vid] = ("sumon" if vid in ("jingle_1", "jingle_5") else "villager", bn, "jingle")
     return out

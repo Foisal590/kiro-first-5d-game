@@ -4,7 +4,7 @@ extends RefCounted
 ## NPCs and vehicles instead of a physics engine, which keeps phones cheap.
 
 const CELL := 8.0
-const LIMIT := 506.0
+const LIMIT := 766.0
 
 var _grid: Dictionary = {}
 var _shapes: Array[PackedFloat32Array] = []
@@ -87,3 +87,18 @@ func resolve(p: Vector2, r: float, in_water := false) -> Vector2:
 
 func blocked(p: Vector2, r: float) -> bool:
 	return resolve(p, r).distance_squared_to(p) > 0.0004
+
+
+## Debug: centre and half size of the first shape overlapping a circle at p.
+func shape_at(p: Vector2, r: float) -> PackedFloat32Array:
+	var k := _key(p.x, p.y)
+	if not _grid.has(k):
+		return PackedFloat32Array()
+	for idx in _grid[k]:
+		var s := _shapes[idx]
+		var single := Obstacles.new()
+		single._shapes.append(s)
+		single._insert(0, s[1], s[2], maxf(s[3], s[4]) + 1.6)
+		if single.blocked(p, r):
+			return s
+	return PackedFloat32Array()

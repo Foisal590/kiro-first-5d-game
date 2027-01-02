@@ -13,7 +13,7 @@ const NAMES := {
 	"dudok": ["দুদক কর্মকর্তা", "ACC officer"], "bolta": ["বল্টা", "Bolta"], "hashem": ["হাশেম মামা", "Hashem Mama"],
 	"villager": ["গ্রামবাসী", "Villager"], "presiding": ["প্রিসাইডিং অফিসার", "Presiding officer"], "narrator": ["", ""],
 	"teacher": ["মাস্টার সাহেব", "Teacher"], "kerani": ["কেরানি", "Clerk"], "boy": ["পোলাপান", "Kid"], "elder": ["মুরুব্বি", "Elder"],
-	"woman": ["খালা", "Auntie"],
+	"dokandar": ["দোকানদার", "Shopkeeper"], "woman": ["খালা", "Auntie"],
 }
 const COLORS := {
 	"rahim": Color("c3342b"), "sumon": Color("2e6b3c"), "mitu": Color("c2416f"), "kalu": Color("4a2c5a"),

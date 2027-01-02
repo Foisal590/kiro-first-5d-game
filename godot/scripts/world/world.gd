@@ -6,9 +6,9 @@ extends Node3D
 
 signal progress(p: float, label: String)
 
-const CELLS := 10
+const CELLS := 15
 const CELL_SIZE := 104.0
-const ORIGIN := -520.0
+const ORIGIN := -780.0
 ## Far LOD cells and terrain stop drawing beyond this (fog has hidden them by then).
 const FAR_RANGE := 560.0
 const NEAR_RANGE := 175.0
@@ -56,9 +56,15 @@ func build() -> void:
 	await get_tree().process_frame
 	_build_water()
 	_build_roads()
+	_build_extra_bridges()
 	progress.emit(0.3, "landmarks")
 	await get_tree().process_frame
 	Landmarks.build_all(self)
+	progress.emit(0.45, "bazars")
+	await get_tree().process_frame
+	for v in DB.villages:
+		_build_bazar(v)
+	DB.bazars = bazars
 	progress.emit(0.5, "villages")
 	await get_tree().process_frame
 	for v in DB.villages:
@@ -107,12 +113,63 @@ func block_kit(k: MeshKit, x: float, z: float, yaw: float, max_y := 2.2, shrink 
 	obstacles.add_box(x + off.x, z + off.z, (mx.x - mn.x) * 0.5 - shrink, (mx.y - mn.y) * 0.5 - shrink, yaw)
 
 
+## Cheap far-LOD stand-in for a building: footprint box in the wall colour plus a roof slab
+## in the roof colour (about 20 triangles instead of hundreds).
+static func far_proxy(k: MeshKit) -> MeshKit:
+	var mn := Vector3(INF, INF, INF)
+	var mx := Vector3(-INF, -INF, -INF)
+	var wall := Color.WHITE
+	var roof := Color.WHITE
+	var wall_y := INF
+	var roof_y := -INF
+	for i in k.verts.size():
+		var v := k.verts[i]
+		mn = mn.min(v)
+		mx = mx.max(v)
+		if v.y > roof_y:
+			roof_y = v.y
+			roof = k.cols[i]
+		if v.y > 0.9 and v.y < wall_y:
+			wall_y = v.y
+			wall = k.cols[i]
+	var out := MeshKit.new()
+	if mn.x == INF:
+		return out
+	var wh := minf(mx.y * 0.72, 2.6) if mx.y > 3.0 else mx.y * 0.8
+	var c := (mn + mx) * 0.5
+	out.box(Vector3(c.x, wh * 0.5, c.z), Vector3(mx.x - mn.x - 0.3, wh, mx.z - mn.z - 0.3), wall)
+	out.gable(Vector3(c.x, wh, c.z), mx.x - mn.x - 0.6, mx.z - mn.z - 0.6, maxf(0.3, mx.y - wh), roof, 0.0, 0.2)
+	return out
+
+
+## Front door of a house (village id -> list of points a step in front of it), for door-to-door canvassing.
+var doors: Dictionary = {}
+
+
+func _add_door(vid: String, k: MeshKit, x: float, z: float, yaw: float) -> void:
+	var front := -INF
+	for v in k.verts:
+		if v.y < 2.0:
+			front = maxf(front, v.z)
+	if front == -INF:
+		return
+	var p := Basis(Vector3.UP, yaw) * Vector3(0, 0, front + 1.3)
+	var q := Vector2(x + p.x, z + p.z)
+	if obstacles.blocked(q, 0.4) or DB.water_depth(q.x, q.y) > -0.3:
+		return
+	if not doors.has(vid):
+		doors[vid] = []
+	doors[vid].append(q)
+
+
 func is_free(x: float, z: float, r: float, road_gap := 5.5) -> bool:
-	if absf(x) > 498 or absf(z) > 498:
+	if absf(x) > 758 or absf(z) > 758:
 		return false
 	if DB.water_depth(x, z) > -0.25 or DB.in_river(x, z, 4.0):
 		return false
-	if DB.dist_to_road(x, z) < road_gap:
+	# the whole footprint must stay off the road and its shoulder (road half width 3 m + 1.5 m),
+	# not just the centre: houses used to poke into the carriageway
+	if DB.dist_to_road(x, z) < maxf(road_gap, r + 4.5):
 		return false
 	if DB.ground_type(x, z) == DB.G.FIELD:
 		return false
@@ -258,10 +315,11 @@ func _build_water() -> void:
 	water_mat.metallic_specular = 0.75
 	water_mat.albedo_color = Color(1, 1, 1)
 	var seg := 0
-	while seg < 5:
+	var nseg := int(ceil(DB.HALF * 2.0 / 105.0))
+	while seg < nseg:
 		var k := MeshKit.new()
-		var z := -262.0 + seg * 105.0
-		var z_end := minf(z + 105.0, 262.0)
+		var z := -DB.HALF - 2.0 + seg * 105.0
+		var z_end := minf(z + 105.0, DB.HALF + 2.0)
 		while z < z_end:
 			var z2 := minf(z + 4.0, z_end)
 			var xa := DB.river_x(z)
@@ -287,21 +345,30 @@ func _build_water() -> void:
 			z = z2
 		_add_mesh(k.commit(), water_mat, "River%d" % seg)
 		seg += 1
-	var pk := MeshKit.new()
-	var pc := Vector3(DB.pond.x, DB.WATER_LEVEL + 0.15, DB.pond.y)
-	var segs := 28
-	for i in segs:
-		var a0 := TAU * i / segs
-		var a1 := TAU * (i + 1) / segs
-		var r := DB.pond.z + 1.0
-		var p0 := pc + Vector3(cos(a0) * r, 0, sin(a0) * r)
-		var p1 := pc + Vector3(cos(a1) * r, 0, sin(a1) * r)
-		pk.verts.append_array([pc, p0, p1])
-		pk.norms.append_array([Vector3.UP, Vector3.UP, Vector3.UP])
-		pk.cols.append_array([Color("2f6f6a"), Color("5a9a8a"), Color("5a9a8a")])
-	_add_mesh(pk.commit(), water_mat, "Pond")
+	# every pond (the big one plus one pukur per village) goes into its cell's water mesh
+	var pkits: Dictionary = {}
+	for pv: Vector3 in DB.ponds:
+		var ci := cell_index(pv.x, pv.y)
+		if not pkits.has(ci):
+			pkits[ci] = MeshKit.new()
+		var pk: MeshKit = pkits[ci]
+		var pc := Vector3(pv.x, DB.WATER_LEVEL + 0.15, pv.y)
+		var segs := 28
+		for i in segs:
+			var a0 := TAU * i / segs
+			var a1 := TAU * (i + 1) / segs
+			var r := pv.z + 1.0
+			var p0 := pc + Vector3(cos(a0) * r, 0, sin(a0) * r)
+			var p1 := pc + Vector3(cos(a1) * r, 0, sin(a1) * r)
+			pk.verts.append_array([pc, p0, p1])
+			pk.norms.append_array([Vector3.UP, Vector3.UP, Vector3.UP])
+			pk.cols.append_array([Color("2f6f6a"), Color("5a9a8a"), Color("5a9a8a")])
+	for ci in pkits:
+		var pm := _add_mesh(pkits[ci].commit(), water_mat, "Ponds%d" % ci)
+		pm.visibility_range_end = FAR_RANGE
 	var fk := MeshKit.new()
-	fk.quad(Vector3(-255, 0, 255), Vector3(255, 0, 255), Vector3(255, 0, -255), Vector3(-255, 0, -255), Color("6b8f7a"))
+	var fh := DB.HALF - 5.0
+	fk.quad(Vector3(-fh, 0, fh), Vector3(fh, 0, fh), Vector3(fh, 0, -fh), Vector3(-fh, 0, -fh), Color("6b8f7a"))
 	flood_node = _add_mesh(fk.commit(), water_mat, "Flood")
 	flood_node.visible = false
 
@@ -324,69 +391,116 @@ func _add_mesh(m: Mesh, mat: Material, n: String) -> MeshInstance3D:
 
 # ---------------------------------------------------------------- roads
 
+static var _road_mat: ShaderMaterial
+
+
+## Height of the rendered terrain mesh (4 m grid, triangles split like _build_terrain), so
+## roads sit on what is drawn instead of the finer 2 m height grid.
+func mesh_height(x: float, z: float) -> float:
+	var fx := (x - ORIGIN) / GRID_STEP
+	var fz := (z - ORIGIN) / GRID_STEP
+	var i := floorf(fx)
+	var j := floorf(fz)
+	var u := fx - i
+	var v := fz - j
+	var x0 := ORIGIN + i * GRID_STEP
+	var z0 := ORIGIN + j * GRID_STEP
+	var h00 := DB.height_at(x0, z0)
+	var h10 := DB.height_at(x0 + GRID_STEP, z0)
+	var h01 := DB.height_at(x0, z0 + GRID_STEP)
+	var h11 := DB.height_at(x0 + GRID_STEP, z0 + GRID_STEP)
+	if u + v <= 1.0:
+		return h00 + (h10 - h00) * u + (h01 - h00) * v
+	return h11 + (h01 - h11) * (1.0 - u) + (h10 - h11) * (1.0 - v)
+
+
+## Road kind per road index: "mud" (kacha), "brick" (soling) or "pitch". The trunk roads are
+## brick until the story's road project paves them.
+func road_kind(ri: int) -> String:
+	var kinds: Array = DB.map.get("road_kinds", [])
+	var k: String = kinds[ri] if ri < kinds.size() else ("brick" if ri <= 1 else "mud")
+	if ri <= 1 and paved:
+		k = "pitch"
+	return k
+
+
+static func road_half_width(kind: String, ri: int) -> float:
+	if ri <= 1:
+		return 3.0
+	var widths := {"pitch": 3.2, "brick": 2.6, "mud": 2.2}
+	return float(widths.get(kind, 2.3))
+
+
 func _build_roads() -> void:
-	var k := MeshKit.new()
-	var pk := MeshKit.new()
-	var dry := Color("a48a62")
-	var mud := Color("6e5640")
-	var tar := Color("55585a")
-	var prng := RandomNumberGenerator.new()
-	prng.seed = 77
+	if _road_mat == null:
+		_road_mat = ShaderMaterial.new()
+		_road_mat.shader = load("res://shaders/road.gdshader")
+	_road_mat.set_shader_parameter("wet", 1.0 if muddy else (0.35 if GS.s.get("rain", 0.0) > 0.3 else 0.0))
+	var v := PackedVector3Array()
+	var nrm := PackedVector3Array()
+	var col := PackedColorArray()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var idx := PackedInt32Array()
+	const OFF := [-1.5, -1.0, 0.0, 1.0, 1.5]
 	for ri in DB.roads.size():
 		var r: PackedVector2Array = DB.roads[ri]
+		var kind := road_kind(ri)
+		var kid: float = {"mud": 0.0, "brick": 1.0, "pitch": 2.0}[kind]
+		var hw := road_half_width(kind, ri)
 		var pts := PackedVector2Array()
 		for i in r.size() - 1:
 			var a := r[i]
 			var b := r[i + 1]
 			var n := maxi(1, int(a.distance_to(b) / 2.5))
-			for s in n:
-				pts.append(a.lerp(b, float(s) / n))
+			for q in n:
+				pts.append(a.lerp(b, float(q) / n))
 		pts.append(r[r.size() - 1])
-		var main_road := ri <= 1
-		var hw := 2.7 if main_road else 2.3
-		var lift := 0.05 + ri * 0.004
-		for i in pts.size() - 1:
-			var p0 := pts[i]
-			var p1 := pts[i + 1]
-			if DB.on_bridge(p0.x, p0.y) or DB.on_bridge(p1.x, p1.y) or DB.in_river(p0.x, p0.y, -1.0):
+		var lift := 0.05 + ri * 0.003
+		var dist := 0.0
+		var open := false
+		for i in pts.size():
+			var p := pts[i]
+			if i > 0:
+				dist += p.distance_to(pts[i - 1])
+			var skip := DB.on_bridge(p.x, p.y) or DB.in_river(p.x, p.y, -1.0)
+			if skip:
+				open = false
 				continue
-			var t0 := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
-			var t1 := (pts[mini(i + 2, pts.size() - 1)] - pts[i]).normalized()
-			var n0 := Vector2(-t0.y, t0.x) * hw
-			var n1 := Vector2(-t1.y, t1.x) * hw
-			var col: Color = tar if (paved and main_road) else (mud if muddy else dry)
-			col = col.lerp(col.darkened(0.12), hash2(p0.x, p0.y))
-			col.a = 0.9
-			var edge := col.darkened(0.1) if not paved else Color(Color("8a8a80"), 0.9)
-			var q := func(p: Vector2) -> Vector3: return Vector3(p.x, DB.ground_at(p.x, p.y) + lift, p.y)
-			var a0: Vector3 = q.call(p0 - n0)
-			var a1: Vector3 = q.call(p0 - n0 * 0.6)
-			var b0: Vector3 = q.call(p0 + n0 * 0.6)
-			var b1: Vector3 = q.call(p0 + n0)
-			var c0: Vector3 = q.call(p1 - n1)
-			var c1: Vector3 = q.call(p1 - n1 * 0.6)
-			var d0: Vector3 = q.call(p1 + n1 * 0.6)
-			var d1: Vector3 = q.call(p1 + n1)
-			_flat_quad(k, a0, a1, c1, c0, edge)
-			_flat_quad(k, a1, b0, d0, c1, col)
-			_flat_quad(k, b0, b1, d1, d0, edge)
-			if muddy and prng.randf() < 0.08:
-				var c := (a1 + d0) * 0.5 + Vector3(0, 0.02, 0)
-				var rr := prng.randf_range(0.6, 1.3)
-				for s in 8:
-					var u0 := TAU * s / 8.0
-					var u1 := TAU * (s + 1) / 8.0
-					pk.verts.append_array([c, c + Vector3(cos(u0) * rr * 1.5, 0, sin(u0) * rr), c + Vector3(cos(u1) * rr * 1.5, 0, sin(u1) * rr)])
-					pk.norms.append_array([Vector3.UP, Vector3.UP, Vector3.UP])
-					pk.cols.append_array([Color("4a5a62"), Color("5a6a6a"), Color("5a6a6a")])
+			var t := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
+			var nn := Vector2(-t.y, t.x)
+			var base := v.size()
+			for o: float in OFF:
+				var q := p + nn * (o * hw if absf(o) <= 1.0 else signf(o) * (hw + 1.4))
+				var gy := maxf(DB.ground_at(q.x, q.y), mesh_height(q.x, q.y))
+				v.append(Vector3(q.x, gy + (lift if absf(o) <= 1.0 else 0.04), q.y))
+				nrm.append(Vector3.UP)
+				col.append(_ground_color(q.x, q.y, gy))
+				uv.append(Vector2(o if absf(o) <= 1.0 else signf(o) * (1.0 + 1.4 / hw), dist))
+				uv2.append(Vector2(kid, hw))
+			if open:
+				var prev := base - 5
+				for c in 4:
+					var a0 := prev + c
+					var b0 := base + c
+					idx.append_array([a0, b0, a0 + 1, a0 + 1, b0, b0 + 1])
+			open = true
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = nrm
+	arr[Mesh.ARRAY_COLOR] = col
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_TEX_UV2] = uv2
+	arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	if _roads_node:
 		_roads_node.queue_free()
-	_roads_node = _add_mesh(k.commit(), MeshKit.material(GS.settings.quality == "low"), "Roads")
+	_roads_node = _add_mesh(m, _road_mat, "Roads")
 	if _puddles_node:
 		_puddles_node.queue_free()
 		_puddles_node = null
-	if not pk.is_empty():
-		_puddles_node = _add_mesh(pk.commit(), water_mat, "Puddles")
 
 
 ## Ribbon quad; vertices may be any order around the quad, normal is forced up.
@@ -414,6 +528,122 @@ func mud_factor(x: float, z: float) -> float:
 		return 1.0
 	var g := DB.ground_type(x, z)
 	return 0.78 if g == DB.G.ROAD or g == DB.G.YARD else 0.9
+
+
+# ---------------------------------------------------------------- bridges and bazars
+
+func _build_extra_bridges() -> void:
+	for b: Dictionary in DB.map.get("extra_bridges", []):
+		var length: float = b.x1 - b.x0 + 8.0
+		var cx: float = (b.x0 + b.x1) * 0.5
+		var hw: float = b.halfWidth
+		var k := Builders.road_bridge(length, hw)
+		var i := cell_index(cx, b.z)
+		_near[i].append(k, Transform3D(Basis.IDENTITY, Vector3(cx, 0, b.z)))
+		_far[i].append(k, Transform3D(Basis.IDENTITY, Vector3(cx, 0, b.z)))
+		for sd: float in [-1.0, 1.0]:
+			obstacles.add_box(cx, b.z + sd * (hw + 0.15), length * 0.5 - 4.0, 0.12, 0.0, true)
+
+
+## One bazar per village beside its nearest road: a row of shops facing the road on the
+## village side, open stalls and a tea stall across the road, a signboard. bazars[i] = {
+## "id", "village", "bn", "at" (walkway point), "shops": [keeper spots], "yaw" }.
+var bazars: Array = []
+const STALL_KINDS := ["veg", "fish", "fruit", "rice", "pots", "cloth"]
+
+
+func _build_bazar(v: Dictionary) -> void:
+	var c := Vector2(v.at[0], v.at[1])
+	var best := Vector2.ZERO
+	var bt := Vector2.ZERO
+	var bd := INF
+	var bri := 0
+	for ri in DB.roads.size():
+		var r: PackedVector2Array = DB.roads[ri]
+		for i in r.size() - 1:
+			var q := Geometry2D.get_closest_point_to_segment(c, r[i], r[i + 1])
+			var d := q.distance_to(c)
+			if d < bd and not DB.on_bridge(q.x, q.y):
+				bd = d
+				best = q
+				bt = (r[i + 1] - r[i]).normalized()
+				bri = ri
+	if bd == INF or bd > 120.0:
+		return
+	var hw := road_half_width(road_kind(bri), bri)
+	var rr := RandomNumberGenerator.new()
+	rr.seed = hash(v.id)
+	var toward := (c - best).normalized() if bd > 1.0 else Vector2(-bt.y, bt.x)
+	var n := rr.randi_range(7, 10) if not v.get("outer", false) or v.get("radius", 34) >= 40 else rr.randi_range(5, 8)
+	var setback := hw + 1.6 + 3.1
+	# search along the road and both sides for the stretch with the most free shop plots
+	var centre := best
+	var nrm := Vector2(-bt.y, bt.x)
+	var top := -1
+	for along: float in [16.0, -16.0, 32.0, -32.0, 48.0, -48.0, 0.0]:
+		for sd: float in [1.0, -1.0]:
+			var nn := Vector2(-bt.y, bt.x) * sd
+			var cc := best + bt * along
+			var free := 0
+			for i in n:
+				var q := cc + bt * (i - (n - 1) * 0.5) * 4.3 + nn * setback
+				if DB.dist_to_road(q.x, q.y) >= setback - 0.3 and is_free(q.x, q.y, 2.0, setback - 0.3):
+					free += 1
+			var score := free * 10 + (3 if nn.dot(toward) > 0.0 else 0)
+			if score > top:
+				top = score
+				centre = cc
+				nrm = nn
+	var yaw_shop := atan2(-nrm.x, -nrm.y)
+	var awn := [Builders.C.poster_red, Builders.C.green_trim, Builders.C.marigold, Color("2f6fb0"), Color("7a2e3a")]
+	var shops: Array = []
+	for i in n:
+		var along := (i - (n - 1) * 0.5) * 4.3
+		var q := centre + bt * along + nrm * setback
+		if DB.dist_to_road(q.x, q.y) < setback - 0.3 or not is_free(q.x, q.y, 2.0, setback - 0.3):
+			continue
+		var k := Builders.shop(rr, awn[rr.randi() % awn.size()])
+		place(k, q.x, q.y, yaw_shop, far_proxy(k))
+		block_kit(k, q.x, q.y, yaw_shop)
+		shops.append(q - nrm * 0.2)
+		reserve(q.x, q.y, 2.4)
+	if shops.size() < 3:
+		return
+	# open stalls on the other side of the road
+	var stall_set := hw + 2.6
+	for i in rr.randi_range(3, 6):
+		var along := (i - 2.0) * 3.4 + rr.randf_range(-0.3, 0.3)
+		var q := centre + bt * along - nrm * stall_set
+		if DB.dist_to_road(q.x, q.y) < stall_set - 0.4 or not is_free(q.x, q.y, 1.4, stall_set - 0.4):
+			continue
+		var cover: Color = [Color("2f6fb0"), Color("c3342b"), Color("e0c060"), Builders.C.tin][rr.randi() % 4]
+		var st := Builders.stall(rr, STALL_KINDS[rr.randi() % STALL_KINDS.size()], cover)
+		var yaw_st := atan2(nrm.x, nrm.y)
+		place(st, q.x, q.y, yaw_st, null, 0.0, false)
+		obstacles.add_box(q.x, q.y, 1.2, 0.9, yaw_st)
+		shops.append(q - nrm * 0.5)
+		reserve(q.x, q.y, 2.0)
+	# tea stall with benches at the end of the row
+	var tq := centre + bt * ((n * 0.5 + 1.5) * 4.3) + nrm * setback
+	if is_free(tq.x, tq.y, 2.0, setback - 0.3):
+		var tk := Builders.shop(rr, Builders.C.poster_red)
+		tk.cyl(Vector3(0.6, 1.3, 1.1), 0.18, 0.14, 0.32, Color("8a8f94"), 6)
+		place(tk, tq.x, tq.y, yaw_shop, far_proxy(tk))
+		block_kit(tk, tq.x, tq.y, yaw_shop)
+		var bb := Basis(Vector3.UP, yaw_shop)
+		for off: Vector3 in [Vector3(-1.8, 0, 3.0), Vector3(1.8, 0, 3.0)]:
+			var o: Vector3 = bb * off
+			if DB.dist_to_road(tq.x + o.x, tq.y + o.z) > hw + 0.8:
+				place(Builders.bench(), tq.x + o.x, tq.y + o.z, yaw_shop + PI * 0.5, null, 0.0, false)
+		shops.append(tq)
+	var walk := centre + nrm * (hw + 1.0)
+	var sg := centre - bt * ((n * 0.5 + 1.2) * 4.3) + nrm * (hw + 2.2)
+	if is_free(sg.x, sg.y, 1.2, hw + 1.5):
+		signboard(sg, yaw_shop, "%s বাজার" % v.bn, "নাচোল উপজেলা · চাঁপাইনবাবগঞ্জ", Builders.C.marigold, 3.0)
+	var y := DB.ground_at(centre.x, centre.y)
+	var lb := centre + nrm * setback
+	label(Vector3(lb.x, y + 3.4, lb.y) - Vector3(nrm.x, 0, nrm.y) * 1.9, yaw_shop, "%s বাজার" % v.bn, sign_font, 72, Builders.C.poster_red, 55.0)
+	bazars.append({"id": v.id + "_bazar", "village": v.id, "bn": "%s বাজার" % v.bn, "en": "%s Bazar" % v.en, "at": walk, "shops": shops, "yaw": yaw_shop})
 
 
 # ---------------------------------------------------------------- villages
@@ -452,8 +682,9 @@ func _build_village(v: Dictionary) -> void:
 			k = Builders.bamboo_hut(rng)
 		else:
 			k = Builders.brick_house(rng)
-		place(k, x, z, yaw)
+		place(k, x, z, yaw, far_proxy(k))
 		block_kit(k, x, z, yaw)
+		_add_door(v.id, k, x, z, yaw)
 		placed += 1
 		var side := Basis(Vector3.UP, yaw) * Vector3(rng.randf_range(4.0, 5.5) * (1 if rng.randf() < 0.5 else -1), 0, rng.randf_range(-1, 2))
 		if rng.randf() < 0.35 and is_free(x + side.x, z + side.z, 1.8, 4.0):
@@ -479,27 +710,35 @@ func _build_village(v: Dictionary) -> void:
 
 func _village_sign(v: Dictionary, c: Vector2) -> void:
 	var best := Vector2.ZERO
+	var bt := Vector2.RIGHT
 	var bd := INF
-	for r in DB.roads:
+	var bri := 0
+	for ri in DB.roads.size():
+		var r: PackedVector2Array = DB.roads[ri]
 		for i in r.size() - 1:
 			var q := Geometry2D.get_closest_point_to_segment(c, r[i], r[i + 1])
 			var d := q.distance_to(c)
-			if d < bd and d > 0.5:
+			if d < bd:
 				bd = d
 				best = q
-	if bd == INF or bd > 60.0:
-		best = c + Vector2(12, 0)
-		bd = 12.0
-	var dir := (best - c).normalized()
-	var at := c + dir * maxf(bd - 4.5, 8.0)
-	var perp := Vector2(-dir.y, dir.x)
-	at += perp * 3.0
-	var yaw := atan2(dir.x, dir.y)
+				bt = (r[i + 1] - r[i]).normalized()
+				bri = ri
 	var ward := GS.digits(str(int(v.ward)))
 	var sub := "%s নং ওয়ার্ড" % ward if not v.get("outer", false) else "নাচোল উপজেলা"
+	var dir := (best - c).normalized() if bd > 1.0 else Vector2(-bt.y, bt.x)
 	if v.id == DB.map.get("home_village", ""):
-		Landmarks.gate(self, c + dir * 24.0, yaw, "%s গ্রামে আপনাকে স্বাগতম" % v.bn, "৯ নং ওয়ার্ড · ৪ নং নিজামপুর ইউনিয়ন")
-	signboard(at, yaw, v.bn, sub + " · " + v.en, Builders.C.green_trim)
+		Landmarks.gate(self, c + dir * 24.0, atan2(dir.x, dir.y), "%s গ্রামে আপনাকে স্বাগতম" % v.bn, "৯ নং ওয়ার্ড · ৪ নং নিজামপুর ইউনিয়ন")
+	# beside the road, on the verge, reading towards the road; try a few spots along it
+	var hw := road_half_width(road_kind(bri), bri)
+	var nrm := Vector2(-bt.y, bt.x)
+	for along: float in [-10.0, 10.0, -22.0, 22.0, -34.0, 34.0]:
+		for sd: float in [1.0, -1.0]:
+			var at := best + bt * along + nrm * sd * (hw + 2.6)
+			if bd > 60.0:
+				at = c + Vector2(12, 0)
+			if is_free(at.x, at.y, 1.0, hw + 2.0):
+				signboard(at, atan2(-nrm.x * sd, -nrm.y * sd), v.bn, sub + " · " + v.en, Builders.C.green_trim)
+				return
 
 
 func _greet_spots(v: Dictionary, c: Vector2) -> void:
@@ -619,21 +858,21 @@ func _scatter() -> void:
 						obstacles.add_circle(q2.x, q2.y, 0.25)
 				d += 14.0
 	# lone trees and huts in the paddy, bamboo along the river
-	for i in 760:
-		var x := rng.randf_range(-496, 496)
-		var z := rng.randf_range(-496, 496)
+	for i in 1700:
+		var x := rng.randf_range(-756, 756)
+		var z := rng.randf_range(-756, 756)
 		if DB.ground_type(x, z) == DB.G.PADDY:
 			_tree(x, z, ["coconut", "betel", "mango", "coconut", "bush"][rng.randi() % 5])
-	var zz := -500.0
-	while zz < 500.0:
+	var zz := -770.0
+	while zz < 770.0:
 		for side: float in [-1.0, 1.0]:
 			if rng.randf() < 0.55:
 				var x: float = DB.river_x(zz) + side * rng.randf_range(18.0, 26.0)
 				_tree(x, zz + rng.randf_range(-3, 3), ["bamboo", "mango", "coconut", "betel"][rng.randi() % 4])
 		zz += 9.0
-	for i in 1500:
-		var x := rng.randf_range(-496, 496)
-		var z := rng.randf_range(-496, 496)
+	for i in 3400:
+		var x := rng.randf_range(-756, 756)
+		var z := rng.randf_range(-756, 756)
 		if DB.ground_type(x, z) == DB.G.GRASS:
 			_tree(x, z, "bush" if rng.randf() < 0.7 else "banana")
 	# campaign poster strings across village roads

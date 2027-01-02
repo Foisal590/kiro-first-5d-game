@@ -48,6 +48,7 @@ func new_game() -> void:
 		"collected": [], "posters_placed": [], "arrests": 0, "knockouts": 0,
 		"votes": null, "ending": null, "play_seconds": 0.0, "notes_seen": [],
 		"greets": 0, "visited": [], "chocolates": 20,
+		"objective_id": "", "rounds": {},
 	}
 
 
@@ -189,6 +190,22 @@ func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)
 
 
+## Saves store the objective id; saves from before the long rounds only have the index into
+## the original list, so that index is mapped through DB.orig_ids.
+func _remap_objective(has_id: bool) -> void:
+	var c := int(s.chapter) - 1
+	if c < 0 or c >= DB.story.chapters.size():
+		return
+	var list: Array = DB.story.chapters[c].objectives
+	var want: String = s.objective_id if has_id else ""
+	if want == "" and c < DB.orig_ids.size() and int(s.objective) < DB.orig_ids[c].size():
+		want = DB.orig_ids[c][int(s.objective)]
+	for i in list.size():
+		if list[i].id == want:
+			s.objective = i
+			return
+
+
 func save_game() -> void:
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
@@ -206,6 +223,7 @@ func load_game() -> bool:
 		s[k] = d[k]
 	for k: String in ["chapter", "objective", "heat", "arrests", "knockouts", "day", "greets", "chocolates"]:
 		s[k] = int(s[k])
+	_remap_objective(d.has("objective_id"))
 	return true
 
 

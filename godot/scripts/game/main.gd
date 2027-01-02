@@ -94,6 +94,10 @@ func _ready() -> void:
 	if "--smoke" in OS.get_cmdline_user_args():
 		await _smoke()
 		return
+	if "--roadcheck" in OS.get_cmdline_user_args():
+		_roadcheck()
+		get_tree().quit()
+		return
 	if "--songcheck" in OS.get_cmdline_user_args():
 		await _songcheck()
 		return
@@ -476,8 +480,10 @@ func _update_prompts() -> void:
 	if player.vehicle:
 		ride = GS.tt("নামো", "Get off")
 		hud.touch.in_vehicle = true
-		if controls.consume("ride"):
-			player.vehicle.exit_player()
+		if player.vehicle.boarding():
+			controls.consume("ride")
+		elif controls.consume("ride"):
+			player.vehicle.exit_player(true)
 		elif controls.consume("horn"):
 			player.vehicle.honk()
 	else:
@@ -486,7 +492,7 @@ func _update_prompts() -> void:
 		if v:
 			ride = GS.tt("ওঠো: ", "Ride: ") + v.display_name()
 			if controls.consume("ride"):
-				v.enter_player(player)
+				v.enter_player(player, true)
 	if act == "":
 		var it: Array = pop.interaction(player)
 		if not it.is_empty():
@@ -763,6 +769,33 @@ func greet_done(_kind: String, _a: Node3D) -> void:
 	hud.update_meters()
 
 
+## Walks every road and reports static obstacles on the carriageway (houses, shops, trees).
+func _roadcheck() -> void:
+	var bad := 0
+	var shown := 0
+	for ri in DB.roads.size():
+		var r: PackedVector2Array = DB.roads[ri]
+		var hw := World.road_half_width(world.road_kind(ri), ri)
+		for i in r.size() - 1:
+			var L := r[i].distance_to(r[i + 1])
+			var t := (r[i + 1] - r[i]).normalized()
+			var nn := Vector2(-t.y, t.x)
+			var d := 0.0
+			while d < L:
+				var p := r[i] + t * d
+				if not DB.on_bridge(p.x, p.y) and not DB.in_river(p.x, p.y, 2.0):
+					for o: float in [-0.75, 0.0, 0.75]:
+						var q := p + nn * o * hw
+						if world.obstacles.blocked(q, 0.3):
+							bad += 1
+							if shown < 25:
+								shown += 1
+								print("ROADCHECK blocked road %d at (%.1f, %.1f) by %s" % [ri, q.x, q.y, str(world.obstacles.shape_at(q, 0.3))])
+							break
+				d += 2.0
+	print("ROADCHECK bazars=%d doors=%d blocked_points=%d" % [DB.bazars.size(), world.doors.values().reduce(func(a, b): return a + b.size(), 0), bad])
+
+
 ## Plays the whole campaign with forced objectives and prints each step (CI smoke test).
 func _smoke() -> void:
 	GS.auto = true
@@ -842,6 +875,57 @@ func _shot_setup() -> void:
 		to_title()
 		for i in 120:
 			await get_tree().process_frame
+		_signal_ready()
+		return
+	if shot.begins_with("board"):
+		var vk := "cycle" if shot == "board" else shot.split("_")[1]
+		var at: Vector2 = DB.loc.rickshawStand + Vector2(-14, -6)
+		player.teleport(at + Vector2(0, -0.2), 0.0)
+		var veh: Vehicle = pop.spawn_vehicle(vk, at + Vector2(-2.2, 0.6))
+		veh.position = Vector3(at.x - 2.2, DB.ground_at(at.x - 2.2, at.y + 0.6), at.y + 0.6)
+		veh.rotation.y = PI * 0.5
+		GS.s.time_of_day = 9.5
+		sky.set_hour(9.5)
+		hud.root.visible = false
+		for i in 40:
+			await get_tree().process_frame
+		veh.enter_player(player, true)
+		var frames := 52 if vk in ["cycle", "bike"] else 60
+		for i in frames:
+			await get_tree().process_frame
+			var c := veh.position + Vector3(0, 0.9, 0)
+			rig.cine(c + Basis(Vector3.UP, veh.rotation.y) * Vector3(3.6, 0.5, -1.2), c)
+		_signal_ready()
+		return
+	if shot in ["bazarview", "brick", "pitch", "mudroad"]:
+		hud.root.visible = false
+		GS.s.time_of_day = 10.0
+		sky.set_hour(10.0)
+		var p0 := Vector2.ZERO
+		var look := Vector2.ZERO
+		match shot:
+			"bazarview":
+				var b: Dictionary = DB.bazars[9]
+				for bz: Dictionary in DB.bazars:
+					if bz.village == "islampur":
+						b = bz
+				var along := Vector2(cos(b.yaw), -sin(b.yaw))
+				p0 = b.at + along * 16.0
+				look = b.at - along * 4.0
+			"brick":
+				p0 = Vector2(-90, -16)
+				look = Vector2(-60, -14.5)
+			"pitch":
+				p0 = Vector2(-529, 520)
+				look = Vector2(-440, 583)
+			_:
+				p0 = Vector2(-141, -139)
+				look = Vector2(-110, -102)
+		player.teleport(p0, atan2(look.x - p0.x, look.y - p0.y))
+		for i in 110:
+			await get_tree().process_frame
+			var e := Vector3(p0.x, DB.ground_at(p0.x, p0.y) + 1.7, p0.y)
+			rig.cine(e, Vector3(look.x, DB.ground_at(look.x, look.y) + 1.0, look.y))
 		_signal_ready()
 		return
 	if shot in ["cast", "face", "faceside"]:
